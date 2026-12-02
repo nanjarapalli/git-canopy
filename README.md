@@ -67,3 +67,7 @@ Found a security problem? Please open an issue on GitHub.
 ```
 
 The programs for Windows, Linux and macOS are in `dist/`.
+
+## License
+
+[Apache 2.0](LICENSE). The bundled Geist fonts use the [SIL Open Font License](web/fonts/OFL.txt).

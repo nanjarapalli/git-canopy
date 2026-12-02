@@ -11,7 +11,7 @@ version="$(cat VERSION)"
 files=(dist/canopy-*-"$version".vsix)
 [ -e "${files[0]}" ] || { echo "no packages for $version in dist/; run ./vscode/package.sh"; exit 1; }
 if [ -n "${VSCE_PAT:-}" ]; then
-  ${VSCE:-npx --yes @vscode/vsce} publish --skip-license --packagePath "${files[@]}" -p "$VSCE_PAT"
+  ${VSCE:-npx --yes @vscode/vsce} publish --packagePath "${files[@]}" -p "$VSCE_PAT"
 fi
 if [ -n "${OVSX_PAT:-}" ]; then
   for f in "${files[@]}"; do ${OVSX:-npx --yes ovsx} publish "$f" -p "$OVSX_PAT"; done

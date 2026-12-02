@@ -122,4 +122,4 @@ canopy runs where your repository is, so it works in WSL, SSH and container wind
 
 ## More
 
-canopy is also a desktop app for Windows, Linux and macOS: [releases](https://github.com/nanjarapalli/git-canopy/releases/latest). Source and issues: [github.com/nanjarapalli/git-canopy](https://github.com/nanjarapalli/git-canopy).
+canopy is also a desktop app for Windows, Linux and macOS: [releases](https://github.com/nanjarapalli/git-canopy/releases/latest). Source and issues: [github.com/nanjarapalli/git-canopy](https://github.com/nanjarapalli/git-canopy). License: Apache 2.0.
