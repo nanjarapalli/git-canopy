@@ -4,6 +4,7 @@
 # - Open VSX: with the OVSX_PAT secret, or token-free once the repository
 #   variable OPENVSX_TRUSTED is "true" (needs one first publish with a token).
 # The two stores are separate jobs, so one failing doesn't stop the other.
+# Versions already published are skipped, so a run can be repeated.
 name: Publish VS Code extension
 
 on:
@@ -43,7 +44,7 @@ jobs:
             --pattern 'canopy-*.vsix' --pattern SHA256SUMS --dir dist
           cd dist && sha256sum -c --ignore-missing SHA256SUMS
       - name: Publish to the VS Code Marketplace
-        run: npx --yes @vscode/vsce publish --oidc --skip-license --packagePath dist/*.vsix
+        run: npx --yes @vscode/vsce publish --oidc --skip-license --skip-duplicate --packagePath dist/*.vsix
 
   openvsx:
     if: ${{ inputs.store != 'marketplace' }}
@@ -69,8 +70,8 @@ jobs:
         run: |
           for f in dist/*.vsix; do
             if [ -n "$OVSX_PAT" ]; then
-              npx --yes ovsx publish "$f" -p "$OVSX_PAT"
+              npx --yes ovsx publish "$f" -p "$OVSX_PAT" --skip-duplicate
             else
-              npx --yes ovsx publish "$f" --trusted-publishing
+              npx --yes ovsx publish "$f" --trusted-publishing --skip-duplicate
             fi
           done
