@@ -9,7 +9,7 @@ Git in an editor tab: commit history, a branch map with worktrees, staging down 
 
 Works in local, WSL, SSH and container windows. It runs next to your repository and uses its `git`.
 
-Updates: canopy checks GitHub once a day and offers **Update** (turn off with `canopy.checkForUpdates`). The package is checked against its SHA256 checksum before it is installed.
+Updates: installed from the extension store, VS Code updates canopy. Installed from a `.vsix`, canopy checks GitHub once a day and offers **Update** (turn off with `canopy.checkForUpdates`); the package is checked against its SHA256 checksum first.
 
 ## Security
 

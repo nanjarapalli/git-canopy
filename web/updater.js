@@ -1,6 +1,6 @@
 // Updates: an "Update to x.y.z" button when a newer release exists; one
 // click downloads, verifies, swaps the program and reloads the page.
-import { api, el, $, dialog, toast, toastError, openExternal, embedded } from './util.js';
+import { api, el, $, dialog, toast, toastError, openExternal, embedded, hostUpdates } from './util.js';
 
 const KEY = 'canopy-autoupdate';
 
@@ -22,6 +22,10 @@ export class Updater {
 
   /** Ask the server for the latest release. quiet: no message unless newer. */
   async check({ force = false, quiet = true } = {}) {
+    if (embedded && hostUpdates === 'editor') { // the extension store updates canopy
+      if (!quiet) toast('Your editor keeps canopy up to date.');
+      return;
+    }
     let r;
     try { r = await api('update/check' + (force ? '?force=1' : '')); } catch (e) { if (!quiet) toastError(e); return; }
     this.info = r;

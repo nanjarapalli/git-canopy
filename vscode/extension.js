@@ -120,7 +120,8 @@ async function openPanel(ctx, arg) {
   const panel = vscode.window.createWebviewPanel('canopy', `canopy${folder ? ': ' + path.basename(folder) : ''}`,
     vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true });
   panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'icon.png');
-  const src = `${s.url}${s.url.includes('?') ? '&' : '?'}embed=vscode&theme=${themeKind()}`;
+  const updates = fromGallery(ctx) ? 'editor' : 'extension'; // who updates canopy
+  const src = `${s.url}${s.url.includes('?') ? '&' : '?'}embed=vscode&theme=${themeKind()}&updates=${updates}`;
   panel.webview.html = html(panel.webview, src);
   const subs = [
     panel.webview.onDidReceiveMessage((m) => {
@@ -194,11 +195,34 @@ function newer(latest, current) {
 const vsixTarget = () => `${process.platform}-${process.arch}`; // win32-x64, linux-arm64, darwin-arm64…
 
 /**
+ * True when VS Code installed this extension from a gallery (Marketplace or
+ * Open VSX); VS Code then updates it, so our own check stays quiet. VS Code
+ * records the source in extensions.json next to the installed extensions.
+ */
+function fromGallery(ctx) {
+  try {
+    const list = JSON.parse(fs.readFileSync(path.join(path.dirname(ctx.extensionPath), 'extensions.json'), 'utf8'));
+    const me = list.find((e) => e.identifier?.id?.toLowerCase() === ctx.extension.id.toLowerCase() &&
+      (!e.location?.path || path.resolve(e.location.fsPath || e.location.path) === path.resolve(ctx.extensionPath) || e.version === ctx.extension.packageJSON.version));
+    return me?.metadata?.source === 'gallery';
+  } catch {
+    return false; // unknown: keep our own updates
+  }
+}
+
+/**
  * Look for a newer release; offer it, or (direct) install it right away:
  * download the matching .vsix, check its SHA256, install, offer a reload.
  */
 async function checkUpdate(ctx, { interactive = false, direct = false } = {}) {
   const current = ctx.extension.packageJSON.version;
+  if (fromGallery(ctx)) {
+    if (interactive) {
+      const pick = await vscode.window.showInformationMessage('VS Code keeps canopy up to date from the extension store.', 'Check now');
+      if (pick) vscode.commands.executeCommand('workbench.extensions.action.checkForUpdates');
+    }
+    return;
+  }
   let rel;
   try { rel = JSON.parse((await get(RELEASES)).text); } catch (e) {
     if (interactive) vscode.window.showErrorMessage(`canopy: can't check for updates (${e.message})`);
@@ -255,7 +279,7 @@ function activate(ctx) {
   ctx.subscriptions.push(item);
   // once a day, unless turned off in settings
   const last = ctx.globalState.get('canopy.lastUpdateCheck', 0);
-  if (vscode.workspace.getConfiguration('canopy').get('checkForUpdates', true) && Date.now() - last > DAY) {
+  if (!fromGallery(ctx) && vscode.workspace.getConfiguration('canopy').get('checkForUpdates', true) && Date.now() - last > DAY) {
     ctx.globalState.update('canopy.lastUpdateCheck', Date.now());
     setTimeout(() => checkUpdate(ctx), 5000);
   }

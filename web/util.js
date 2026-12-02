@@ -17,6 +17,8 @@ const remember = (k) => {
 };
 export const embedded = remember('embed');
 export const hostTheme = remember('theme');
+// 'editor' when the editor's extension store updates canopy
+export const hostUpdates = remember('updates');
 if (params.has('t')) history.replaceState(null, '', location.pathname);
 
 /** Open a web page: in a new tab, or through the editor when embedded. */
