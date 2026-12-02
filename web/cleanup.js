@@ -69,7 +69,7 @@ export async function openCleanup(app) {
     if (p.remotes.length) {
       const list = checklist(p.remotes, () => true, false);
       section('Remote branches deleted on the server',
-        'Removes the local copies (origin/…) of branches that no longer exist on the remote: git remote prune. Your own branches are not touched.',
+        'Removes origin/… copies of branches deleted on the server. Your branches stay.',
         p.remotes.length > 1 ? list.node : null,
         btn('Prune', () => act('prune-remotes', list.picked(), { done: 'Pruned remote branches' })));
     }
@@ -78,7 +78,7 @@ export async function openCleanup(app) {
     {
       const list = checklist(p.merged, () => true);
       section(`Branches already merged into ${cur}`,
-        `Their commits are all in ${cur}, so deleting them loses nothing. main, master, develop and trunk are never listed.`,
+        `All their commits are in ${cur}. main, master, develop and trunk are never listed.`,
         p.merged.length ? list.node : none('No merged branches.'),
         btn(p.merged.length ? 'Delete selected' : 'Delete', async () => {
           const names = list.picked();
@@ -93,7 +93,7 @@ export async function openCleanup(app) {
       const list = checklist(p.gone, () => true);
       const force = el('input', { type: 'checkbox' });
       section('Branches whose remote branch is gone',
-        'Their upstream was deleted on the server, usually after a merge request was merged. Fetch with prune first so this list is up to date.',
+        'Their remote branch was deleted, usually after a merge. Fetch with prune first.',
         p.gone.length ? el('div', null, list.node, el('label', { class: 'check cu-force' }, force, 'Delete even if not merged (their commits may be lost)')) : none('None.'),
         btn('Delete selected', async () => {
           const names = list.picked();
@@ -107,7 +107,7 @@ export async function openCleanup(app) {
     {
       const list = checklist(p.untracked, () => true);
       section('Untracked files',
-        'Files and folders git does not track and that are not ignored: git clean -d. They are deleted from disk.',
+        'Files git doesn\'t track. They are deleted from disk.',
         p.untracked.length ? list.node : none('No untracked files.'),
         btn('Delete selected', async () => {
           const paths = list.picked();
@@ -121,7 +121,7 @@ export async function openCleanup(app) {
     {
       const list = checklist(p.ignored, () => false);
       section('Ignored files',
-        'Build output, caches, dependencies and other files matched by .gitignore: git clean -X. Nothing is selected by default; local settings such as .env files can be in this list.',
+        'Build output, caches and other ignored files. None selected by default: .env files may be here.',
         p.ignored.length ? list.node : none('No ignored files.'),
         btn('Delete selected', async () => {
           const paths = list.picked();
@@ -132,7 +132,7 @@ export async function openCleanup(app) {
     }
 
     // stashes
-    section('Stashes', p.stashes ? `${p.stashes} stash${p.stashes > 1 ? 'es' : ''} saved. Clearing removes all of them: git stash clear.` : 'No stashes.',
+    section('Stashes', p.stashes ? `${p.stashes} stash${p.stashes > 1 ? 'es' : ''} saved.` : 'No stashes.',
       null,
       btn('Clear all', async () => {
         if (await confirm('Clear stashes', `Delete all ${p.stashes} stashes? This can't be undone.`, 'Clear')) act('stash-clear', [], { done: 'Cleared stashes' });
@@ -144,15 +144,15 @@ export async function openCleanup(app) {
       btn('Prune', () => act('worktree-prune', [], { done: 'Pruned worktrees' }), { disabled: !p.worktrees.length }));
 
     // gc
-    section('Optimize repository', 'Packs loose objects and removes old garbage: git gc. Safe; can take a while on big repositories.',
+    section('Optimize repository', 'Packs objects and removes garbage (git gc). Safe.',
       null, btn('Optimize', (e) => { e.target.disabled = true; e.target.textContent = 'Optimizing…'; act('gc', [], { done: 'Optimized' }); }));
 
     // purge
     section('Purge unreachable objects',
-      'Forgets the reflog and deletes every commit no branch, tag or stash points to: git reflog expire --expire=now --all, then git gc --prune=now. Afterwards, commits lost by a reset or rebase can no longer be recovered.',
+      'Drops the reflog and every commit no branch, tag or stash points to. They can\'t be recovered afterwards.',
       null,
       btn('Purge', async (e) => {
-        if (await confirm('Purge unreachable objects', 'This permanently deletes commits that are not on any branch, tag or stash, including ones you could still recover through the reflog. Continue?', 'Purge')) {
+        if (await confirm('Purge unreachable objects', 'Permanently delete commits not on any branch, tag or stash?', 'Purge')) {
           e.target.disabled = true;
           act('purge', [], { done: 'Purged' });
         }

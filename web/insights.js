@@ -102,9 +102,9 @@ export class InsightsView {
 
     const activity = card('Commit activity', `Commits per ${d.unit}`,
       el('button', { class: 'small', onclick: () => { this.tableView = !this.tableView; this.render(); } }, this.tableView ? 'Chart' : 'Table'));
-    const heat = card('When work happens', "Commits by weekday and hour, in each author's local time");
+    const heat = card('When work happens', "By weekday and hour, author's local time");
     const people = card('Top contributors', `${fmtN(s.authors)} people`);
-    const hot = card('Most changed files', `In the latest ${fmtN(Math.min(s.commits, 3000))} commits · click to see a file's history`);
+    const hot = card('Most changed files', `Latest ${fmtN(Math.min(s.commits, 3000))} commits · click for history`);
     const types = card('File types', `${fmtN(d.files.files)} files · ${fmtSize(d.files.bytes)} at HEAD`);
 
     this.body.replaceChildren(tiles, el('div', { class: 'ins-grid' },

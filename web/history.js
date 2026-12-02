@@ -284,7 +284,7 @@ export class HistoryView {
   // ---------- details ----------
 
   showEmpty() {
-    $('#detail-main').replaceChildren(el('div', { class: 'empty', text: 'This repository has no commits yet. Stage files in Changes and make the first commit.' }));
+    $('#detail-main').replaceChildren(el('div', { class: 'empty', text: 'No commits yet. Stage files in Changes and commit.' }));
     $('#detail-files').replaceChildren();
   }
 
@@ -303,7 +303,7 @@ export class HistoryView {
         const untracked = staged ? [] : (this.app.status || []).filter((f) => f.x === '?');
         const headEl = el('div', { class: 'commit-head' },
           el('div', { class: 'commit-msg' }, el('span', { class: 'title', text: c.s })),
-          el('p', { class: 'muted' }, untracked.length ? `${untracked.length} untracked file(s) are not shown here. ` : '',
+          el('p', { class: 'muted' }, untracked.length ? `${untracked.length} untracked file(s) not shown. ` : '',
             el('a', { onclick: () => this.app.showTab('changes') }, 'Open in Changes →')));
         this.renderDetail(main, files, headEl, parsed, d.truncated,
           parsed.map((f) => ({ path: f.path, oldPath: f.oldPath, status: f.status })), h);

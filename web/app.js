@@ -190,7 +190,7 @@ class App {
     const seq = (action) => run(() => api('sequencer', { op: i.state, action }), { ok: `${label}: ${action}` }).then(() => this.refreshAll());
     banner.replaceChildren(...[
       el('span', { text: `${label}.` }),
-      el('span', { class: 'muted', text: conflicts ? `${conflicts} file(s) with conflicts. Resolve them, mark them resolved in Changes, then continue.` : 'No conflicts left.' }),
+      el('span', { class: 'muted', text: conflicts ? `${conflicts} file(s) in conflict. Resolve them in Changes, then continue.` : 'No conflicts left.' }),
       el('div', { class: 'spacer' }),
       el('button', { class: 'primary', disabled: conflicts > 0, onclick: () => seq('continue') }, i.state === 'merge' ? 'Commit merge' : 'Continue'),
       i.state === 'rebase' ? el('button', { onclick: () => seq('skip') }, 'Skip commit') : null,
@@ -495,7 +495,7 @@ class App {
   async resetTo(h) {
     const v = await dialog({
       title: `Reset ${this.info.branch || 'HEAD'} to ${h.slice(0, 10)}`,
-      text: 'Soft keeps your changes staged. Mixed keeps them as unstaged changes. Hard throws away all uncommitted changes.',
+      text: 'Soft: keep changes staged. Mixed: keep them unstaged. Hard: discard them.',
       ok: null, cancel: 'Cancel',
       extra: [
         { label: 'Soft', action: 'soft' },
@@ -574,7 +574,7 @@ class App {
     if (btn.disabled) return;
     btn.disabled = true;
     btn.classList.add('running');
-    const slow = setTimeout(() => toast(`Still running git ${op}. If it needs a login, a sign-in window may be open behind the browser.`, 'info', 8000), 8000);
+    const slow = setTimeout(() => toast(`git ${op} is still running. A sign-in window may be waiting behind the browser.`, 'info', 8000), 8000);
     try {
       const o = this.remoteOpts();
       const res = await run(() => api('remote', { op, ...o }), { quiet: true });

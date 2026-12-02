@@ -83,7 +83,7 @@ export class BranchesView {
     this.wtEl.replaceChildren();
     if (wts.length <= 1 && !wts.some((w) => w.prunable)) {
       this.wtEl.append(el('div', { class: 'wt-hint muted' }, iconEl('folder'),
-        'One working folder. Add a worktree to check out another branch in its own folder at the same time.'));
+        'One working folder. Add a worktree to work on another branch side by side.'));
       return;
     }
     for (const w of wts) {
@@ -119,7 +119,7 @@ export class BranchesView {
       w.locked
         ? { label: 'Unlock', action: () => wt('unlock', {}, 'Unlocked') }
         : { label: 'Lock…', disabled: w.main, action: async () => {
-          const v = await dialog({ title: 'Lock worktree', text: 'A locked worktree is never pruned, for example while its folder is on a removable drive.', fields: [{ name: 'reason', label: 'Reason (optional)' }], ok: 'Lock' });
+          const v = await dialog({ title: 'Lock worktree', text: 'Locked worktrees are never pruned, e.g. on a removable drive.', fields: [{ name: 'reason', label: 'Reason (optional)' }], ok: 'Lock' });
           if (v) wt('lock', { reason: v.reason }, 'Locked');
         } },
       w.prunable ? { label: 'Prune missing worktrees', action: () => wt('prune', {}, 'Pruned') } : null,
@@ -152,7 +152,7 @@ export class BranchesView {
     choose.onchange = sync;
     sync();
     const body = el('div', { class: 'opts' },
-      el('p', { class: 'muted', text: 'A worktree is a second folder with another branch checked out, sharing this repository\'s history.' }),
+      el('p', { class: 'muted', text: 'Another folder with its own branch, sharing this repository\'s history.' }),
       el('label', { class: 'field' }, el('span', { text: 'Branch' }), choose),
       newRow,
       el('label', { class: 'field' }, el('span', { text: 'Folder' }), path));
@@ -270,11 +270,11 @@ export class BranchesView {
     const graph = el('div', { class: 'bm-graph' }, el('div', { style: `width:${width}px;height:${height}px;position:relative` }, svgEl));
 
     const notes = [];
-    if (hiddenMerged) notes.push(`${hiddenMerged} merged branch${hiddenMerged > 1 ? 'es' : ''} hidden (turn on “Merged”)`);
+    if (hiddenMerged) notes.push(`${hiddenMerged} merged branch${hiddenMerged > 1 ? 'es' : ''} hidden`);
     if (!lanes.length && !onTrunk.length) notes.push('Nothing to show with these filters.');
     this.mapEl.replaceChildren(
       el('div', { class: 'bm-legend muted' },
-        `Drawn against ${this.base}, newest on the right. A branch leaves the line where it started; the longer its line, the more commits it has that ${this.base} doesn't. Flags on the line are tags and merged branches.`,
+        `Against ${this.base}, newest on the right. Longer line = more commits not in ${this.base}. Flags are tags and merged branches.`,
         notes.length ? el('div', { class: 'bm-note', text: notes.join(' · ') }) : null),
       el('div', { class: 'bm-rows' }, cards, graph));
 
@@ -340,10 +340,9 @@ export class BranchesView {
 
   clearPanel() {
     this.selected = null;
-    const n = this.data ? this.data.items.filter((i) => i.type === 'head').length : 0;
     this.panel.replaceChildren(el('div', { class: 'empty' }, iconEl('branch', 36),
       el('strong', { text: 'Pick a branch or tag' }),
-      el('span', { class: 'muted', text: `Click a card or a line on the map to see its commits and what you can do with it. ${n} local branch${n === 1 ? '' : 'es'}.` })));
+      el('span', { class: 'muted', text: `Click a card or line for its commits and actions.` })));
   }
 
   async showPanel(it) {
@@ -453,7 +452,7 @@ export class BranchesView {
     const body = el('div', { style: 'min-width:min(860px,85vw)' });
     renderDiff(body, parseDiff(d.diff), { emptyText: `No differences: ${it.short} adds nothing to ${this.base}.` });
     if (d.truncated) body.append(el('div', { class: 'diff-note', text: 'The diff is too large and was cut off.' }));
-    dialog({ title: `${it.short} compared with ${this.base}`, text: `Changes ${it.short} would bring into ${this.base} (git diff ${this.base}...${it.short}).`, body, ok: 'Close', cancel: null });
+    dialog({ title: `${it.short} compared with ${this.base}`, text: `What ${it.short} would bring into ${this.base}.`, body, ok: 'Close', cancel: null });
   }
 }
 
