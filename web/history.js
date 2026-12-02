@@ -3,6 +3,7 @@ import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, openExternal
 import { GraphLayout, rowSVG, ROW_H } from './graph.js';
 import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderTree, renderFile, renderBlame } from './browse.js';
+import { t, tn } from './i18n.js';
 
 export const WORKTREE = '__worktree__';
 export const INDEX = '__index__';
@@ -98,8 +99,8 @@ export class HistoryView {
     const head = this.app.info.head;
     const base = head ? [head] : [];
     const pseudo = [];
-    if (unstaged) pseudo.push({ h: WORKTREE, p: staged ? [INDEX] : base, s: `Uncommitted changes, not staged (${unstaged} file${unstaged > 1 ? 's' : ''})`, pseudo: true });
-    if (staged) pseudo.push({ h: INDEX, p: base, s: `Staged changes, not committed (${staged} file${staged > 1 ? 's' : ''})`, pseudo: true });
+    if (unstaged) pseudo.push({ h: WORKTREE, p: staged ? [INDEX] : base, s: tn(unstaged, 'Uncommitted changes, not staged ({n} file)', 'Uncommitted changes, not staged ({n} files)'), pseudo: true });
+    if (staged) pseudo.push({ h: INDEX, p: base, s: tn(staged, 'Staged changes, not committed ({n} file)', 'Staged changes, not committed ({n} files)'), pseudo: true });
     this.append(pseudo);
   }
 
@@ -165,7 +166,7 @@ export class HistoryView {
       });
       row.innerHTML = rowSVG(c.row, c, { isHead: c.h === head, pseudo: c.pseudo, lanes });
       const subj = el('span', { class: 'subj' + (c.pseudo ? ' pseudo' : ''), title: c.s });
-      if (!branch && c.h === head) subj.append(el('span', { class: 'ref detached', text: 'HEAD', title: 'Detached HEAD' }));
+      if (!branch && c.h === head) subj.append(el('span', { class: 'ref detached', text: 'HEAD', title: t('Detached HEAD') }));
       for (const r of refs.get(c.h) || []) {
         const current = r.type === 'head' && r.short === branch;
         subj.append(el('span', {
@@ -186,7 +187,7 @@ export class HistoryView {
       frag.append(row);
     }
     if (!this.done) {
-      frag.append(el('div', { class: 'load-more', style: `top:${this.commits.length * ROW_H}px`, text: 'Loading more commits…' }));
+      frag.append(el('div', { class: 'load-more', style: `top:${this.commits.length * ROW_H}px`, text: t('Loading more commits…') }));
       if (last >= this.commits.length - 20) this.loadMore();
     }
     this.list.replaceChildren(this.spacer, frag);
@@ -217,14 +218,14 @@ export class HistoryView {
       if (this.loading) await new Promise((r) => setTimeout(r, 50));
     }
     if (this.byHash.has(h)) this.select(h);
-    else toastError(new Error(`Commit ${h.slice(0, 8)} is not in the current view`));
+    else toastError(new Error(t('Commit {hash} is not in the current view', { hash: h.slice(0, 8) })));
   }
 
   onKey(e) {
     const c = this.byHash.get(this.selected);
     const i = c ? c.i : -1;
     const page = Math.max(1, Math.floor(this.list.clientHeight / ROW_H) - 1);
-    const go = (j) => { e.preventDefault(); const t = this.commits[Math.max(0, Math.min(this.commits.length - 1, j))]; if (t) this.select(t.h); };
+    const go = (j) => { e.preventDefault(); const x = this.commits[Math.max(0, Math.min(this.commits.length - 1, j))]; if (x) this.select(x.h); };
     switch (e.key) {
       case 'ArrowDown': case 'j': return go(i + 1);
       case 'ArrowUp': case 'k': return go(i - 1);
@@ -278,13 +279,13 @@ export class HistoryView {
   findStatus(q) {
     $('#find-status').textContent = !q ? '' : this.matches.length
       ? `${this.matchPos + 1 || '–'} / ${this.matches.length}${this.done ? '' : '+'}`
-      : 'no match';
+      : t('no match');
   }
 
   // ---------- details ----------
 
   showEmpty() {
-    $('#detail-main').replaceChildren(el('div', { class: 'empty', text: 'No commits yet. Stage files in Changes and commit.' }));
+    $('#detail-main').replaceChildren(el('div', { class: 'empty', text: t('No commits yet. Stage files in Changes and commit.') }));
     $('#detail-files').replaceChildren();
   }
 
@@ -303,8 +304,8 @@ export class HistoryView {
         const untracked = staged ? [] : (this.app.status || []).filter((f) => f.x === '?');
         const headEl = el('div', { class: 'commit-head' },
           el('div', { class: 'commit-msg' }, el('span', { class: 'title', text: c.s })),
-          el('p', { class: 'muted' }, untracked.length ? `${untracked.length} untracked file(s) not shown. ` : '',
-            el('a', { onclick: () => this.app.showTab('changes') }, 'Open in Changes →')));
+          el('p', { class: 'muted' }, untracked.length ? tn(untracked.length, '{n} untracked file not shown.', '{n} untracked files not shown.') + ' ' : '',
+            el('a', { onclick: () => this.app.showTab('changes') }, t('Open in Changes →'))));
         this.renderDetail(main, files, headEl, parsed, d.truncated,
           parsed.map((f) => ({ path: f.path, oldPath: f.oldPath, status: f.status })), h);
         return;
@@ -318,16 +319,16 @@ export class HistoryView {
       const tr = (k, ...v) => el('tr', null, el('td', { text: k }), el('td', null, ...v));
       const headEl = el('div', { class: 'commit-head' },
         el('table', null,
-          tr('Commit', el('span', { class: 'sha', text: info.hash }), ' ', el('a', { title: 'Copy the full hash', onclick: () => copy(info.hash) }, 'copy')),
-          tr('Author', `${info.author} <${info.authorEmail}>`, el('span', { class: 'muted' }, '  ', fmtDateLong(info.authorDate))),
+          tr(t('Commit'), el('span', { class: 'sha', text: info.hash }), ' ', el('a', { title: t('Copy the full hash'), onclick: () => copy(info.hash) }, t('copy'))),
+          tr(t('Author'), `${info.author} <${info.authorEmail}>`, el('span', { class: 'muted' }, '  ', fmtDateLong(info.authorDate))),
           info.committer !== info.author || info.commitDate !== info.authorDate
-            ? tr('Committer', `${info.committer} <${info.committerEmail}>`, el('span', { class: 'muted' }, '  ', fmtDateLong(info.commitDate))) : null,
-          info.parents.length ? tr(info.parents.length > 1 ? 'Parents' : 'Parent', ...info.parents.flatMap((p) => [link(p), ' '])) : null,
-          kids.length ? tr(kids.length > 1 ? 'Children' : 'Child', ...kids.flatMap((k) => [link(k), ' '])) : null,
-          refs.length ? tr('Refs', refs.map((r) => r.short).join(', ')) : null,
-          this.app.web()?.commit ? tr('Online', el('a', { onclick: () => openExternal(this.app.web().commit(info.hash)) }, `Open on ${this.app.web().name}`)) : null),
+            ? tr(t('Committer'), `${info.committer} <${info.committerEmail}>`, el('span', { class: 'muted' }, '  ', fmtDateLong(info.commitDate))) : null,
+          info.parents.length ? tr(info.parents.length > 1 ? t('Parents') : t('Parent'), ...info.parents.flatMap((p) => [link(p), ' '])) : null,
+          kids.length ? tr(kids.length > 1 ? t('Children') : t('Child'), ...kids.flatMap((k) => [link(k), ' '])) : null,
+          refs.length ? tr(t('Refs'), refs.map((r) => r.short).join(', ')) : null,
+          this.app.web()?.commit ? tr(t('Online'), el('a', { onclick: () => openExternal(this.app.web().commit(info.hash)) }, t('Open on {site}', { site: this.app.web().name }))) : null),
         el('div', { class: 'commit-msg' }, el('span', { class: 'title', text: title }), body.length ? '\n' + body.join('\n') : ''),
-        info.parents.length > 1 ? el('p', { class: 'muted', text: 'Merge commit: the diff is against the first parent.' }) : null);
+        info.parents.length > 1 ? el('p', { class: 'muted', text: t('Merge commit: the diff is against the first parent.') }) : null);
       this.renderDetail(main, files, headEl, parseDiff(d.diff), d.truncated, info.files, h);
     } catch (e) {
       if (token === this.detailToken) main.replaceChildren(el('div', { class: 'empty', text: e.message }));
@@ -352,8 +353,8 @@ export class HistoryView {
     })));
     const wrap = el('div');
     main.append(wrap);
-    renderDiff(wrap, parsed, { emptyText: 'No file changes.' });
-    if (truncated) main.append(el('div', { class: 'diff-note', text: 'The diff is too large and was cut off.' }));
+    renderDiff(wrap, parsed, { emptyText: t('No file changes.') });
+    if (truncated) main.append(el('div', { class: 'diff-note', text: t('The diff is too large and was cut off.') }));
     main.scrollTop = 0;
     this.diffWrap = wrap;
     if (scrollToPath) this.scrollDiffTo(scrollToPath);
@@ -378,7 +379,7 @@ export class HistoryView {
       onclick: () => { this.filesMode = m; this.renderFilesPane(); },
     }, label);
     const head = el('div', { class: 'files-head seg' },
-      tab('changed', `Changed (${fileList.length})`), tab('tree', 'All files'));
+      tab('changed', t('Changed ({n})', { n: fileList.length })), tab('tree', t('All files')));
     filesEl.replaceChildren(head);
     if (mode === 'tree') return this.renderTreePane(filesEl, h);
 
@@ -397,18 +398,18 @@ export class HistoryView {
         oncontextmenu: (e) => {
           e.preventDefault();
           showMenu(e.clientX, e.clientY, [
-            { label: 'Inspect file', action: () => this.app.inspect(f.path, real ? h : undefined) },
-            real ? { label: 'View file at this commit', disabled: !exists, action: () => this.showFile(h, f.path, 'file') } : null,
-            real ? { label: 'Blame at this commit', disabled: !exists, action: () => this.showFile(h, f.path, 'blame') } : null,
-            { label: 'Show history of this file', action: () => { $('#path-filter').value = f.path; this.reload(); } },
+            { label: t('Inspect file'), action: () => this.app.inspect(f.path, real ? h : undefined) },
+            real ? { label: t('View file at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'file') } : null,
+            real ? { label: t('Blame at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'blame') } : null,
+            { label: t('Show history of this file'), action: () => { $('#path-filter').value = f.path; this.reload(); } },
             '-',
-            { label: 'Copy path', action: () => copy(f.path) },
+            { label: t('Copy path'), action: () => copy(f.path) },
           ]);
         },
       },
       el('span', { class: 'st st-' + f.status, text: f.status }),
       el('span', { class: 'fname' }, el('bdi', null, parts.length ? el('span', { class: 'muted', text: parts.join('/') + '/' }) : '', name)),
-      f.binary ? el('span', { class: 'nums muted', text: 'bin' })
+      f.binary ? el('span', { class: 'nums muted', text: t('bin') })
         : f.add !== undefined ? el('span', { class: 'nums' }, el('span', { class: 'a', text: '+' + f.add }), el('span', { class: 'd', text: '−' + f.del })) : null);
       ul.append(li);
     }
@@ -416,7 +417,7 @@ export class HistoryView {
   }
 
   async renderTreePane(filesEl, h) {
-    const box = el('div', null, el('div', { class: 'empty', text: 'Loading files…' }));
+    const box = el('div', null, el('div', { class: 'empty', text: t('Loading files…') }));
     filesEl.append(box);
     try {
       if (this.treeCache?.h !== h) this.treeCache = { h, paths: await api('tree?' + qs({ h })) };
@@ -441,13 +442,13 @@ export class HistoryView {
     const btn = (m, label) => el('button', { class: 'small' + (mode === m ? ' on' : ''), onclick: () => this.showFile(h, path, m) }, label);
     const changed = this.cur?.fileList?.some((f) => f.path === path);
     const head = el('div', { class: 'dfile-head fileview-head' },
-      el('button', { class: 'small', title: 'Back to the commit', onclick: () => { this.fileView = null; this.renderCommitMain(changed ? path : undefined); } }, '← Commit'),
+      el('button', { class: 'small', title: t('Back to the commit'), onclick: () => { this.fileView = null; this.renderCommitMain(changed ? path : undefined); } }, t('← Commit')),
       el('span', { class: 'path', title: path, text: path }),
       el('span', { class: 'muted sha', text: h.slice(0, 8) }),
-      el('span', { class: 'seg' }, btn('file', 'Content'), btn('blame', 'Blame')),
-      el('button', { class: 'small', onclick: () => this.app.fileHistory(path) }, 'History'),
-      el('button', { class: 'small', onclick: () => this.app.inspect(path, h) }, 'Inspect'));
-    const body = el('div', null, el('div', { class: 'empty', text: mode === 'blame' ? 'Running git blame…' : 'Loading…' }));
+      el('span', { class: 'seg' }, btn('file', t('Content')), btn('blame', t('Blame'))),
+      el('button', { class: 'small', onclick: () => this.app.fileHistory(path) }, t('History')),
+      el('button', { class: 'small', onclick: () => this.app.inspect(path, h) }, t('Inspect')));
+    const body = el('div', null, el('div', { class: 'empty', text: mode === 'blame' ? t('Running git blame…') : t('Loading…') }));
     main.replaceChildren(head, body);
     main.scrollTop = 0;
     try {
@@ -472,7 +473,7 @@ export class HistoryView {
   commitMenu(e, h) {
     const c = this.byHash.get(h);
     if (c.pseudo) {
-      showMenu(e.clientX, e.clientY, [{ label: 'Open in Changes', action: () => this.app.showTab('changes') }]);
+      showMenu(e.clientX, e.clientY, [{ label: t('Open in Changes'), action: () => this.app.showTab('changes') }]);
       return;
     }
     const short = h.slice(0, 8);
@@ -481,20 +482,20 @@ export class HistoryView {
     const op = (opName, extra = {}, ok) => run(() => api('commitop', { op: opName, rev: h, ...extra }), { ok }).then(() => this.app.refreshAll());
     showMenu(e.clientX, e.clientY, [
       { header: short + ' ' + c.s.slice(0, 40) },
-      { label: 'Create branch here…', action: () => this.app.createBranch(h) },
-      { label: 'Create tag here…', action: () => this.app.createTag(h) },
-      { label: 'Check out this commit (detached)', disabled: isHead, action: () => this.app.checkout(h, { detach: true }) },
+      { label: t('Create branch here…'), action: () => this.app.createBranch(h) },
+      { label: t('Create tag here…'), action: () => this.app.createTag(h) },
+      { label: t('Check out this commit (detached)'), disabled: isHead, action: () => this.app.checkout(h, { detach: true }) },
       '-',
-      { label: 'Cherry-pick onto ' + (branch || 'HEAD'), disabled: isHead, action: async () => {
-        if (await confirm('Cherry-pick', `Apply ${short} "${c.s}" on top of ${branch || 'HEAD'}?`, 'Cherry-pick', false)) op('cherry-pick', {}, 'Cherry-picked ' + short);
+      { label: t('Cherry-pick onto {branch}', { branch: branch || 'HEAD' }), disabled: isHead, action: async () => {
+        if (await confirm(t('Cherry-pick'), t('Apply {hash} "{subject}" on top of {branch}?', { hash: short, subject: c.s, branch: branch || 'HEAD' }), t('Cherry-pick'), false)) op('cherry-pick', {}, t('Cherry-picked {hash}', { hash: short }));
       } },
-      { label: 'Revert this commit', action: async () => {
-        if (await confirm('Revert', `Create a new commit that undoes ${short} "${c.s}"?`, 'Revert', false)) op('revert', {}, 'Reverted ' + short);
+      { label: t('Revert this commit'), action: async () => {
+        if (await confirm(t('Revert'), t('Create a new commit that undoes {hash} "{subject}"?', { hash: short, subject: c.s }), t('Revert'), false)) op('revert', {}, t('Reverted {hash}', { hash: short }));
       } },
-      { label: `Reset ${branch || 'HEAD'} to here…`, disabled: isHead, action: () => this.app.resetTo(h) },
+      { label: t('Reset {branch} to here…', { branch: branch || 'HEAD' }), disabled: isHead, action: () => this.app.resetTo(h) },
       '-',
-      { label: 'Copy commit hash', action: () => copy(h) },
-      { label: 'Copy subject', action: () => copy(c.s) },
+      { label: t('Copy commit hash'), action: () => copy(h) },
+      { label: t('Copy subject'), action: () => copy(c.s) },
     ]);
   }
 
@@ -505,29 +506,29 @@ export class HistoryView {
     const items = [{ header: r.short }];
     if (r.type === 'head') {
       items.push(
-        { label: 'Check out', disabled: r.short === branch, action: () => this.app.checkout(r.short) },
-        { label: `Merge into ${branch || 'HEAD'}`, disabled: r.short === branch, action: () => this.app.mergeOrRebase('merge', r.short) },
-        { label: `Rebase ${branch || 'HEAD'} onto this`, disabled: r.short === branch, action: () => this.app.mergeOrRebase('rebase', r.short) },
+        { label: t('Check out'), disabled: r.short === branch, action: () => this.app.checkout(r.short) },
+        { label: t('Merge into {branch}', { branch: branch || 'HEAD' }), disabled: r.short === branch, action: () => this.app.mergeOrRebase('merge', r.short) },
+        { label: t('Rebase {branch} onto this', { branch: branch || 'HEAD' }), disabled: r.short === branch, action: () => this.app.mergeOrRebase('rebase', r.short) },
         '-',
-        { label: 'Delete branch…', danger: true, disabled: r.short === branch, action: () => this.app.deleteBranch(r) });
+        { label: t('Delete branch…'), danger: true, disabled: r.short === branch, action: () => this.app.deleteBranch(r) });
     } else if (r.type === 'remote') {
       items.push(
-        { label: 'Check out as local branch', action: () => this.app.checkoutRemote(r) },
-        { label: `Merge into ${branch || 'HEAD'}`, action: () => this.app.mergeOrRebase('merge', r.short) },
-        { label: `Rebase ${branch || 'HEAD'} onto this`, action: () => this.app.mergeOrRebase('rebase', r.short) },
+        { label: t('Check out as local branch'), action: () => this.app.checkoutRemote(r) },
+        { label: t('Merge into {branch}', { branch: branch || 'HEAD' }), action: () => this.app.mergeOrRebase('merge', r.short) },
+        { label: t('Rebase {branch} onto this', { branch: branch || 'HEAD' }), action: () => this.app.mergeOrRebase('rebase', r.short) },
         '-',
-        { label: 'Delete on the remote…', danger: true, action: () => this.app.deleteBranch(r) });
+        { label: t('Delete on the remote…'), danger: true, action: () => this.app.deleteBranch(r) });
     } else {
       items.push(
-        { label: 'Check out (detached)', action: () => this.app.checkout(r.short, { detach: true }) },
-        { label: 'Delete tag…', danger: true, action: async () => {
-          if (await confirm('Delete tag', `Delete the local tag ${r.short}?`, 'Delete')) {
-            await run(() => api('tag/delete', { name: r.short }), { ok: 'Deleted tag ' + r.short });
+        { label: t('Check out (detached)'), action: () => this.app.checkout(r.short, { detach: true }) },
+        { label: t('Delete tag…'), danger: true, action: async () => {
+          if (await confirm(t('Delete tag'), t('Delete the local tag {tag}?', { tag: r.short }), t('Delete'))) {
+            await run(() => api('tag/delete', { name: r.short }), { ok: t('Deleted tag {tag}', { tag: r.short }) });
             this.app.refreshAll();
           }
         } });
     }
-    items.push('-', { label: 'Copy name', action: () => copy(r.short) });
+    items.push('-', { label: t('Copy name'), action: () => copy(r.short) });
     showMenu(e.clientX, e.clientY, items);
   }
 }

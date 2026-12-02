@@ -1,0 +1,9 @@
+{
+"description": "Historial de git, mapa de ramas, stage línea a línea, vista previa de fusiones y resolución de conflictos.",
+"command.open": "Abrir canopy",
+"command.openInBrowser": "Abrir canopy en el navegador",
+"command.checkForUpdates": "Buscar actualizaciones de canopy",
+"view.welcome": "Historial, ramas, stage y más para esta carpeta.\n[Abrir canopy](command:canopy.open)\n[Abrir en el navegador](command:canopy.openInBrowser)\nEl icono de canopy también lo abre.",
+"view.noFolder": "Abre una carpeta que sea un repositorio git para usar canopy.\n[Abrir carpeta](command:workbench.action.files.openFolder)",
+"setting.checkForUpdates": "Buscar en GitHub una vez al día una versión más reciente de canopy y ofrecer actualizarla."
+}

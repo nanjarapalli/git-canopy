@@ -1,0 +1,9 @@
+{
+  "description": "git の履歴、ブランチマップ、行単位のステージ、マージのプレビュー、競合の解決。",
+  "command.open": "canopy を開く",
+  "command.openInBrowser": "ブラウザーで canopy を開く",
+  "command.checkForUpdates": "canopy の更新を確認",
+  "view.welcome": "このフォルダーの履歴、ブランチ、ステージなど。\n[canopy を開く](command:canopy.open)\n[ブラウザーで開く](command:canopy.openInBrowser)\ncanopy アイコンからも開けます。",
+  "view.noFolder": "canopy を使うには、git リポジトリのフォルダーを開いてください。\n[フォルダーを開く](command:workbench.action.files.openFolder)",
+  "setting.checkForUpdates": "1 日 1 回 GitHub で新しい canopy を確認し、更新を提案します。"
+}

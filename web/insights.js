@@ -3,12 +3,15 @@
 // colours; every mark has a tooltip; activity also has a table view.
 import { api, qs, el, $, fmtDate, fmtRelative, avatar } from './util.js';
 import { fmtSize } from './cleanup.js';
+import { t, tn, lang } from './i18n.js';
 
-const RANGES = [['0', 'All time'], ['365', 'Last year'], ['90', '90 days'], ['30', '30 days']];
-const SCOPES = [['all', 'All branches'], ['head', 'Current branch']];
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const fmtN = (n) => n.toLocaleString('en-US');
+const RANGES = [['0', t('All time')], ['365', t('Last year')], ['90', tn(90, '{n} day', '{n} days')], ['30', tn(30, '{n} day', '{n} days')]];
+const SCOPES = [['all', t('All branches')], ['head', t('Current branch')]];
+// weekday names in the UI language, Monday first (1 Jan 2024 was a Monday)
+const weekdays = (weekday) => [0, 1, 2, 3, 4, 5, 6].map((d) => new Date(Date.UTC(2024, 0, 1 + d)).toLocaleString(lang, { weekday, timeZone: 'UTC' }));
+const DAYS = weekdays('short');
+const DAY_NAMES = weekdays('long');
+const fmtN = (n) => n.toLocaleString(lang);
 
 const tip = el('div', { class: 'viz-tip', hidden: true });
 document.body.append(tip);
@@ -64,7 +67,7 @@ export class InsightsView {
     if (!force && key === this.key && this.data) return this.render();
     this.key = key;
     const token = (this.token = {});
-    if (!this.data) this.body.replaceChildren(el('div', { class: 'empty', text: 'Counting commits…' }));
+    if (!this.data) this.body.replaceChildren(el('div', { class: 'empty', text: t('Counting commits…') }));
     else this.body.classList.add('loading');
     try {
       const d = await api('insights?' + qs({ days: this.days === '0' ? '' : this.days, scope: this.scope }));
@@ -88,24 +91,24 @@ export class InsightsView {
     const d = this.data;
     const s = d.summary;
     if (!s.commits) {
-      this.body.replaceChildren(el('div', { class: 'empty', text: 'No commits in this range.' }));
+      this.body.replaceChildren(el('div', { class: 'empty', text: t('No commits in this range.') }));
       return;
     }
-    const span = s.last - s.first;
+    const spanDays = Math.max(1, Math.round((s.last - s.first) / 86400));
     const tiles = el('div', { class: 'ins-tiles' },
-      tile('Commits', fmtN(s.commits), s.merges ? `${fmtN(s.merges)} merges` : 'no merges'),
-      tile('Contributors', fmtN(s.authors), s.authors === 1 ? 'one person' : `top: ${d.authors[0]?.name || ''}`),
-      tile('Active days', fmtN(s.activeDays), `over ${Math.max(1, Math.round(span / 86400))} days`),
-      tile('Last commit', fmtRelative(s.last), `first ${fmtDate(s.first).slice(0, 10)}`),
-      tile('Branches · tags', `${fmtN(s.branches)} · ${fmtN(s.tags)}`, 'local branches, all tags'),
-      tile('Repository size', fmtSize(s.size), `${fmtN(d.files.files)} files at HEAD`));
+      tile(t('Commits'), fmtN(s.commits), s.merges ? tn(s.merges, '{n} merge', '{n} merges', { n: fmtN(s.merges) }) : t('no merges')),
+      tile(t('Contributors'), fmtN(s.authors), s.authors === 1 ? t('one person') : t('top: {name}', { name: d.authors[0]?.name || '' })),
+      tile(t('Active days'), fmtN(s.activeDays), tn(spanDays, 'over {n} day', 'over {n} days')),
+      tile(t('Last commit'), fmtRelative(s.last), t('first {date}', { date: fmtDate(s.first).slice(0, 10) })),
+      tile(t('Branches · tags'), `${fmtN(s.branches)} · ${fmtN(s.tags)}`, t('local branches, all tags')),
+      tile(t('Repository size'), fmtSize(s.size), tn(d.files.files, '{n} file at HEAD', '{n} files at HEAD', { n: fmtN(d.files.files) })));
 
-    const activity = card('Commit activity', `Commits per ${d.unit}`,
-      el('button', { class: 'small', onclick: () => { this.tableView = !this.tableView; this.render(); } }, this.tableView ? 'Chart' : 'Table'));
-    const heat = card('When work happens', "By weekday and hour, author's local time");
-    const people = card('Top contributors', `${fmtN(s.authors)} people`);
-    const hot = card('Most changed files', `Latest ${fmtN(Math.min(s.commits, 3000))} commits · click to inspect`);
-    const types = card('File types', `${fmtN(d.files.files)} files · ${fmtSize(d.files.bytes)} at HEAD`);
+    const activity = card(t('Commit activity'), d.unit === 'month' ? t('Commits per month') : t('Commits per week'),
+      el('button', { class: 'small', onclick: () => { this.tableView = !this.tableView; this.render(); } }, this.tableView ? t('Chart') : t('Table')));
+    const heat = card(t('When work happens'), t("By weekday and hour, author's local time"));
+    const people = card(t('Top contributors'), tn(s.authors, '{n} person', '{n} people', { n: fmtN(s.authors) }));
+    const hot = card(t('Most changed files'), t('Latest {n} commits · click to inspect', { n: fmtN(Math.min(s.commits, 3000)) }));
+    const types = card(t('File types'), tn(d.files.files, '{n} file · {size} at HEAD', '{n} files · {size} at HEAD', { n: fmtN(d.files.files), size: fmtSize(d.files.bytes) }));
 
     this.body.replaceChildren(tiles, el('div', { class: 'ins-grid' },
       activity.node, heat.node, people.node, hot.node, types.node));
@@ -164,7 +167,7 @@ function activityChart(box, d) {
     if (boundary && x - lastX >= minGap) {
       lastX = x;
       const label = isMonthly ? String(dt.getUTCFullYear())
-        : dt.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }) + (dt.getUTCMonth() === 0 || i === 0 ? ` ${dt.getUTCFullYear()}` : '');
+        : dt.toLocaleString(lang, { month: 'short', timeZone: 'UTC' }) + (dt.getUTCMonth() === 0 || i === 0 ? ` ${dt.getUTCFullYear()}` : '');
       parts.push(`<text x="${x}" y="${H - 8}" class="tick" text-anchor="middle">${label}</text>`);
     }
   });
@@ -186,9 +189,9 @@ function activityChart(box, d) {
     const b = data[+i];
     const from = new Date(b.t * 1000);
     const label = d.unit === 'month'
-      ? from.toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-      : `Week of ${from.toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
-    showTip(e, `<div class="tt-title">${label}</div><div><b>${fmtN(b.n)}</b> commit${b.n === 1 ? '' : 's'}</div>`);
+      ? from.toLocaleString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      : t('Week of {date}', { date: from.toLocaleString(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) });
+    showTip(e, `<div class="tt-title">${label}</div><div>${tn(b.n, '{n} commit', '{n} commits', { n: `<b>${fmtN(b.n)}</b>` })}</div>`);
   });
   svg.addEventListener('mouseleave', () => { hideTip(); svg.querySelectorAll('.hit.on').forEach((h) => h.classList.remove('on')); });
   box.append(svg);
@@ -197,7 +200,7 @@ function activityChart(box, d) {
 function activityTable(box, d) {
   const rows = [...d.activity].reverse().filter((b) => b.n);
   box.append(el('div', { class: 'ins-table-wrap' }, el('table', { class: 'ins-table' },
-    el('thead', null, el('tr', null, el('th', { text: d.unit === 'month' ? 'Month' : 'Week starting' }), el('th', { class: 'num', text: 'Commits' }))),
+    el('thead', null, el('tr', null, el('th', { text: d.unit === 'month' ? t('Month') : t('Week starting') }), el('th', { class: 'num', text: t('Commits') }))),
     el('tbody', null, ...rows.map((b) => el('tr', null,
       el('td', { text: new Date(b.t * 1000).toISOString().slice(0, d.unit === 'month' ? 7 : 10) }),
       el('td', { class: 'num', text: fmtN(b.n) })))))));
@@ -223,19 +226,19 @@ function heatmap(box, m) {
   for (const h of [0, 3, 6, 9, 12, 15, 18, 21]) parts.push(`<text x="${L + h * (cell + g) + cell / 2}" y="${by}" class="tick" text-anchor="middle">${String(h).padStart(2, '0')}</text>`);
   const svg = svgEl(L + 24 * (cell + g), by + 4, parts.join(''));
   svg.addEventListener('mousemove', (e) => {
-    const t = e.target;
-    if (!t.classList?.contains('cell')) return hideTip();
-    const d = +t.dataset.d, h = +t.dataset.h, v = m[d][h];
-    showTip(e, `<div class="tt-title">${DAY_NAMES[d]}, ${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00</div><div><b>${fmtN(v)}</b> commit${v === 1 ? '' : 's'}</div>`);
+    const c = e.target;
+    if (!c.classList?.contains('cell')) return hideTip();
+    const d = +c.dataset.d, h = +c.dataset.h, v = m[d][h];
+    showTip(e, `<div class="tt-title">${DAY_NAMES[d]}, ${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00</div><div>${tn(v, '{n} commit', '{n} commits', { n: `<b>${fmtN(v)}</b>` })}</div>`);
   });
   svg.addEventListener('mouseleave', hideTip);
-  const legend = el('div', { class: 'ins-legend' }, el('span', { text: 'Fewer' }),
-    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => el('span', { class: `sw s${i}` })), el('span', { text: 'More' }));
+  const legend = el('div', { class: 'ins-legend' }, el('span', { text: t('Fewer') }),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => el('span', { class: `sw s${i}` })), el('span', { text: t('More') }));
   // busiest slot, as a sentence
   let best = [0, 0];
   m.forEach((row, d) => row.forEach((v, h) => { if (v > m[best[0]][best[1]]) best = [d, h]; }));
   box.append(svg, el('div', { class: 'ins-foot' }, legend,
-    el('span', { class: 'muted', text: `Busiest: ${DAY_NAMES[best[0]]}s around ${String(best[1]).padStart(2, '0')}:00` })));
+    el('span', { class: 'muted', text: t('Busiest: {day} around {hour}', { day: DAY_NAMES[best[0]], hour: String(best[1]).padStart(2, '0') + ':00' }) })));
 }
 
 // ---------- contributors: horizontal bars ----------
@@ -252,18 +255,18 @@ function contributors(box, authors, total) {
           el('span', { class: 'val', text: `${fmtN(a.commits)} · ${Math.round((a.commits / total) * 100)}%` })),
         el('div', { class: 'ins-track' }, el('div', { class: 'ins-fill', style: `width:${(a.commits / max) * 100}%` }))));
     row.addEventListener('mousemove', (e) => showTip(e,
-      `<div class="tt-title">${esc(a.name)}</div><div class="muted">${esc(a.email)}</div><div><b>${fmtN(a.commits)}</b> commits</div><div>${fmtDate(a.first).slice(0, 10)} → ${fmtDate(a.last).slice(0, 10)}</div>`));
+      `<div class="tt-title">${esc(a.name)}</div><div class="muted">${esc(a.email)}</div><div>${tn(a.commits, '{n} commit', '{n} commits', { n: `<b>${fmtN(a.commits)}</b>` })}</div><div>${fmtDate(a.first).slice(0, 10)} → ${fmtDate(a.last).slice(0, 10)}</div>`));
     row.addEventListener('mouseleave', hideTip);
     list.append(row);
   }
   box.append(list);
-  if (authors.length > top.length) box.append(el('div', { class: 'ins-more muted', text: `and ${authors.length - top.length} more` }));
+  if (authors.length > top.length) box.append(el('div', { class: 'ins-more muted', text: t('and {n} more', { n: authors.length - top.length }) }));
 }
 
 // ---------- most changed files ----------
 
 function hotspotList(box, list, open) {
-  if (!list.length) { box.append(el('div', { class: 'muted', text: 'No file changes in this range.' })); return; }
+  if (!list.length) { box.append(el('div', { class: 'muted', text: t('No file changes in this range.') })); return; }
   const max = Math.max(...list.map((h) => h.commits));
   const wrap = el('div', { class: 'ins-bars' });
   for (const h of list) {
@@ -273,11 +276,11 @@ function hotspotList(box, list, open) {
       el('div', { class: 'ins-bar-main' },
         el('div', { class: 'ins-bar-label' },
           el('span', { class: 'nm' }, parts.length ? el('span', { class: 'muted', text: parts.join('/') + '/' }) : '', name),
-          el('span', { class: 'val', text: `${fmtN(h.commits)} commits` })),
+          el('span', { class: 'val', text: tn(h.commits, '{n} commit', '{n} commits', { n: fmtN(h.commits) }) })),
         el('div', { class: 'ins-track' }, el('div', { class: 'ins-fill', style: `width:${(h.commits / max) * 100}%` }))),
-      el('span', { class: 'ins-meta', text: `${h.authors} ${h.authors === 1 ? 'person' : 'people'} · ${fmtRelative(h.last)}` }));
+      el('span', { class: 'ins-meta', text: tn(h.authors, '{n} person', '{n} people') + ` · ${fmtRelative(h.last)}` }));
     row.addEventListener('mousemove', (e) => showTip(e,
-      `<div class="tt-title">${esc(h.path)}</div><div><b>${fmtN(h.commits)}</b> commits by ${h.authors} ${h.authors === 1 ? 'person' : 'people'}</div><div>last changed ${fmtRelative(h.last)}</div>`));
+      `<div class="tt-title">${esc(h.path)}</div><div>${tn(h.commits, '{n} commit', '{n} commits', { n: `<b>${fmtN(h.commits)}</b>` })} · ${tn(h.authors, '{n} person', '{n} people')}</div><div>${t('last changed {when}', { when: fmtRelative(h.last) })}</div>`));
     row.addEventListener('mouseleave', hideTip);
     wrap.append(row);
   }
@@ -287,16 +290,16 @@ function hotspotList(box, list, open) {
 // ---------- file types ----------
 
 function fileTypes(box, f) {
-  const max = Math.max(1, ...f.types.map((t) => t.bytes));
+  const max = Math.max(1, ...f.types.map((x) => x.bytes));
   const wrap = el('div', { class: 'ins-bars' });
-  for (const t of f.types) {
+  for (const x of f.types) {
     const row = el('div', { class: 'ins-bar-row' },
       el('div', { class: 'ins-bar-main' },
-        el('div', { class: 'ins-bar-label' }, el('span', { class: 'nm mono', text: t.ext }),
-          el('span', { class: 'val', text: `${fmtSize(t.bytes)} · ${fmtN(t.files)} file${t.files === 1 ? '' : 's'}` })),
-        el('div', { class: 'ins-track' }, el('div', { class: 'ins-fill', style: `width:${(t.bytes / max) * 100}%` }))));
+        el('div', { class: 'ins-bar-label' }, el('span', { class: 'nm mono', text: x.ext }),
+          el('span', { class: 'val', text: `${fmtSize(x.bytes)} · ` + tn(x.files, '{n} file', '{n} files', { n: fmtN(x.files) }) })),
+        el('div', { class: 'ins-track' }, el('div', { class: 'ins-fill', style: `width:${(x.bytes / max) * 100}%` }))));
     row.addEventListener('mousemove', (e) => showTip(e,
-      `<div class="tt-title">${esc(t.ext)}</div><div><b>${fmtSize(t.bytes)}</b>, ${Math.round((t.bytes / Math.max(1, f.bytes)) * 100)}% of the size</div><div>${fmtN(t.files)} files</div>`));
+      `<div class="tt-title">${esc(x.ext)}</div><div>${t('{size}, {pct}% of the size', { size: `<b>${fmtSize(x.bytes)}</b>`, pct: Math.round((x.bytes / Math.max(1, f.bytes)) * 100) })}</div><div>${tn(x.files, '{n} file', '{n} files', { n: fmtN(x.files) })}</div>`));
     row.addEventListener('mouseleave', hideTip);
     wrap.append(row);
   }

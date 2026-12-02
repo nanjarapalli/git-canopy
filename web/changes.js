@@ -5,6 +5,7 @@ import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderBlame } from './browse.js';
 import { renderResolver } from './resolver.js';
 import { icon } from './icons.js';
+import { t, tn } from './i18n.js';
 
 const CONFLICT = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
 
@@ -78,7 +79,7 @@ export class ChangesView {
     if (first) this.select(first);
     else {
       this.sel = null;
-      const empty = el('div', { class: 'empty' }, el('strong', { text: 'Nothing to commit' }), el('span', { class: 'muted', text: 'The working tree is clean.' }));
+      const empty = el('div', { class: 'empty' }, el('strong', { text: t('Nothing to commit') }), el('span', { class: 'muted', text: t('The working tree is clean.') }));
       empty.insertAdjacentHTML('afterbegin', icon('check', 40));
       this.diffEl.replaceChildren(empty);
     }
@@ -102,15 +103,15 @@ export class ChangesView {
       },
       el('span', { class: 'st st-' + (f.code === '?' ? '\\?' : f.code), text: f.code }),
       el('span', { class: 'fname' }, el('bdi', null, parts.length ? el('span', { class: 'muted', text: parts.join('/') + '/' }) : '', name)),
-      f.conflict ? el('span', { class: 'conflict', text: 'conflict' }) : null,
+      f.conflict ? el('span', { class: 'conflict', text: t('conflict') }) : null,
       el('button', {
         class: 'act small',
-        title: side === 'staged' ? 'Unstage' : f.conflict ? 'Mark as resolved' : 'Stage',
+        title: side === 'staged' ? t('Unstage') : f.conflict ? t('Mark as resolved') : t('Stage'),
         onclick: (e) => { e.stopPropagation(); this.toggleStage(f); },
       }, side === 'staged' ? '−' : '+'));
       ul.append(li);
     }
-    if (!this.lists[side].length) ul.append(el('li', { class: 'muted', style: 'cursor:default', text: side === 'staged' ? 'Nothing staged' : 'No changes' }));
+    if (!this.lists[side].length) ul.append(el('li', { class: 'muted', style: 'cursor:default', text: side === 'staged' ? t('Nothing staged') : t('No changes') }));
   }
 
   onKey(e, side) {
@@ -137,15 +138,15 @@ export class ChangesView {
     const branch = this.app.info.branch || 'HEAD';
     const btn = $('#commit-btn');
     btn.disabled = !this.msg.value.trim() || (!staged && !amend && !merging && !all);
-    btn.textContent = amend ? 'Amend last commit'
-      : merging && !staged ? 'Commit merge'
-      : all ? `Stage all & commit (${this.lists.unstaged.length})`
-      : `Commit ${staged} file${staged === 1 ? '' : 's'} to ${branch}`;
+    btn.textContent = amend ? t('Amend last commit')
+      : merging && !staged ? t('Commit merge')
+      : all ? t('Stage all & commit ({n})', { n: this.lists.unstaged.length })
+      : tn(staged, 'Commit {n} file to {branch}', 'Commit {n} files to {branch}', { branch });
     this.stageAllFirst = !!all;
 
     const summary = this.msg.value.split('\n')[0];
     const meta = $('#msg-meta');
-    meta.textContent = summary ? `Summary ${summary.length}/72` : 'Write a short summary on the first line';
+    meta.textContent = summary ? t('Summary {n}/72', { n: summary.length }) : t('Write a short summary on the first line');
     meta.classList.toggle('long', summary.length > 72);
   }
 
@@ -178,23 +179,23 @@ export class ChangesView {
     const staged = f.side === 'staged';
     const lineOps = !f.conflict && !files.some((x) => x.binary);
     renderDiff(this.diffEl, files, {
-      emptyText: f.conflict ? 'Conflict without text changes. Resolve it, then mark it as resolved.' : 'No text changes (mode change or empty file).',
+      emptyText: f.conflict ? t('Conflict without text changes. Resolve it, then mark it as resolved.') : t('No text changes (mode change or empty file).'),
       fileHeader: () => this.fileButtons(f),
       interactive: lineOps ? {
         actions: (file, hunk, lines) => {
-          const what = lines ? `${lines.length} line${lines.length > 1 ? 's' : ''}` : 'hunk';
+          const n = lines?.length;
           const out = [];
-          if (staged) out.push({ label: `Unstage ${what}`, run: () => this.applyPart('unstage', f, file, hunk, lines) });
+          if (staged) out.push({ label: lines ? tn(n, 'Unstage {n} line', 'Unstage {n} lines') : t('Unstage hunk'), run: () => this.applyPart('unstage', f, file, hunk, lines) });
           else {
-            out.push({ label: `Stage ${what}`, run: () => this.applyPart('stage', f, file, hunk, lines) });
-            if (!f.untracked) out.push({ label: `Discard ${what}`, danger: true, run: () => this.applyPart('discard', f, file, hunk, lines) });
+            out.push({ label: lines ? tn(n, 'Stage {n} line', 'Stage {n} lines') : t('Stage hunk'), run: () => this.applyPart('stage', f, file, hunk, lines) });
+            if (!f.untracked) out.push({ label: lines ? tn(n, 'Discard {n} line', 'Discard {n} lines') : t('Discard hunk'), danger: true, run: () => this.applyPart('discard', f, file, hunk, lines) });
           }
           return out;
         },
       } : null,
     });
-    if (d.truncated) this.diffEl.append(el('div', { class: 'diff-note', text: 'The diff is too large and was cut off.' }));
-    if (f.conflict && files.length) this.diffEl.prepend(el('div', { class: 'diff-note', text: 'This file has merge conflicts. Edit it to resolve them, then click “Mark resolved”.' }));
+    if (d.truncated) this.diffEl.append(el('div', { class: 'diff-note', text: t('The diff is too large and was cut off.') }));
+    if (f.conflict && files.length) this.diffEl.prepend(el('div', { class: 'diff-note', text: t('This file has merge conflicts. Edit it to resolve them, then click “Mark resolved”.') }));
     this.diffEl.scrollTop = scroll;
   }
 
@@ -204,18 +205,20 @@ export class ChangesView {
   }
 
   fileActions(f) {
-    if (f.side === 'staged') return [el('button', { class: 'small', onclick: () => this.toggleStage(f) }, 'Unstage file')];
-    if (f.conflict) return [el('button', { class: 'small primary', onclick: () => this.toggleStage(f) }, 'Mark resolved')];
+    if (f.side === 'staged') return [el('button', { class: 'small', onclick: () => this.toggleStage(f) }, t('Unstage file'))];
+    if (f.conflict) return [el('button', { class: 'small primary', onclick: () => this.toggleStage(f) }, t('Mark resolved'))];
     return [
-      el('button', { class: 'small', onclick: () => this.toggleStage(f) }, 'Stage file'),
-      el('button', { class: 'small danger', onclick: () => this.discardFile(f) }, f.untracked ? 'Delete file' : 'Discard file'),
+      el('button', { class: 'small', onclick: () => this.toggleStage(f) }, t('Stage file')),
+      el('button', { class: 'small danger', onclick: () => this.discardFile(f) }, f.untracked ? t('Delete file') : t('Discard file')),
     ];
   }
 
   async applyPart(mode, f, file, hunk, lines) {
     if (mode === 'discard') {
-      const what = lines ? `the ${lines.length} selected line(s)` : 'this hunk';
-      if (!(await confirm('Discard changes', `Discard ${what} in ${f.path}? This can't be undone.`, 'Discard'))) return;
+      const text = lines
+        ? tn(lines.length, "Discard the selected line in {path}? This can't be undone.", "Discard the {n} selected lines in {path}? This can't be undone.", { path: f.path })
+        : t("Discard this hunk in {path}? This can't be undone.", { path: f.path });
+      if (!(await confirm(t('Discard changes'), text, t('Discard')))) return;
     }
     await this.act(() => api('apply', {
       path: f.path,
@@ -238,23 +241,23 @@ export class ChangesView {
 
   async discardFile(f) {
     const text = f.untracked
-      ? `Delete the untracked file ${f.path}? This can't be undone.`
-      : `Discard all unstaged changes in ${f.path}? This can't be undone.`;
-    if (!(await confirm(f.untracked ? 'Delete file' : 'Discard changes', text, f.untracked ? 'Delete' : 'Discard'))) return;
+      ? t("Delete the untracked file {path}? This can't be undone.", { path: f.path })
+      : t("Discard all unstaged changes in {path}? This can't be undone.", { path: f.path });
+    if (!(await confirm(f.untracked ? t('Delete file') : t('Discard changes'), text, f.untracked ? t('Delete') : t('Discard')))) return;
     await this.act(() => api('discard', f.untracked ? { untracked: [f.path] } : { paths: [f.path] }));
   }
 
   fileMenu(e, f) {
     const staged = f.side === 'staged';
     showMenu(e.clientX, e.clientY, [
-      staged ? { label: 'Unstage', action: () => this.toggleStage(f) }
-        : { label: f.conflict ? 'Mark as resolved' : 'Stage', action: () => this.toggleStage(f) },
-      !staged ? { label: f.untracked ? 'Delete file…' : 'Discard changes…', danger: true, action: () => this.discardFile(f) } : null,
+      staged ? { label: t('Unstage'), action: () => this.toggleStage(f) }
+        : { label: f.conflict ? t('Mark as resolved') : t('Stage'), action: () => this.toggleStage(f) },
+      !staged ? { label: f.untracked ? t('Delete file…') : t('Discard changes…'), danger: true, action: () => this.discardFile(f) } : null,
       '-',
-      !f.untracked && f.code !== 'A' ? { label: 'Inspect file', action: () => this.app.inspect(f.path) } : null,
-      !f.untracked && f.code !== 'A' ? { label: 'Blame', action: () => this.blame(f) } : null,
-      !f.untracked ? { label: 'Show history of this file', action: () => this.app.fileHistory(f.path) } : null,
-      { label: 'Copy path', action: () => copy(f.path) },
+      !f.untracked && f.code !== 'A' ? { label: t('Inspect file'), action: () => this.app.inspect(f.path) } : null,
+      !f.untracked && f.code !== 'A' ? { label: t('Blame'), action: () => this.blame(f) } : null,
+      !f.untracked ? { label: t('Show history of this file'), action: () => this.app.fileHistory(f.path) } : null,
+      { label: t('Copy path'), action: () => copy(f.path) },
     ]);
   }
 
@@ -262,10 +265,10 @@ export class ChangesView {
   async blame(f) {
     const token = (this.token = {});
     const head = el('div', { class: 'dfile-head fileview-head' },
-      el('button', { class: 'small', onclick: () => this.select(f) }, '← Diff'),
+      el('button', { class: 'small', onclick: () => this.select(f) }, t('← Diff')),
       el('span', { class: 'path', title: f.path, text: f.path }),
-      el('span', { class: 'muted', text: 'blame of the working tree file' }));
-    const body = el('div', null, el('div', { class: 'empty', text: 'Running git blame…' }));
+      el('span', { class: 'muted', text: t('blame of the working tree file') }));
+    const body = el('div', null, el('div', { class: 'empty', text: t('Running git blame…') }));
     this.diffEl.replaceChildren(head, body);
     try {
       const data = await api('blame?' + qs({ path: f.path }));
@@ -289,7 +292,7 @@ export class ChangesView {
     if (this.stageAllFirst && !(await run(() => api('stage', { paths: ['.'] }), { quiet: true }))) return;
     const res = await run(() => api('commit', { message: this.msg.value, amend, signoff: $('#signoff').checked }), { quiet: true });
     if (!res) return;
-    toast(amend ? 'Amended the last commit' : 'Committed: ' + this.msg.value.split('\n')[0]);
+    toast(amend ? t('Amended the last commit') : t('Committed: {summary}', { summary: this.msg.value.split('\n')[0] }));
     this.msg.value = '';
     try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
     $('#amend').checked = false;

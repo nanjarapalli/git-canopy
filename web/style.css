@@ -510,13 +510,6 @@ kbd {
 }
 .btn-group button.running .ico { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (max-width: 1250px) {
-  .search-btn span, .search-btn kbd { display: none; }
-  .search-btn { min-width: 0; }
-}
-@media (max-width: 1050px) {
-  #remote-btns button > span:not(.count), #stash-btn span, #cleanup-btn span { display: none; }
-}
 
 .toolbar { padding: 7px 12px; background: var(--bg); }
 .toolbar input[type=search] { border-radius: var(--radius); }
@@ -698,8 +691,8 @@ select { font: inherit; color: inherit; background: var(--bg); border: 1px solid
 .opts-sub[hidden] { display: none; }
 /* swimlane layout: cards column + graph */
 .bm-rows { display: flex; align-items: flex-start; }
-.bm-cards { position: relative; flex: none; width: 324px; }
-.bm-cards .bm-card { left: 12px; width: 300px; }
+.bm-cards { position: relative; flex: none; width: 364px; }
+.bm-cards .bm-card { left: 12px; width: 340px; }
 .bm-graph { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .bm-graph svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .bm-now { font: 600 11px var(--sans); fill: var(--fg-2); }
@@ -931,23 +924,11 @@ body { grid-template-columns: minmax(0, 1fr); }
 #topbar { min-width: 0; overflow: hidden; flex-wrap: nowrap; }
 #topbar > * { flex-shrink: 0; }
 #topbar .spacer { flex: 1 1 0; min-width: 0; }
-.pill { flex-shrink: 1 !important; min-width: 0; }
-@media (max-width: 1560px) {
-  .search-btn { min-width: 0; }
-  .search-btn span, .search-btn kbd { display: none; }
-}
-@media (max-width: 1360px) {
-  #remote-btns button > span:not(.count), #stash-btn span, #cleanup-btn span { display: none; }
-}
-@media (max-width: 1080px) {
-  .tabs button { padding: 0 8px; }
-  #repo-btn > span, .track { display: none; }
-}
+#repo-name { max-width: 180px; }
+#branch-name { max-width: 220px; }
+#topbar #branch-btn, #topbar #repo-btn { flex-shrink: 0 !important; }
 .pal-input input, .pal-input input:focus { border: none; box-shadow: none; height: auto; background: transparent; padding: 2px 0; font-size: 15px; }
 .search-btn { min-width: 150px; }
-@media (max-width: 1560px) { .search-btn span, .search-btn kbd { display: inline; } .search-btn { min-width: 150px; } }
-@media (max-width: 1420px) { .search-btn kbd { display: none; } .search-btn { min-width: 0; } }
-@media (max-width: 1240px) { .search-btn span { display: none; } }
 
 /* Geist and Geist Mono, bundled (SIL Open Font License, see fonts/OFL.txt) */
 @font-face { font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
@@ -1166,16 +1147,25 @@ body { letter-spacing: -0.006em; }
 .pk-note { margin: -4px 0 0; font-size: 12px; }
 #branch-btn { min-width: 110px; }
 
-/* narrow windows (e.g. an editor tab): the top bar wraps instead of clipping */
+/* The top bar gives up space step by step until it fits (topbar.js sets
+   f1…f11): shorter search, icon-only buttons, buttons into the ⋯ menu,
+   icon-only tabs, and as a last resort a second row. */
+#topbar.f1 .search-btn kbd { display: none; }
+#topbar.f1 .search-btn { min-width: 0; }
+#topbar.f2 .search-btn span { display: none; }
+#topbar.f3 #remote-btns button > span:not(.count), #topbar.f3 #stash-btn span,
+#topbar.f3 #cleanup-btn span, #topbar.f3 #update-btn span { display: none; }
+#topbar.f8 #repo-btn > span, #topbar.f8 .track { display: none; }
+#topbar .in-more, #more-btn[hidden] { display: none; }
+#topbar.f10 .tabs .tl { display: none; }
+#topbar.f10 .tabs button { padding: 4px 9px; }
+#topbar.f11 { flex-wrap: wrap; row-gap: 6px; overflow: visible; }
+#topbar.f11 .spacer { display: none; }
+
+/* narrow windows (e.g. an editor tab) */
 @media (max-width: 920px) {
-  #topbar { flex-wrap: wrap; row-gap: 6px; overflow: visible; }
-  #topbar .spacer { display: none; }
   .toolbar { flex-wrap: wrap; row-gap: 6px; }
   #find { width: 200px; }
-}
-@media (max-width: 640px) {
-  .tabs .tl { display: none; }
-  .tabs button { padding: 0 9px; }
 }
 
 /* ---------- inspect ---------- */

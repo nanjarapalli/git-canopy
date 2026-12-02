@@ -2,17 +2,18 @@
 // commits. Items: {group, icon, label, hint, run}.
 import { el, $ } from './util.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 
 /** Score how well query matches text as an in-order subsequence; -1 if not. */
 function score(query, text) {
   const q = query.toLowerCase();
-  const t = text.toLowerCase();
+  const tx = text.toLowerCase();
   if (!q) return 0;
-  const at = t.indexOf(q);
+  const at = tx.indexOf(q);
   if (at >= 0) return 1000 - at; // whole substring wins, earlier is better
   let ti = 0, s = 0, run = 0;
   for (const ch of q) {
-    const i = t.indexOf(ch, ti);
+    const i = tx.indexOf(ch, ti);
     if (i < 0) return -1;
     run = i === ti ? run + 1 : 0;
     s += 1 + run * 2 - (i - ti) * 0.1;
@@ -31,7 +32,7 @@ function highlight(label, query) {
  * Open the palette. sources() returns the items; it is called once per
  * opening. placeholder sets the input hint; initial pre-fills the query.
  */
-export function openPalette(sources, { placeholder = 'Search actions, branches, repositories, commits…', initial = '' } = {}) {
+export function openPalette(sources, { placeholder = t('Search actions, branches, repositories, commits…'), initial = '' } = {}) {
   $('#palette')?.remove();
   const items = sources();
   const input = el('input', { type: 'text', placeholder, spellcheck: 'false' });
@@ -42,9 +43,9 @@ export function openPalette(sources, { placeholder = 'Search actions, branches, 
       el('div', { class: 'pal-input' }, iconEl('search'), input),
       list,
       el('div', { class: 'pal-foot' },
-        el('span', null, el('kbd', { text: '↑↓' }), ' move'),
-        el('span', null, el('kbd', { text: 'Enter' }), ' run'),
-        el('span', null, el('kbd', { text: 'Esc' }), ' close'))));
+        el('span', null, el('kbd', { text: '↑↓' }), ' ' + t('move')),
+        el('span', null, el('kbd', { text: 'Enter' }), ' ' + t('run')),
+        el('span', null, el('kbd', { text: 'Esc' }), ' ' + t('close')))));
   let shown = [];
   let on = 0;
 
@@ -74,7 +75,7 @@ export function openPalette(sources, { placeholder = 'Search actions, branches, 
         onclick: () => runItem(it),
       }, iconEl(it.icon || 'commit'), el('span', { class: 'pl' }, ...highlight(it.label, q)), it.hint ? el('span', { class: 'ph', text: it.hint }) : null));
     });
-    if (!shown.length) list.append(el('li', { class: 'pal-group', text: 'No matches' }));
+    if (!shown.length) list.append(el('li', { class: 'pal-group', text: t('No matches') }));
   }
   function mark() {
     const rows = [...list.querySelectorAll('li:not(.pal-group)')];

@@ -1,0 +1,9 @@
+{
+  "description": "git 기록, 브랜치 맵, 줄 단위 스테이징, 병합 미리 보기 및 충돌 해결.",
+  "command.open": "canopy 열기",
+  "command.openInBrowser": "브라우저에서 canopy 열기",
+  "command.checkForUpdates": "canopy 업데이트 확인",
+  "view.welcome": "이 폴더의 기록, 브랜치, 스테이징 등.\n[canopy 열기](command:canopy.open)\n[브라우저에서 열기](command:canopy.openInBrowser)\ncanopy 아이콘으로도 열 수 있습니다.",
+  "view.noFolder": "canopy를 사용하려면 git 저장소인 폴더를 여세요.\n[폴더 열기](command:workbench.action.files.openFolder)",
+  "setting.checkForUpdates": "하루에 한 번 GitHub에서 새 canopy를 확인하고 업데이트를 제안합니다."
+}

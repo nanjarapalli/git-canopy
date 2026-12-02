@@ -1,4 +1,5 @@
 // Shared helpers: API calls, DOM building, menus, dialogs, toasts.
+import { t, lang } from './i18n.js';
 
 const params = new URLSearchParams(location.search);
 let token = params.get('t');
@@ -41,7 +42,7 @@ export async function api(path, body) {
   try {
     res = await fetch('/api/' + path, opts);
   } catch {
-    throw new Error('Cannot reach canopy. Is it still running in the terminal?');
+    throw new Error(t('Cannot reach canopy. Is it still running in the terminal?'));
   }
   const data = await res.json().catch(() => ({ error: res.statusText }));
   if (!res.ok) throw new Error(data.error || res.statusText);
@@ -80,14 +81,15 @@ export function fmtDate(sec) {
   const d = new Date(sec * 1000);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-/** "5 min ago", "3 hours ago", "yesterday", then the date. */
+let rtf;
+/** "5 minutes ago", "3 hours ago", "yesterday", then the date, in the UI language. */
 export function fmtRelative(sec) {
   const d = Date.now() / 1000 - sec;
-  if (d < 60) return 'just now';
-  if (d < 3600) return `${Math.floor(d / 60)} min ago`;
-  if (d < 86400) { const h = Math.floor(d / 3600); return `${h} hour${h > 1 ? 's' : ''} ago`; }
-  if (d < 2 * 86400) return 'yesterday';
-  if (d < 7 * 86400) return `${Math.floor(d / 86400)} days ago`;
+  rtf ||= new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+  if (d < 60) return t('just now');
+  if (d < 3600) return rtf.format(-Math.floor(d / 60), 'minute');
+  if (d < 86400) return rtf.format(-Math.floor(d / 3600), 'hour');
+  if (d < 7 * 86400) return rtf.format(-Math.max(1, Math.floor(d / 86400)), 'day'); // 1 day: "yesterday"
   return fmtDate(sec).slice(0, 10);
 }
 
@@ -102,13 +104,14 @@ export function avatar(name, email) {
 
 /** "canopy 0.2.0, built 2026-12-02 15:40" from /api/info. */
 export function versionText(info) {
-  const t = Date.parse(info?.built || '');
-  return `canopy ${info?.version || '?'}` + (t ? `, built ${fmtDate(t / 1000)}` : '');
+  const built = Date.parse(info?.built || '');
+  const version = info?.version || '?';
+  return built ? t('canopy {version}, built {date}', { version, date: fmtDate(built / 1000) }) : `canopy ${version}`;
 }
 
 export function fmtDateLong(sec) {
   const d = new Date(sec * 1000);
-  return d.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'medium' });
+  return d.toLocaleString(lang, { dateStyle: 'full', timeStyle: 'medium' });
 }
 
 // ---------- toasts ----------
@@ -116,11 +119,11 @@ export function fmtDateLong(sec) {
 export function toast(msg, kind = 'info', ms) {
   if (!msg) return;
   const box = $('#toasts');
-  const t = el('div', { class: 'toast ' + kind },
-    el('button', { class: 'close', title: 'Close', onclick: () => t.remove() }, '✕'), msg);
-  box.append(t);
+  const n = el('div', { class: 'toast ' + kind },
+    el('button', { class: 'close', title: t('Close'), onclick: () => n.remove() }, '✕'), msg);
+  box.append(n);
   const life = ms ?? (kind === 'error' ? 12000 : 3500);
-  if (life > 0) setTimeout(() => t.remove(), life);
+  if (life > 0) setTimeout(() => n.remove(), life);
 }
 export const toastError = (e) => toast(e?.message || String(e), 'error');
 
@@ -182,7 +185,7 @@ export function menuBelow(button, items) {
  * Show a form dialog. fields: [{name, label, type: 'text'|'textarea'|'checkbox', value, placeholder}]
  * Resolves to an object of values, or null when cancelled.
  */
-export function dialog({ title, text, fields = [], body, ok = 'OK', danger = false, cancel = 'Cancel', extra = [] }) {
+export function dialog({ title, text, fields = [], body, ok = t('OK'), danger = false, cancel = t('Cancel'), extra = [] }) {
   const dlg = $('#dlg');
   return new Promise((resolve) => {
     const inputs = {};
@@ -226,14 +229,14 @@ export function dialog({ title, text, fields = [], body, ok = 'OK', danger = fal
   });
 }
 
-export async function confirm(title, text, ok = 'OK', danger = true) {
+export async function confirm(title, text, ok = t('OK'), danger = true) {
   return (await dialog({ title, text, ok, danger })) !== null;
 }
 
 export function copy(textValue) {
   navigator.clipboard?.writeText(textValue).then(
-    () => toast('Copied ' + textValue),
-    () => toast('Could not copy to the clipboard', 'error'),
+    () => toast(t('Copied {text}', { text: textValue })),
+    () => toast(t('Could not copy to the clipboard'), 'error'),
   );
 }
 

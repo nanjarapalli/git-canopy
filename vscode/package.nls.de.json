@@ -1,0 +1,9 @@
+{
+  "description": "Git-Verlauf, Branch-Karte, zeilenweises Bereitstellen, Merge-Vorschau und Konfliktlösung.",
+  "command.open": "canopy öffnen",
+  "command.openInBrowser": "canopy im Browser öffnen",
+  "command.checkForUpdates": "canopy: Nach Updates suchen",
+  "view.welcome": "Verlauf, Branches, Bereitstellen und mehr für diesen Ordner.\n[canopy öffnen](command:canopy.open)\n[Im Browser öffnen](command:canopy.openInBrowser)\nAuch das canopy-Symbol öffnet es.",
+  "view.noFolder": "Einen Ordner öffnen, der ein git-Repository ist, um canopy zu verwenden.\n[Ordner öffnen](command:workbench.action.files.openFolder)",
+  "setting.checkForUpdates": "Einmal täglich auf GitHub nach einer neueren canopy-Version suchen und ein Update anbieten."
+}

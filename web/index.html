@@ -19,28 +19,29 @@
     <i data-icon="branch"></i><span id="branch-name">…</span><span id="track" class="track"></span><i data-icon="chevron" data-size="14"></i>
   </button>
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="history" class="active" title="History (Alt+1)"><i data-icon="history"></i><span class="tl">History</span></button>
-    <button role="tab" data-tab="branches" title="Branches and worktrees (Alt+3)"><i data-icon="branch"></i><span class="tl">Branches</span></button>
-    <button role="tab" data-tab="inspect" title="Inspect a file (Alt+5)"><i data-icon="inspect"></i><span class="tl">Inspect</span></button>
-    <button role="tab" data-tab="insights" title="Insights (Alt+4)"><i data-icon="chart"></i><span class="tl">Insights</span></button>
-    <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i><span class="tl">Changes</span> <span id="changes-count" class="badge" hidden></span></button>
+    <button role="tab" data-tab="history" class="active" title="History (Alt+1)"><i data-icon="history"></i><span class="tl" data-t>History</span></button>
+    <button role="tab" data-tab="branches" title="Branches and worktrees (Alt+3)"><i data-icon="branch"></i><span class="tl" data-t>Branches</span></button>
+    <button role="tab" data-tab="inspect" title="Inspect a file (Alt+5)"><i data-icon="inspect"></i><span class="tl" data-t>Inspect</span></button>
+    <button role="tab" data-tab="insights" title="Insights (Alt+4)"><i data-icon="chart"></i><span class="tl" data-t>Insights</span></button>
+    <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i><span class="tl" data-t>Changes</span> <span id="changes-count" class="badge" hidden></span></button>
   </nav>
   <div class="spacer"></div>
-  <button id="update-btn" class="update-btn" hidden><i data-icon="pull"></i><span>Update</span></button>
+  <button id="update-btn" class="update-btn" hidden><i data-icon="pull"></i><span data-t>Update</span></button>
   <button id="palette-btn" class="search-btn" title="Search actions, branches, repositories and commits">
-    <i data-icon="search"></i><span>Search</span><kbd>Ctrl K</kbd>
+    <i data-icon="search"></i><span data-t>Search</span><kbd>Ctrl K</kbd>
   </button>
   <div class="btn-group" id="remote-btns">
-    <button data-remote="fetch" title="Fetch all remotes"><i data-icon="fetch"></i><span>Fetch</span></button>
-    <button data-remote="pull" title="Pull the current branch"><i data-icon="pull"></i><span>Pull</span><span class="count" id="behind" hidden></span></button>
-    <button data-remote="push" title="Push the current branch"><i data-icon="push"></i><span>Push</span><span class="count" id="ahead" hidden></span></button>
+    <button data-remote="fetch" title="Fetch all remotes"><i data-icon="fetch"></i><span data-t>Fetch</span></button>
+    <button data-remote="pull" title="Pull the current branch"><i data-icon="pull"></i><span data-t>Pull</span><span class="count" id="behind" hidden></span></button>
+    <button data-remote="push" title="Push the current branch"><i data-icon="push"></i><span data-t>Push</span><span class="count" id="ahead" hidden></span></button>
     <button id="remote-opts" class="icon" title="Fetch and pull options"><i data-icon="chevron" data-size="14"></i></button>
   </div>
-  <button id="cleanup-btn" title="Clean up: prune, delete merged branches, remove untracked files, purge"><i data-icon="broom"></i><span>Clean up</span></button>
-  <button id="stash-btn" title="Stashes"><i data-icon="stash"></i><span>Stash</span></button>
+  <button id="cleanup-btn" title="Clean up: prune, delete merged branches, remove untracked files, purge"><i data-icon="broom"></i><span data-t>Clean up</span></button>
+  <button id="stash-btn" title="Stashes"><i data-icon="stash"></i><span data-t>Stash</span></button>
   <button id="refresh-btn" class="icon" title="Refresh (F5)"><i data-icon="refresh"></i></button>
   <button id="theme-btn" class="icon" title="Theme"><i data-icon="auto"></i></button>
   <button id="help-btn" class="icon" title="Keyboard shortcuts (?)"><i data-icon="keyboard"></i></button>
+  <button id="more-btn" class="icon" title="More" hidden><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
 </header>
 
 <div id="state-banner" hidden></div>
@@ -48,7 +49,7 @@
 <main>
   <section id="view-history" class="view active">
     <div class="toolbar">
-      <label class="check"><input type="checkbox" id="opt-all" checked> All branches</label>
+      <label class="check"><input type="checkbox" id="opt-all" checked> <span data-t>All branches</span></label>
       <div class="filter-wrap">
         <input id="path-filter" type="search" placeholder="Limit to path…" spellcheck="false">
       </div>
@@ -73,12 +74,12 @@
 
   <section id="view-branches" class="view">
     <div class="toolbar">
-      <span class="muted">Base</span>
+      <span class="muted" data-t>Base</span>
       <select id="bm-base" title="Branches are drawn against this branch"></select>
       <div id="bm-chips" class="chips"></div>
       <input id="bm-filter" type="search" placeholder="Filter by name…" spellcheck="false">
       <div class="spacer"></div>
-      <button id="bm-add-wt" class="small"><i data-icon="plus" data-size="14"></i>Add worktree</button>
+      <button id="bm-add-wt" class="small"><i data-icon="plus" data-size="14"></i><span data-t>Add worktree</span></button>
     </div>
     <div id="bm-body">
       <div id="bm-left">
@@ -97,18 +98,18 @@
         <ul id="in-suggest" class="in-suggest" hidden></ul>
       </div>
       <select id="in-ref" title="Which history to look at"></select>
-      <button id="in-filters-btn" class="small">Filters</button>
+      <button id="in-filters-btn" class="small" data-t>Filters</button>
     </div>
     <div id="in-filters" class="toolbar in-filters" hidden>
-      <label>Author <input id="in-author" type="text" placeholder="name or email" spellcheck="false"></label>
-      <label>From <input id="in-since" type="date"></label>
-      <label>To <input id="in-until" type="date"></label>
-      <label>Message <input id="in-grep" type="text" placeholder="text in the message" spellcheck="false"></label>
-      <label title="Changes that added or removed this text">Code change <input id="in-pickaxe" type="text" placeholder="added or removed text" spellcheck="false"></label>
-      <label class="check"><input id="in-regex" type="checkbox"> Pattern</label>
-      <label class="check"><input id="in-follow" type="checkbox"> Follow renames</label>
-      <label class="check"><input id="in-merges" type="checkbox"> Merges</label>
-      <button id="in-clear" class="small">Clear</button>
+      <label><span data-t>Author</span> <input id="in-author" type="text" placeholder="name or email" spellcheck="false"></label>
+      <label><span data-t>From</span> <input id="in-since" type="date"></label>
+      <label><span data-t>To</span> <input id="in-until" type="date"></label>
+      <label><span data-t>Message</span> <input id="in-grep" type="text" placeholder="text in the message" spellcheck="false"></label>
+      <label title="Changes that added or removed this text"><span data-t>Code change</span> <input id="in-pickaxe" type="text" placeholder="added or removed text" spellcheck="false"></label>
+      <label class="check"><input id="in-regex" type="checkbox"> <span data-t>Pattern</span></label>
+      <label class="check"><input id="in-follow" type="checkbox"> <span data-t>Follow renames</span></label>
+      <label class="check"><input id="in-merges" type="checkbox"> <span data-t>Merges</span></label>
+      <button id="in-clear" class="small" data-t>Clear</button>
     </div>
     <div id="in-split">
       <div id="in-left">
@@ -124,7 +125,7 @@
     <div class="toolbar">
       <div id="ins-controls" class="ins-controls"></div>
       <div class="spacer"></div>
-      <span class="muted ins-hint">Metrics of this repository</span>
+      <span class="muted ins-hint" data-t>Metrics of this repository</span>
     </div>
     <div id="ins-body"></div>
   </section>
@@ -132,29 +133,29 @@
   <section id="view-changes" class="view">
     <aside id="wt-lists">
       <div class="list-head">
-        <span>Unstaged</span><span id="unstaged-count" class="muted"></span>
+        <span data-t>Unstaged</span><span id="unstaged-count" class="muted"></span>
         <div class="spacer"></div>
-        <button id="stage-all" class="small">Stage all</button>
+        <button id="stage-all" class="small" data-t>Stage all</button>
       </div>
       <ul id="unstaged-list" class="flist file-list" tabindex="0"></ul>
       <div class="list-head">
-        <span>Staged</span><span id="staged-count" class="muted"></span>
+        <span data-t>Staged</span><span id="staged-count" class="muted"></span>
         <div class="spacer"></div>
-        <button id="unstage-all" class="small">Unstage all</button>
+        <button id="unstage-all" class="small" data-t>Unstage all</button>
       </div>
       <ul id="staged-list" class="flist file-list" tabindex="0"></ul>
     </aside>
     <div class="splitter" data-dir="h" data-var="--lists-w" data-min="200"></div>
     <div id="wt-right">
-      <div id="wt-diff" class="scroll"><div class="empty">Select a file to see its changes.</div></div>
+      <div id="wt-diff" class="scroll"><div class="empty" data-t>Select a file to see its changes.</div></div>
       <div id="commit-box">
         <textarea id="commit-msg" placeholder="Summary of the change&#10;&#10;More details (optional). Ctrl+Enter commits." spellcheck="true"></textarea>
         <div class="row">
           <span id="msg-meta" class="msg-meta"></span>
-          <label class="check"><input type="checkbox" id="amend"> Amend last commit</label>
-          <label class="check"><input type="checkbox" id="signoff"> Sign off</label>
+          <label class="check"><input type="checkbox" id="amend"> <span data-t>Amend last commit</span></label>
+          <label class="check"><input type="checkbox" id="signoff"> <span data-t>Sign off</span></label>
           <div class="spacer"></div>
-          <button id="commit-btn" class="primary">Commit</button>
+          <button id="commit-btn" class="primary" data-t>Commit</button>
         </div>
       </div>
     </div>
@@ -164,6 +165,6 @@
 <div id="menu" class="menu" hidden></div>
 <div id="toasts"></div>
 <dialog id="dlg"></dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="boot.js"></script>
 </body>
 </html>

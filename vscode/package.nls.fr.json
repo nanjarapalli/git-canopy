@@ -1,0 +1,9 @@
+{
+"description": "Historique git, carte des branches, indexation ligne par ligne, aperçu de fusion et résolution de conflits.",
+"command.open": "Ouvrir canopy",
+"command.openInBrowser": "Ouvrir canopy dans le navigateur",
+"command.checkForUpdates": "Rechercher des mises à jour de canopy",
+"view.welcome": "Historique, branches, indexation et plus pour ce dossier.\n[Ouvrir canopy](command:canopy.open)\n[Ouvrir dans le navigateur](command:canopy.openInBrowser)\nL’icône canopy l’ouvre aussi.",
+"view.noFolder": "Ouvrez un dossier qui est un dépôt git pour utiliser canopy.\n[Ouvrir un dossier](command:workbench.action.files.openFolder)",
+"setting.checkForUpdates": "Rechercher une fois par jour sur GitHub une version plus récente de canopy et proposer la mise à jour."
+}

@@ -1,5 +1,6 @@
 // File tree of a commit, file content view and blame view.
 import { el, fmtDate } from './util.js';
+import { t } from './i18n.js';
 
 const ZERO = /^0+$/;
 const MAX_ROWS = 50000;
@@ -58,15 +59,15 @@ export function renderTree(container, paths, { onFile, selected, open = new Set(
 /** Plain file content with line numbers. */
 export function renderFile(container, blob) {
   const box = el('div', { class: 'diff filev' });
-  if (blob.tooLarge) box.append(el('div', { class: 'empty', text: `File is too large to show (${blob.size} bytes).` }));
-  else if (blob.binary) box.append(el('div', { class: 'empty', text: `Binary file (${blob.size} bytes).` }));
+  if (blob.tooLarge) box.append(el('div', { class: 'empty', text: t('File is too large to show ({size} bytes).', { size: blob.size }) }));
+  else if (blob.binary) box.append(el('div', { class: 'empty', text: t('Binary file ({size} bytes).', { size: blob.size }) }));
   else {
     const lines = blob.content.split('\n');
     if (lines.length && lines[lines.length - 1] === '') lines.pop();
-    lines.slice(0, MAX_ROWS).forEach((t, i) => box.append(
-      el('div', { class: 'dl ctx' }, el('span', { class: 'ln', text: i + 1 }), el('span', { class: 'code', text: t }))));
-    if (!lines.length) box.append(el('div', { class: 'empty', text: 'Empty file.' }));
-    if (lines.length > MAX_ROWS) box.append(el('div', { class: 'diff-note', text: 'File too long; the rest is not shown.' }));
+    lines.slice(0, MAX_ROWS).forEach((line, i) => box.append(
+      el('div', { class: 'dl ctx' }, el('span', { class: 'ln', text: i + 1 }), el('span', { class: 'code', text: line }))));
+    if (!lines.length) box.append(el('div', { class: 'empty', text: t('Empty file.') }));
+    if (lines.length > MAX_ROWS) box.append(el('div', { class: 'diff-note', text: t('File too long; the rest is not shown.') }));
   }
   container.append(box);
 }
@@ -89,10 +90,10 @@ export function renderBlame(container, data, { onCommit } = {}) {
     const uncommitted = ZERO.test(l.c);
     // newer commits get a stronger age bar
     const age = newest > oldest && c.time ? (c.time - oldest) / (newest - oldest) : 1;
-    const gutter = el('span', { class: 'bgut', title: uncommitted ? 'Not committed yet' : `${l.c.slice(0, 10)} ${c.author}\n${fmtDate(c.time)}\n${c.summary}` });
+    const gutter = el('span', { class: 'bgut', title: uncommitted ? t('Not committed yet') : `${l.c.slice(0, 10)} ${c.author}\n${fmtDate(c.time)}\n${c.summary}` });
     gutter.style.setProperty('--age', (0.15 + 0.85 * age).toFixed(2));
     if (start) {
-      if (uncommitted) gutter.append(el('span', { class: 'muted', text: 'not committed' }));
+      if (uncommitted) gutter.append(el('span', { class: 'muted', text: t('not committed') }));
       else {
         gutter.append(
           el('a', { class: 'bsha', onclick: () => onCommit?.(l.c), text: l.c.slice(0, 8) }),
@@ -103,6 +104,6 @@ export function renderBlame(container, data, { onCommit } = {}) {
     box.append(el('div', { class: 'dl ctx bl' + (alt ? ' alt' : '') + (start ? ' bstart' : '') },
       gutter, el('span', { class: 'ln', text: i + 1 }), el('span', { class: 'code', text: l.t })));
   });
-  if (!data.lines.length) box.append(el('div', { class: 'empty', text: 'Empty file.' }));
+  if (!data.lines.length) box.append(el('div', { class: 'empty', text: t('Empty file.') }));
   container.append(box);
 }

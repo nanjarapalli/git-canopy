@@ -1,0 +1,9 @@
+{
+  "description": "Histórico do git, mapa de branches, preparação linha a linha, prévia de mesclagem e resolução de conflitos.",
+  "command.open": "Abrir o canopy",
+  "command.openInBrowser": "Abrir o canopy no navegador",
+  "command.checkForUpdates": "Verificar atualizações do canopy",
+  "view.welcome": "Histórico, branches, preparação e mais para esta pasta.\n[Abrir o canopy](command:canopy.open)\n[Abrir no navegador](command:canopy.openInBrowser)\nO ícone do canopy também o abre.",
+  "view.noFolder": "Abra uma pasta que seja um repositório git para usar o canopy.\n[Abrir pasta](command:workbench.action.files.openFolder)",
+  "setting.checkForUpdates": "Verificar no GitHub uma vez por dia se há um canopy mais recente e oferecer a atualização."
+}

@@ -5,9 +5,10 @@ import { icon } from './icons.js';
 import { laneColor } from './graph.js';
 import { parseDiff, renderDiff } from './diffview.js';
 import { predict, predictionChip } from './merge.js';
+import { t, tn } from './i18n.js';
 
 const ROW = 82;        // px per lane; a card is about 70px tall
-const CARD_W = 300;
+const CARD_W = 340;
 
 function iconEl(name, size = 14) {
   const s = el('span', { class: 'ic' });
@@ -16,11 +17,11 @@ function iconEl(name, size = 14) {
 }
 
 const FILTERS = [
-  ['local', 'Local branches', true],
-  ['remote', 'Remote branches', false],
-  ['tags', 'Tags', true],
-  ['merged', 'Merged', false],
-  ['worktrees', 'Only in worktrees', false],
+  ['local', t('Local branches'), true],
+  ['remote', t('Remote branches'), false],
+  ['tags', t('Tags'), true],
+  ['merged', t('Merged'), false],
+  ['worktrees', t('Only in worktrees'), false],
 ];
 
 export class BranchesView {
@@ -84,26 +85,26 @@ export class BranchesView {
     this.wtEl.replaceChildren();
     if (wts.length <= 1 && !wts.some((w) => w.prunable)) {
       this.wtEl.append(el('div', { class: 'wt-hint muted' }, iconEl('folder'),
-        'One working folder. Add a worktree to work on another branch side by side.'));
+        t('One working folder. Add a worktree to work on another branch side by side.')));
       return;
     }
     for (const w of wts) {
       const name = w.path.split(/[\\/]/).pop();
       const badges = [
-        w.current ? el('span', { class: 'tag-badge cur', text: 'open here' }) : null,
-        w.main ? el('span', { class: 'tag-badge', text: 'main folder' }) : null,
-        w.locked ? el('span', { class: 'tag-badge warn', title: w.locked, text: 'locked' }) : null,
-        w.prunable ? el('span', { class: 'tag-badge bad', title: w.prunable, text: 'missing' }) : null,
+        w.current ? el('span', { class: 'tag-badge cur', text: t('open here') }) : null,
+        w.main ? el('span', { class: 'tag-badge', text: t('main folder') }) : null,
+        w.locked ? el('span', { class: 'tag-badge warn', title: w.locked, text: t('locked') }) : null,
+        w.prunable ? el('span', { class: 'tag-badge bad', title: w.prunable, text: t('missing') }) : null,
       ];
       const card = el('div', { class: 'wt-card' + (w.current ? ' current' : ''), title: w.path,
         oncontextmenu: (e) => { e.preventDefault(); this.worktreeMenu(e.clientX, e.clientY, w); } },
         el('div', { class: 'wt-top' }, iconEl('folder'), el('strong', { text: name }), ...badges.filter(Boolean)),
         el('div', { class: 'wt-branch' }, iconEl('branch', 12),
           w.branch ? el('a', { onclick: () => this.selectByName('refs/heads/' + w.branch), text: w.branch })
-            : el('span', { class: 'muted', text: w.bare ? 'bare' : `detached at ${w.head.slice(0, 8)}` })),
+            : el('span', { class: 'muted', text: w.bare ? t('bare') : t('detached at {hash}', { hash: w.head.slice(0, 8) }) })),
         el('div', { class: 'wt-path muted', text: w.path }),
         el('div', { class: 'wt-actions' },
-          !w.current && !w.prunable ? el('button', { class: 'small primary', onclick: () => this.app.switchRepo(w.path) }, 'Open') : null,
+          !w.current && !w.prunable ? el('button', { class: 'small primary', onclick: () => this.app.switchRepo(w.path) }, t('Open')) : null,
           el('button', { class: 'small', onclick: (e) => { const r = e.target.getBoundingClientRect(); this.worktreeMenu(r.left, r.bottom + 4, w); } }, '⋯')));
       this.wtEl.append(card);
     }
@@ -113,25 +114,26 @@ export class BranchesView {
     const wt = (action, extra = {}, ok) => run(() => api('worktree', { action, path: w.path, ...extra }), { ok }).then(() => this.app.refreshAll());
     showMenu(x, y, [
       { header: w.path },
-      { label: 'Open in canopy', disabled: w.current || !!w.prunable, action: () => this.app.switchRepo(w.path) },
-      w.branch ? { label: `Show branch ${w.branch}`, action: () => this.selectByName('refs/heads/' + w.branch) } : null,
-      { label: 'Copy folder path', action: () => copy(w.path) },
+      { label: t('Open in canopy'), disabled: w.current || !!w.prunable, action: () => this.app.switchRepo(w.path) },
+      w.branch ? { label: t('Show branch {branch}', { branch: w.branch }), action: () => this.selectByName('refs/heads/' + w.branch) } : null,
+      { label: t('Copy folder path'), action: () => copy(w.path) },
       '-',
       w.locked
-        ? { label: 'Unlock', action: () => wt('unlock', {}, 'Unlocked') }
-        : { label: 'Lock…', disabled: w.main, action: async () => {
-          const v = await dialog({ title: 'Lock worktree', text: 'Locked worktrees are never pruned, e.g. on a removable drive.', fields: [{ name: 'reason', label: 'Reason (optional)' }], ok: 'Lock' });
-          if (v) wt('lock', { reason: v.reason }, 'Locked');
+        ? { label: t('Unlock'), action: () => wt('unlock', {}, t('Unlocked')) }
+        : { label: t('Lock…'), disabled: w.main, action: async () => {
+          const v = await dialog({ title: t('Lock worktree'), text: t('Locked worktrees are never pruned, e.g. on a removable drive.'), fields: [{ name: 'reason', label: t('Reason (optional)') }], ok: t('Lock') });
+          if (v) wt('lock', { reason: v.reason }, t('Locked'));
         } },
-      w.prunable ? { label: 'Prune missing worktrees', action: () => wt('prune', {}, 'Pruned') } : null,
-      { label: 'Remove worktree…', danger: true, disabled: w.main || w.current, action: async () => {
+      w.prunable ? { label: t('Prune missing worktrees'), action: () => wt('prune', {}, t('Pruned')) } : null,
+      { label: t('Remove worktree…'), danger: true, disabled: w.main || w.current, action: async () => {
         const v = await dialog({
-          title: 'Remove worktree',
-          text: `Delete the folder ${w.path}? The branch${w.branch ? ' ' + w.branch : ''} itself is kept.`,
-          fields: [{ name: 'force', type: 'checkbox', label: 'Remove even with uncommitted changes or a lock' }],
-          ok: 'Remove', danger: true,
+          title: t('Remove worktree'),
+          text: w.branch ? t('Delete the folder {path}? The branch {branch} itself is kept.', { path: w.path, branch: w.branch })
+            : t('Delete the folder {path}? The branch itself is kept.', { path: w.path }),
+          fields: [{ name: 'force', type: 'checkbox', label: t('Remove even with uncommitted changes or a lock') }],
+          ok: t('Remove'), danger: true,
         });
-        if (v) wt('remove', { force: v.force }, 'Removed worktree');
+        if (v) wt('remove', { force: v.force }, t('Removed worktree'));
       } },
     ]);
   }
@@ -140,31 +142,31 @@ export class BranchesView {
     const taken = new Set((this.data?.worktrees || []).map((w) => w.branch).filter(Boolean));
     const free = (this.data?.items || []).filter((i) => i.type === 'head' && !taken.has(i.short)).map((i) => i.short);
     const choose = el('select', null,
-      el('option', { value: '', text: '— new branch —' }),
+      el('option', { value: '', text: t('— new branch —') }),
       ...free.map((b) => el('option', { value: b, text: b })));
     choose.value = branch && free.includes(branch) ? branch : (free[0] || '');
     const newName = el('input', { type: 'text', placeholder: 'feature/my-change', spellcheck: 'false' });
     const start = el('input', { type: 'text', value: this.base, spellcheck: 'false' });
-    const path = el('input', { type: 'text', placeholder: 'Default: a folder next to this repository', spellcheck: 'false' });
+    const path = el('input', { type: 'text', placeholder: t('Default: a folder next to this repository'), spellcheck: 'false' });
     const newRow = el('div', { class: 'opts-sub' },
-      el('label', { class: 'field' }, el('span', { text: 'New branch' }), newName),
-      el('label', { class: 'field' }, el('span', { text: 'Start from' }), start));
+      el('label', { class: 'field' }, el('span', { text: t('New branch') }), newName),
+      el('label', { class: 'field' }, el('span', { text: t('Start from') }), start));
     const sync = () => { newRow.hidden = choose.value !== ''; };
     choose.onchange = sync;
     sync();
     const body = el('div', { class: 'opts' },
-      el('p', { class: 'muted', text: 'Another folder with its own branch, sharing this repository\'s history.' }),
-      el('label', { class: 'field' }, el('span', { text: 'Branch' }), choose),
+      el('p', { class: 'muted', text: t("Another folder with its own branch, sharing this repository's history.") }),
+      el('label', { class: 'field' }, el('span', { text: t('Branch') }), choose),
       newRow,
-      el('label', { class: 'field' }, el('span', { text: 'Folder' }), path));
-    const v = await dialog({ title: 'Add worktree', body, ok: 'Add worktree' });
+      el('label', { class: 'field' }, el('span', { text: t('Folder') }), path));
+    const v = await dialog({ title: t('Add worktree'), body, ok: t('Add worktree') });
     if (!v) return;
     const req = { action: 'add', path: path.value.trim() };
     if (choose.value) req.branch = choose.value;
     else { req.newBranch = newName.value.trim(); req.start = start.value.trim(); }
     const res = await run(() => api('worktree', req), { quiet: true });
     if (!res) return;
-    const open = await dialog({ title: 'Worktree added', text: `Created ${res.path}.`, ok: 'Open it in canopy', cancel: 'Stay here' });
+    const open = await dialog({ title: t('Worktree added'), text: t('Created {path}.', { path: res.path }), ok: t('Open it in canopy'), cancel: t('Stay here') });
     if (open) this.app.switchRepo(res.path);
     else this.app.refreshAll();
   }
@@ -234,12 +236,12 @@ export class BranchesView {
     svg.push(`<path d="M12 ${ty}H${XB}" stroke="${trunk}" stroke-width="3" stroke-linecap="round" opacity=".45"/>`);
     for (let k = 1; k <= 12 && XB - k * u > 14; k++) svg.push(`<circle cx="${XB - k * u}" cy="${ty}" r="2.2" fill="${trunk}" opacity=".45"/>`);
     svg.push(`<circle class="bm-tip" data-name="${escapeXML(baseItem?.name || '')}" cx="${XB}" cy="${ty}" r="8" fill="var(--bg)" stroke="${trunk}" stroke-width="3"/>`);
-    svg.push(`<text class="bm-now" x="${XB + 14}" y="${ty + 4}">${escapeXML(this.base)} · newest</text>`);
+    svg.push(`<text class="bm-now" x="${XB + 14}" y="${ty + 4}">${escapeXML(t('{base} · newest', { base: this.base }))}</text>`);
     for (const { m, x, w, level } of placed) {
       const y = ty - 22 - level * 20;
       const isTag = m.type === 'tag';
       svg.push(`<path d="M${x} ${ty - 5}V${y + 8}" stroke="var(--border)" stroke-width="1"/>`);
-      svg.push(`<g class="bm-mark ${isTag ? 'tag' : 'merged'}" data-name="${escapeXML(m.name)}"><title>${escapeXML(m.short)}${isTag ? ' (tag)' : ' (merged branch)'} · ${m.behind} behind ${escapeXML(this.base)}</title>` +
+      svg.push(`<g class="bm-mark ${isTag ? 'tag' : 'merged'}" data-name="${escapeXML(m.name)}"><title>${escapeXML(isTag ? t('{name} (tag) · {n} behind {base}', { name: m.short, n: m.behind, base: this.base }) : t('{name} (merged branch) · {n} behind {base}', { name: m.short, n: m.behind, base: this.base }))}</title>` +
         `<rect x="${x - w + 6}" y="${y - 9}" width="${w}" height="18" rx="9"/><text x="${x - w + 16}" y="${y + 4}">${isTag ? '◆' : '✓'} ${escapeXML(m.short)}</text></g>`);
       svg.push(`<circle cx="${x}" cy="${ty}" r="4.5" fill="var(--bg)" stroke="${isTag ? 'var(--ref-tag)' : 'var(--accent)'}" stroke-width="2.2"/>`);
     }
@@ -249,7 +251,7 @@ export class BranchesView {
       const color = laneColor(i + 1);
       const dash = it.type === 'remote' ? ' stroke-dasharray="7 5"' : '';
       const name = escapeXML(it.name);
-      svg.push(`<g class="bm-lane" data-name="${name}"><title>${escapeXML(it.short)}: ${it.ahead} ahead, ${it.behind} behind ${escapeXML(this.base)}</title>` +
+      svg.push(`<g class="bm-lane" data-name="${name}"><title>${escapeXML(t('{name}: {ahead} ahead, {behind} behind {base}', { name: it.short, ahead: it.ahead, behind: it.behind, base: this.base }))}</title>` +
         `<path d="M${fx} ${ty}C${fx} ${y} ${fx} ${y} ${fx + 16} ${y}H${tx}" stroke="${color}" stroke-width="3" fill="none"${dash}/>` +
         `<path d="M${fx} ${ty}C${fx} ${y} ${fx} ${y} ${fx + 16} ${y}H${tx}" stroke="transparent" stroke-width="14" fill="none"/></g>`);
       svg.push(`<circle cx="${fx}" cy="${ty}" r="4.5" fill="${color}"/>`);
@@ -271,19 +273,19 @@ export class BranchesView {
     const graph = el('div', { class: 'bm-graph' }, el('div', { style: `width:${width}px;height:${height}px;position:relative` }, svgEl));
 
     const notes = [];
-    if (hiddenMerged) notes.push(`${hiddenMerged} merged branch${hiddenMerged > 1 ? 'es' : ''} hidden`);
-    if (!lanes.length && !onTrunk.length) notes.push('Nothing to show with these filters.');
+    if (hiddenMerged) notes.push(tn(hiddenMerged, '{n} merged branch hidden', '{n} merged branches hidden'));
+    if (!lanes.length && !onTrunk.length) notes.push(t('Nothing to show with these filters.'));
     this.mapEl.replaceChildren(
       el('div', { class: 'bm-legend muted' },
-        `Against ${this.base}, newest on the right. Longer line = more commits not in ${this.base}. Flags are tags and merged branches.`,
+        t('Against {base}, newest on the right. Longer line = more commits not in {base}. Flags are tags and merged branches.', { base: this.base }),
         notes.length ? el('div', { class: 'bm-note', text: notes.join(' · ') }) : null),
       el('div', { class: 'bm-rows' }, cards, graph));
 
     const find = (e) => e.target.closest('[data-name]');
-    this.mapEl.onclick = (e) => { const t = find(e); if (t?.dataset.name) this.selectByName(t.dataset.name); };
+    this.mapEl.onclick = (e) => { const hit = find(e); if (hit?.dataset.name) this.selectByName(hit.dataset.name); };
     this.mapEl.oncontextmenu = (e) => {
-      const t = find(e);
-      const it = t && this.data.items.find((x) => x.name === t.dataset.name);
+      const hit = find(e);
+      const it = hit && this.data.items.find((x) => x.name === hit.dataset.name);
       if (!it) return;
       e.preventDefault();
       this.actionsMenu(e.clientX, e.clientY, it);
@@ -318,7 +320,7 @@ export class BranchesView {
       let chips = card.querySelector('.bm-chips');
       if (!chips) { chips = el('div', { class: 'bm-chips' }); card.querySelector('.bm-name').after(chips); }
       const chip = predictionChip(p);
-      chip.title = `Merge into ${cur}: ${chip.title}`;
+      chip.title = t('Merge into {branch}: {detail}', { branch: cur, detail: chip.title });
       chips.prepend(chip);
     }
   }
@@ -327,17 +329,17 @@ export class BranchesView {
     const cur = it.type === 'head' && it.short === this.app.info.branch;
     const chips = [];
     if (!isBase && it.known) {
-      if (it.ahead) chips.push(el('span', { class: 'chip-s ahead', title: `${it.ahead} commits not in ${this.base}`, text: `↑${it.ahead} ahead` }));
-      if (it.behind) chips.push(el('span', { class: 'chip-s behind', title: `${it.behind} commits in ${this.base} not here`, text: `↓${it.behind} behind` }));
+      if (it.ahead) chips.push(el('span', { class: 'chip-s ahead', title: tn(it.ahead, '{n} commit not in {base}', '{n} commits not in {base}', { base: this.base }), text: tn(it.ahead, '↑{n} ahead', '↑{n} ahead') }));
+      if (it.behind) chips.push(el('span', { class: 'chip-s behind', title: tn(it.behind, '{n} commit in {base} not here', '{n} commits in {base} not here', { base: this.base }), text: tn(it.behind, '↓{n} behind', '↓{n} behind') }));
     }
     if (it.upstream) {
-      const t = it.track === '[gone]' ? 'gone' : (it.track || '').replace(/[[\]]/g, '').replace('ahead ', '↑').replace('behind ', '↓').replace(', ', ' ') || 'in sync';
-      chips.push(el('span', { class: 'chip-s sync' + (it.track === '[gone]' ? ' bad' : ''), title: `Tracks ${it.upstream}`, text: `${it.upstream.split('/')[0]} ${t}` }));
+      const trk = it.track === '[gone]' ? t('gone') : (it.track || '').replace(/[[\]]/g, '').replace('ahead ', '↑').replace('behind ', '↓').replace(', ', ' ') || t('in sync');
+      chips.push(el('span', { class: 'chip-s sync' + (it.track === '[gone]' ? ' bad' : ''), title: t('Tracks {upstream}', { upstream: it.upstream }), text: `${it.upstream.split('/')[0]} ${trk}` }));
     } else if (it.type === 'head') {
-      chips.push(el('span', { class: 'chip-s', title: 'Not pushed: no upstream branch', text: 'local only' }));
+      chips.push(el('span', { class: 'chip-s', title: t('Not pushed: no upstream branch'), text: t('local only') }));
     }
     if (it.worktree && !cur) {
-      const c = el('span', { class: 'chip-s wt', title: `Checked out in ${it.worktree}` }, iconEl('folder', 11), it.worktree.split(/[\\/]/).pop());
+      const c = el('span', { class: 'chip-s wt', title: t('Checked out in {path}', { path: it.worktree }) }, iconEl('folder', 11), it.worktree.split(/[\\/]/).pop());
       chips.push(c);
     }
     const kind = it.type === 'tag' ? 'tag' : it.type === 'remote' ? 'fetch' : 'branch';
@@ -347,8 +349,8 @@ export class BranchesView {
       dataset: { name: it.name },
     },
     el('div', { class: 'bm-name' }, iconEl(kind), el('span', { class: 'nm', text: it.short }),
-      isBase ? el('span', { class: 'tag-badge', text: 'base' }) : null,
-      cur ? el('span', { class: 'tag-badge cur', text: 'checked out' }) : null),
+      isBase ? el('span', { class: 'tag-badge', text: t('base') }) : null,
+      cur ? el('span', { class: 'tag-badge cur', text: t('checked out') }) : null),
     chips.length ? el('div', { class: 'bm-chips' }, ...chips) : null,
     el('div', { class: 'bm-sub' }, avatar(it.author, it.email), el('span', { class: 'subj', text: it.subject }), el('span', { class: 'muted when', text: fmtRelative(it.date) })));
   }
@@ -367,8 +369,8 @@ export class BranchesView {
   clearPanel() {
     this.selected = null;
     this.panel.replaceChildren(el('div', { class: 'empty' }, iconEl('branch', 36),
-      el('strong', { text: 'Pick a branch or tag' }),
-      el('span', { class: 'muted', text: `Click a card or line for its commits and actions.` })));
+      el('strong', { text: t('Pick a branch or tag') }),
+      el('span', { class: 'muted', text: t('Click a card or line for its commits and actions.') })));
   }
 
   async showPanel(it) {
@@ -376,30 +378,30 @@ export class BranchesView {
     const base = this.base;
     const head = el('div', { class: 'bp-head' },
       el('div', { class: 'bp-title' }, iconEl(it.type === 'tag' ? 'tag' : 'branch', 16), el('strong', { text: it.short })),
-      el('div', { class: 'muted bp-kind', text: { head: 'Local branch', remote: 'Remote branch', tag: 'Tag' }[it.type] + (it.worktree ? ` · checked out in ${it.worktree}` : '') }),
+      el('div', { class: 'muted bp-kind', text: { head: t('Local branch'), remote: t('Remote branch'), tag: t('Tag') }[it.type] + (it.worktree ? ' · ' + t('checked out in {path}', { path: it.worktree }) : '') }),
       it.known && it.short !== base ? el('div', { class: 'bp-ab' },
-        el('div', null, el('b', { text: it.ahead }), el('span', { text: ` commit${it.ahead === 1 ? '' : 's'} not in ${base}` })),
-        el('div', null, el('b', { text: it.behind }), el('span', { text: ` commit${it.behind === 1 ? '' : 's'} in ${base} missing here` }))) : null);
+        el('div', null, el('b', { text: it.ahead }), el('span', { text: ' ' + tn(it.ahead, 'commit not in {base}', 'commits not in {base}', { base }) })),
+        el('div', null, el('b', { text: it.behind }), el('span', { text: ' ' + tn(it.behind, 'commit in {base} missing here', 'commits in {base} missing here', { base }) }))) : null);
     const actions = el('div', { class: 'bp-actions' }, ...this.actions(it).filter((a) => a && !a.header && a !== '-').slice(0, 6).map((a) =>
       el('button', { class: 'small' + (a.primary ? ' primary' : '') + (a.danger ? ' danger' : ''), disabled: a.disabled, onclick: a.action }, a.label)),
-    el('button', { class: 'small', title: 'More actions', onclick: (e) => { const r = e.target.getBoundingClientRect(); this.actionsMenu(r.left, r.bottom + 4, it); } }, 'More ⋯'));
-    const list = el('div', { class: 'bp-commits' }, el('div', { class: 'muted', text: 'Loading commits…' }));
+    el('button', { class: 'small', title: t('More actions'), onclick: (e) => { const r = e.target.getBoundingClientRect(); this.actionsMenu(r.left, r.bottom + 4, it); } }, t('More ⋯')));
+    const list = el('div', { class: 'bp-commits' }, el('div', { class: 'muted', text: t('Loading commits…') }));
     const cur = this.app.info.branch;
-    const predRow = it.type !== 'tag' && it.short !== cur && cur ? el('div', { class: 'bp-pred muted' }, `Into ${cur}: `, el('span', { text: 'checking…' })) : null;
+    const predRow = it.type !== 'tag' && it.short !== cur && cur ? el('div', { class: 'bp-pred muted' }, t('Into {branch}:', { branch: cur }) + ' ', el('span', { text: t('checking…') })) : null;
     if (predRow) head.append(predRow);
     this.panel.replaceChildren(head, actions, list);
     if (predRow) predict(it.hash).then((p) => { if (token === this.panelToken) predRow.lastChild.replaceWith(predictionChip(p, { long: true })); });
     if (it.short === base || !it.ahead) {
-      list.replaceChildren(el('div', { class: 'bp-sec', text: it.short === base ? 'This is the base branch.' : `Everything on ${it.short} is already in ${base}.` }));
+      list.replaceChildren(el('div', { class: 'bp-sec', text: it.short === base ? t('This is the base branch.') : t('Everything on {name} is already in {base}.', { name: it.short, base }) }));
       return;
     }
     try {
       const rows = await api('range?' + qs({ base, ref: it.hash, limit: 200 }));
       if (token !== this.panelToken) return;
-      list.replaceChildren(el('div', { class: 'bp-sec', text: `Commits on ${it.short} not in ${base} (${it.ahead})` }),
+      list.replaceChildren(el('div', { class: 'bp-sec', text: t('Commits on {name} not in {base} ({n})', { name: it.short, base, n: it.ahead }) }),
         ...rows.map((c) => el('div', { class: 'bp-commit', title: `${c.h}\n${c.an}`, onclick: () => { this.app.showTab('history'); this.app.history.jump(c.h); } },
           avatar(c.an, c.ae), el('span', { class: 'subj', text: c.s }), el('span', { class: 'muted', text: fmtRelative(c.at) }))),
-        ...(it.ahead > rows.length ? [el('div', { class: 'muted bp-more', text: `and ${it.ahead - rows.length} more` })] : []));
+        ...(it.ahead > rows.length ? [el('div', { class: 'muted bp-more', text: tn(it.ahead - rows.length, 'and {n} more', 'and {n} more') })] : []));
     } catch (e) {
       list.replaceChildren(el('div', { class: 'muted', text: e.message }));
     }
@@ -413,57 +415,57 @@ export class BranchesView {
     const isCur = it.type === 'head' && it.short === current;
     const elsewhere = it.type === 'head' && it.worktree && !isCur;
     const into = current || 'HEAD';
-    const showHistory = { label: 'Show in History', action: () => { app.showTab('history'); app.history.jump(it.hash); } };
-    const compare = { label: `Compare with ${this.base}`, disabled: it.short === this.base, action: () => this.compareDialog(it) };
+    const showHistory = { label: t('Show in History'), action: () => { app.showTab('history'); app.history.jump(it.hash); } };
+    const compare = { label: t('Compare with {base}', { base: this.base }), disabled: it.short === this.base, action: () => this.compareDialog(it) };
     if (it.type === 'head') {
       return [
-        elsewhere ? { label: 'Open its worktree', primary: true, action: () => app.switchRepo(it.worktree) }
-          : { label: 'Check out', primary: true, disabled: isCur, action: () => app.checkout(it.short) },
-        { label: `Merge into ${into}`, disabled: isCur, action: () => app.mergeOrRebase('merge', it.short) },
+        elsewhere ? { label: t('Open its worktree'), primary: true, action: () => app.switchRepo(it.worktree) }
+          : { label: t('Check out'), primary: true, disabled: isCur, action: () => app.checkout(it.short) },
+        { label: t('Merge into {branch}', { branch: into }), disabled: isCur, action: () => app.mergeOrRebase('merge', it.short) },
         compare,
-        { label: it.upstream ? 'Push' : 'Push (publish)', action: () => this.push(it.short, 'branch') },
+        { label: it.upstream ? t('Push') : t('Push (publish)'), action: () => this.push(it.short, 'branch') },
         showHistory,
         '-',
-        { label: `Rebase ${into} onto ${it.short}`, disabled: isCur, action: () => app.mergeOrRebase('rebase', it.short) },
-        !it.worktree ? { label: 'Add worktree for this branch…', action: () => this.addWorktree(it.short) } : null,
-        { label: 'New branch from here…', action: () => app.createBranch(it.hash) },
+        { label: t('Rebase {branch} onto {onto}', { branch: into, onto: it.short }), disabled: isCur, action: () => app.mergeOrRebase('rebase', it.short) },
+        !it.worktree ? { label: t('Add worktree for this branch…'), action: () => this.addWorktree(it.short) } : null,
+        { label: t('New branch from here…'), action: () => app.createBranch(it.hash) },
         ...this.webActions(it.upstream ? it.upstream.split('/').slice(1).join('/') : null),
-        { label: 'Copy name', action: () => copy(it.short) },
+        { label: t('Copy name'), action: () => copy(it.short) },
         '-',
-        { label: 'Delete branch…', danger: true, disabled: isCur || !!it.worktree, action: () => app.deleteBranch({ ...it, type: 'head' }) },
+        { label: t('Delete branch…'), danger: true, disabled: isCur || !!it.worktree, action: () => app.deleteBranch({ ...it, type: 'head' }) },
       ];
     }
     if (it.type === 'remote') {
       return [
-        { label: 'Check out as local branch', primary: true, action: () => app.checkoutRemote(it) },
-        { label: `Merge into ${into}`, action: () => app.mergeOrRebase('merge', it.short) },
+        { label: t('Check out as local branch'), primary: true, action: () => app.checkoutRemote(it) },
+        { label: t('Merge into {branch}', { branch: into }), action: () => app.mergeOrRebase('merge', it.short) },
         compare,
         showHistory,
         '-',
-        { label: `Rebase ${into} onto ${it.short}`, action: () => app.mergeOrRebase('rebase', it.short) },
+        { label: t('Rebase {branch} onto {onto}', { branch: into, onto: it.short }), action: () => app.mergeOrRebase('rebase', it.short) },
         ...this.webActions(it.short.split('/').slice(1).join('/')),
-        { label: 'Copy name', action: () => copy(it.short) },
+        { label: t('Copy name'), action: () => copy(it.short) },
         '-',
-        { label: 'Delete on the remote…', danger: true, action: () => app.deleteBranch(it) },
+        { label: t('Delete on the remote…'), danger: true, action: () => app.deleteBranch(it) },
       ];
     }
     return [
-      { label: 'Check out (detached)', primary: true, action: () => app.checkout(it.short, { detach: true }) },
+      { label: t('Check out (detached)'), primary: true, action: () => app.checkout(it.short, { detach: true }) },
       compare,
-      { label: 'Push tag', action: () => this.push(it.short, 'tag') },
+      { label: t('Push tag'), action: () => this.push(it.short, 'tag') },
       showHistory,
       '-',
-      { label: 'New branch from this tag…', action: () => app.createBranch(it.hash) },
-      { label: 'Copy name', action: () => copy(it.short) },
+      { label: t('New branch from this tag…'), action: () => app.createBranch(it.hash) },
+      { label: t('Copy name'), action: () => copy(it.short) },
       '-',
-      { label: 'Delete tag…', danger: true, action: async () => {
-        if (await confirm('Delete tag', `Delete the local tag ${it.short}?`, 'Delete')) {
-          await run(() => api('tag/delete', { name: it.short }), { ok: 'Deleted tag ' + it.short });
+      { label: t('Delete tag…'), danger: true, action: async () => {
+        if (await confirm(t('Delete tag'), t('Delete the local tag {name}?', { name: it.short }), t('Delete'))) {
+          await run(() => api('tag/delete', { name: it.short }), { ok: t('Deleted tag {name}', { name: it.short }) });
           app.refreshAll();
         }
       } },
-      { label: 'Delete tag on the remote…', danger: true, action: async () => {
-        if (await confirm('Delete remote tag', `Delete the tag ${it.short} on the remote? Others lose it too.`, 'Delete')) this.push(it.short, 'delete-tag');
+      { label: t('Delete tag on the remote…'), danger: true, action: async () => {
+        if (await confirm(t('Delete remote tag'), t('Delete the tag {name} on the remote? Others lose it too.', { name: it.short }), t('Delete'))) this.push(it.short, 'delete-tag');
       } },
     ];
   }
@@ -473,8 +475,8 @@ export class BranchesView {
     const w = this.app.web();
     if (!w || !branch) return [];
     return [
-      w.branch ? { label: `Open on ${w.name}`, action: () => openExternal(w.branch(branch)) } : null,
-      w.request && branch !== this.base ? { label: `Create ${w.requestName}`, action: () => openExternal(w.request(branch, this.base)) } : null,
+      w.branch ? { label: t('Open on {site}', { site: w.name }), action: () => openExternal(w.branch(branch)) } : null,
+      w.request && branch !== this.base ? { label: t('Create {request}', { request: w.requestName }), action: () => openExternal(w.request(branch, this.base)) } : null,
     ].filter(Boolean);
   }
 
@@ -492,9 +494,9 @@ export class BranchesView {
     let d;
     try { d = await api('compare?' + qs({ base: this.base, ref: it.hash })); } catch (e) { return toastError(e); }
     const body = el('div', { style: 'min-width:min(860px,85vw)' });
-    renderDiff(body, parseDiff(d.diff), { emptyText: `No differences: ${it.short} adds nothing to ${this.base}.` });
-    if (d.truncated) body.append(el('div', { class: 'diff-note', text: 'The diff is too large and was cut off.' }));
-    dialog({ title: `${it.short} compared with ${this.base}`, text: `What ${it.short} would bring into ${this.base}.`, body, ok: 'Close', cancel: null });
+    renderDiff(body, parseDiff(d.diff), { emptyText: t('No differences: {name} adds nothing to {base}.', { name: it.short, base: this.base }) });
+    if (d.truncated) body.append(el('div', { class: 'diff-note', text: t('The diff is too large and was cut off.') }));
+    dialog({ title: t('{name} compared with {base}', { name: it.short, base: this.base }), text: t('What {name} would bring into {base}.', { name: it.short, base: this.base }), body, ok: t('Close'), cancel: null });
   }
 }
 

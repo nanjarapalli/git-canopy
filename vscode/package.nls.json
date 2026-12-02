@@ -1,0 +1,9 @@
+{
+  "description": "Git history, branch map, line-by-line staging, merge preview and conflict resolution.",
+  "command.open": "Open canopy",
+  "command.openInBrowser": "Open canopy in Browser",
+  "command.checkForUpdates": "Check canopy for Updates",
+  "view.welcome": "History, branches, staging and more for this folder.\n[Open canopy](command:canopy.open)\n[Open in Browser](command:canopy.openInBrowser)\nThe canopy icon opens it too.",
+  "view.noFolder": "Open a folder that is a git repository to use canopy.\n[Open Folder](command:workbench.action.files.openFolder)",
+  "setting.checkForUpdates": "Check GitHub once a day for a newer canopy and offer to update."
+}

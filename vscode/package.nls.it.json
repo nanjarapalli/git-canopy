@@ -1,0 +1,9 @@
+{
+  "description": "Cronologia git, mappa dei branch, stage riga per riga, anteprima del merge e risoluzione dei conflitti.",
+  "command.open": "Apri canopy",
+  "command.openInBrowser": "Apri canopy nel browser",
+  "command.checkForUpdates": "Controlla aggiornamenti di canopy",
+  "view.welcome": "Cronologia, branch, stage e altro per questa cartella.\n[Apri canopy](command:canopy.open)\n[Apri nel browser](command:canopy.openInBrowser)\nSi apre anche con l'icona di canopy.",
+  "view.noFolder": "Apri una cartella che sia un repository git per usare canopy.\n[Apri cartella](command:workbench.action.files.openFolder)",
+  "setting.checkForUpdates": "Controlla GitHub una volta al giorno se c'è una versione più recente di canopy e proponi l'aggiornamento."
+}

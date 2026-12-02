@@ -8,6 +8,8 @@ const crypto = require('crypto');
 const http = require('http');
 const https = require('https');
 
+// Texts in VS Code's language (l10n/bundle.l10n.<lang>.json); {0}, {1} are filled in.
+const L = (text, ...args) => vscode.l10n.t(text, ...args);
 const RELEASES = process.env.CANOPY_UPDATE_URL || 'https://api.github.com/repos/nanjarapalli/gitcanopy/releases/latest';
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -79,7 +81,7 @@ async function pickFolder(arg) {
   const inActive = active && vscode.workspace.getWorkspaceFolder(active);
   if (inActive) return inActive.uri.fsPath;
   if (folders.length <= 1) return folders[0]?.uri.fsPath;
-  const pick = await vscode.window.showQuickPick(folders.map((f) => ({ label: f.name, description: f.uri.fsPath, f })), { placeHolder: 'Open canopy for…' });
+  const pick = await vscode.window.showQuickPick(folders.map((f) => ({ label: f.name, description: f.uri.fsPath, f })), { placeHolder: L('Open canopy for…') });
   return pick?.f.uri.fsPath;
 }
 
@@ -107,12 +109,12 @@ async function openPanel(ctx, arg) {
   if (open.has(key)) { open.get(key).panel.reveal(); return; }
   const bin = binary(ctx);
   if (!bin) {
-    vscode.window.showErrorMessage(`canopy has no program for ${process.platform}-${process.arch} in this package.`);
+    vscode.window.showErrorMessage(L('canopy has no program for {0} in this package.', `${process.platform}-${process.arch}`));
     return;
   }
   let s;
   try {
-    s = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Starting canopy' }, () => serve(bin, folder));
+    s = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: L('Starting canopy') }, () => serve(bin, folder));
   } catch (e) {
     vscode.window.showErrorMessage(`canopy: ${e.message}`);
     return;
@@ -121,7 +123,7 @@ async function openPanel(ctx, arg) {
     vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true });
   panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'icon.png');
   const updates = fromGallery(ctx) ? 'editor' : 'extension'; // who updates canopy
-  const src = `${s.url}${s.url.includes('?') ? '&' : '?'}embed=vscode&theme=${themeKind()}&updates=${updates}`;
+  const src = `${s.url}${s.url.includes('?') ? '&' : '?'}embed=vscode&theme=${themeKind()}&updates=${updates}&lang=${encodeURIComponent(vscode.env.language)}`;
   panel.webview.html = html(panel.webview, src);
   const subs = [
     panel.webview.onDidReceiveMessage((m) => {
@@ -142,7 +144,7 @@ async function openPanel(ctx, arg) {
 async function openInBrowser(ctx, arg) {
   const folder = await pickFolder(arg);
   const bin = binary(ctx);
-  if (!bin) return vscode.window.showErrorMessage(`canopy has no program for ${process.platform}-${process.arch}.`);
+  if (!bin) return vscode.window.showErrorMessage(L('canopy has no program for {0} in this package.', `${process.platform}-${process.arch}`));
   try {
     const s = await serve(bin, folder); // stops when the browser tab closes
     browserProcs.push(s.proc);
@@ -218,52 +220,53 @@ async function checkUpdate(ctx, { interactive = false, direct = false } = {}) {
   const current = ctx.extension.packageJSON.version;
   if (fromGallery(ctx)) {
     if (interactive) {
-      const pick = await vscode.window.showInformationMessage('VS Code keeps canopy up to date from the extension store.', 'Check now');
+      const pick = await vscode.window.showInformationMessage(L('VS Code keeps canopy up to date from the extension store.'), L('Check now'));
       if (pick) vscode.commands.executeCommand('workbench.extensions.action.checkForUpdates');
     }
     return;
   }
   let rel;
   try { rel = JSON.parse((await get(RELEASES)).text); } catch (e) {
-    if (interactive) vscode.window.showErrorMessage(`canopy: can't check for updates (${e.message})`);
+    if (interactive) vscode.window.showErrorMessage(L("canopy: can't check for updates ({0})", e.message));
     return;
   }
   const latest = String(rel.tag_name || '').replace(/^v/, '');
   if (!latest || !newer(latest, current)) {
-    if (interactive) vscode.window.showInformationMessage(`canopy ${current} is the newest version.`);
+    if (interactive) vscode.window.showInformationMessage(L('canopy {0} is the newest version.', current));
     return;
   }
   if (!direct) {
-    const pick = await vscode.window.showInformationMessage(`canopy ${latest} is available (you have ${current}).`, 'Update', 'Release notes', 'Later');
-    if (pick === 'Release notes' && rel.html_url) return vscode.env.openExternal(vscode.Uri.parse(rel.html_url));
-    if (pick !== 'Update') return;
+    const [update, notes] = [L('Update'), L('Release notes')];
+    const pick = await vscode.window.showInformationMessage(L('canopy {0} is available (you have {1}).', latest, current), update, notes, L('Later'));
+    if (pick === notes && rel.html_url) return vscode.env.openExternal(vscode.Uri.parse(rel.html_url));
+    if (pick !== update) return;
   }
   const name = `canopy-${vsixTarget()}-${latest}.vsix`;
   const asset = (n) => (rel.assets || []).find((a) => a.name === n);
   if (!asset(name) || !asset('SHA256SUMS')) {
-    vscode.window.showErrorMessage(`canopy ${latest} has no package for ${vsixTarget()}.`);
+    vscode.window.showErrorMessage(L('canopy {0} has no package for {1}.', latest, vsixTarget()));
     return;
   }
   try {
-    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Updating canopy to ${latest}` }, async (progress) => {
-      progress.report({ message: 'downloading…' });
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: L('Updating canopy to {0}', latest) }, async (progress) => {
+      progress.report({ message: L('downloading…') });
       const sums = (await get(asset('SHA256SUMS').browser_download_url, { limit: 1024 * 1024 })).text;
       const want = (sums.split('\n').map((l) => l.trim().split(/\s+/)).find((f) => f[1]?.replace(/^\*/, '') === name) || [])[0];
-      if (!want) throw new Error('no checksum for this package');
+      if (!want) throw new Error(L('no checksum for this package'));
       const dir = ctx.globalStorageUri.fsPath;
       fs.mkdirSync(dir, { recursive: true });
       const file = path.join(dir, name);
       const { sha } = await get(asset(name).browser_download_url, { file });
-      if (sha !== want.toLowerCase()) { fs.rmSync(file, { force: true }); throw new Error('the download doesn\'t match its checksum'); }
-      progress.report({ message: 'installing…' });
+      if (sha !== want.toLowerCase()) { fs.rmSync(file, { force: true }); throw new Error(L("the download doesn't match its checksum")); }
+      progress.report({ message: L('installing…') });
       await vscode.commands.executeCommand('workbench.extensions.installExtension', vscode.Uri.file(file));
     });
   } catch (e) {
-    vscode.window.showErrorMessage(`canopy update failed: ${e.message}`);
+    vscode.window.showErrorMessage(L('canopy update failed: {0}', e.message));
     return;
   }
-  const again = await vscode.window.showInformationMessage(`canopy ${latest} is installed. Reload the window to use it.`, 'Reload');
-  if (again === 'Reload') vscode.commands.executeCommand('workbench.action.reloadWindow');
+  const again = await vscode.window.showInformationMessage(L('canopy {0} is installed. Reload the window to use it.', latest), L('Reload'));
+  if (again) vscode.commands.executeCommand('workbench.action.reloadWindow');
 }
 
 // The extension was published as nanjarapalli.git-canopy before; that ID
@@ -275,7 +278,7 @@ async function retireOldIds(ctx) {
     if (id === ctx.extension.id.toLowerCase() || !vscode.extensions.getExtension(id)) continue;
     try {
       await vscode.commands.executeCommand('workbench.extensions.uninstallExtension', id);
-      const pick = await vscode.window.showInformationMessage('canopy now installs as "gitcanopy"; the old copy was removed. Reload to finish.', 'Reload');
+      const pick = await vscode.window.showInformationMessage(L('canopy now installs as "gitcanopy"; the old copy was removed. Reload to finish.'), L('Reload'));
       if (pick) vscode.commands.executeCommand('workbench.action.reloadWindow');
     } catch { /* keep going; the user can remove it by hand */ }
   }
@@ -292,7 +295,7 @@ function activate(ctx) {
   command('canopy.openInBrowser', (arg) => openInBrowser(ctx, arg));
   const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
   item.text = '$(git-branch) canopy';
-  item.tooltip = 'Open canopy for this folder';
+  item.tooltip = L('Open canopy for this folder');
   item.command = 'canopy.open';
   if (vscode.workspace.workspaceFolders?.length) item.show();
   ctx.subscriptions.push(item);

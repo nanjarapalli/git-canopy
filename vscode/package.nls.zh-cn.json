@@ -1,0 +1,9 @@
+{
+  "description": "git 历史、分支图、逐行暂存、合并预览和冲突解决。",
+  "command.open": "打开 canopy",
+  "command.openInBrowser": "在浏览器中打开 canopy",
+  "command.checkForUpdates": "检查 canopy 更新",
+  "view.welcome": "此文件夹的历史、分支、暂存等。\n[打开 canopy](command:canopy.open)\n[在浏览器中打开](command:canopy.openInBrowser)\n也可以通过 canopy 图标打开。",
+  "view.noFolder": "打开一个 git 仓库文件夹以使用 canopy。\n[打开文件夹](command:workbench.action.files.openFolder)",
+  "setting.checkForUpdates": "每天在 GitHub 上检查一次是否有新版 canopy，并提示更新。"
+}

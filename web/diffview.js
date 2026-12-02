@@ -2,6 +2,7 @@
 // way as in patch.go, so a selection can be sent back to the server as
 // indices.
 import { el } from './util.js';
+import { t } from './i18n.js';
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/;
 const MAX_LINES = 30000;
@@ -176,12 +177,12 @@ export function diffMode() {
 
 /** A small "Side by side | Inline" switch; onChange re-renders the diff. */
 export function diffModeToggle(onChange) {
-  const wrap = el('span', { class: 'seg-ctl mini', title: 'Diff layout' });
+  const wrap = el('span', { class: 'seg-ctl mini', title: t('Diff layout') });
   const set = (m) => {
     try { localStorage.setItem('canopy-diff-mode', m); } catch { /* ignore */ }
     onChange(m);
   };
-  for (const [m, label] of [['split', 'Side by side'], ['inline', 'Inline']]) {
+  for (const [m, label] of [['split', t('Side by side')], ['inline', t('Inline')]]) {
     wrap.append(el('button', { class: diffMode() === m ? 'on' : '', onclick: (e) => { e.stopPropagation(); set(m); } }, label));
   }
   return wrap;
@@ -198,7 +199,7 @@ export function renderDiff(container, files, opts = {}) {
   const root = el('div', { class: 'diff' + (opts.interactive ? ' interactive' : '') });
   container.append(root);
   if (!files.length) {
-    root.append(el('div', { class: 'empty', text: opts.emptyText || 'No changes.' }));
+    root.append(el('div', { class: 'empty', text: opts.emptyText || t('No changes.') }));
     return root;
   }
   let budget = MAX_LINES;
@@ -214,7 +215,7 @@ export function renderDiff(container, files, opts = {}) {
     }
     for (const n of f.notes) fileEl.append(el('div', { class: 'dfile-meta', text: n }));
     if (!f.hunks.length && !f.notes.length) {
-      fileEl.append(el('div', { class: 'dfile-meta', text: f.status === 'A' ? 'Empty file' : 'No content changes' }));
+      fileEl.append(el('div', { class: 'dfile-meta', text: f.status === 'A' ? t('Empty file') : t('No content changes') }));
     }
     const sel = { hunk: -1, lines: new Set() };
     root.addEventListener('selend', () => { sel.dragging = false; });
@@ -311,7 +312,7 @@ export function renderDiff(container, files, opts = {}) {
       }
       hunkEls.push({ bar, rows });
     });
-    if (budget <= 0) fileEl.append(el('div', { class: 'diff-note', text: 'Diff too long; the rest is not shown.' }));
+    if (budget <= 0) fileEl.append(el('div', { class: 'diff-note', text: t('Diff too long; the rest is not shown.') }));
     refreshHunkButtons();
     root.append(fileEl);
   });

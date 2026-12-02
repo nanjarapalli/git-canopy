@@ -10,6 +10,7 @@ import { parseDiff, renderDiff } from './diffview.js';
 import { showPicker } from './picker.js';
 import { hydrateIcons, icon } from './icons.js';
 import { openPalette } from './palette.js';
+import { t, tn, lang, LANGUAGES, setLanguage, chosenLanguage, keys } from './i18n.js';
 import { openCleanup } from './cleanup.js';
 import { mergeDialog, rebasePlanner } from './merge.js';
 import { remotesDialog, webLinks, openWeb } from './remotes.js';
@@ -17,6 +18,13 @@ import { remotesDialog, webLinks, openWeb } from './remotes.js';
 const REMOTE_DEFAULTS = { remote: '', prune: true, pruneTags: false, tags: false, mode: '', autostash: false };
 
 const THEMES = ['system', 'light', 'dark'];
+const themeName = (th) => ({ system: t('System'), light: t('Light'), dark: t('Dark') }[th] || th);
+
+/** Put a node where {name} is in a translated text. */
+function withNode(text, name, node) {
+  const i = text.indexOf(`{${name}}`);
+  return i < 0 ? [text] : [text.slice(0, i), node, text.slice(i + name.length + 2)];
+}
 
 class App {
   constructor() {
@@ -91,9 +99,9 @@ class App {
         if (es.readyState === EventSource.OPEN || this.lost || this.updating) return;
         this.lost = true;
         document.body.append(el('div', { id: 'lost-banner' },
-          el('strong', { text: 'canopy has stopped. ' }),
-          ...(embedded ? ['Close this tab and open canopy again from Source Control.']
-            : ['Start it again (double-click git-canopy, or run ', el('code', { text: 'git canopy' }), ') to continue.'])));
+          el('strong', { text: t('canopy has stopped.') + ' ' }),
+          ...(embedded ? [t('Close this tab and open canopy again from the canopy icon in the Activity Bar.')]
+            : withNode(t('Start it again (double-click git-canopy, or run {cmd}) to continue.'), 'cmd', el('code', { text: 'git canopy' })))));
       }, 3000);
     };
   }
@@ -195,11 +203,11 @@ class App {
     document.title = `${i.name} — canopy`;
     $('#repo-name').textContent = i.name;
     $('#repo-name').title = i.root;
-    $('#repo-btn').title = `${i.path || i.root}\nSwitch repository (Ctrl+O)`;
+    $('#repo-btn').title = `${i.path || i.root}\n${t('Switch repository (Ctrl+O)')}`;
     $('.brand').title = versionText(i);
     this.renderTracking();
     this.renderRemoteTitles();
-    $('#branch-name').textContent = i.branch || (i.head ? `detached at ${i.head.slice(0, 8)}` : 'no commits');
+    $('#branch-name').textContent = i.branch || (i.head ? t('detached at {hash}', { hash: i.head.slice(0, 8) }) : t('no commits'));
     const n = this.status.length;
     const badge = $('#changes-count');
     badge.hidden = !n;
@@ -209,16 +217,18 @@ class App {
 
     const banner = $('#state-banner');
     if (!i.state) { banner.hidden = true; return; }
-    const label = { merge: 'Merge in progress', rebase: 'Rebase in progress', 'cherry-pick': 'Cherry-pick in progress', revert: 'Revert in progress' }[i.state];
+    const label = { merge: t('Merge in progress'), rebase: t('Rebase in progress'), 'cherry-pick': t('Cherry-pick in progress'), revert: t('Revert in progress') }[i.state];
+    const actionName = { continue: t('Continue'), skip: t('Skip commit'), abort: t('Abort') };
+    const abortText = { merge: t('Abort the merge and go back to where you started?'), rebase: t('Abort the rebase and go back to where you started?'), 'cherry-pick': t('Abort the cherry-pick and go back to where you started?'), revert: t('Abort the revert and go back to where you started?') }[i.state];
     const conflicts = this.status.filter((f) => ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'].includes(f.x + f.y)).length;
-    const seq = (action) => run(() => api('sequencer', { op: i.state, action }), { ok: `${label}: ${action}` }).then(() => this.refreshAll());
+    const seq = (action) => run(() => api('sequencer', { op: i.state, action }), { ok: t('{state}: {action}', { state: label, action: actionName[action] }) }).then(() => this.refreshAll());
     banner.replaceChildren(...[
       el('span', { text: `${label}.` }),
-      el('span', { class: 'muted', text: conflicts ? `${conflicts} file(s) in conflict. Resolve them in Changes, then continue.` : 'No conflicts left.' }),
+      el('span', { class: 'muted', text: conflicts ? tn(conflicts, '{n} file in conflict. Resolve it in Changes, then continue.', '{n} files in conflict. Resolve them in Changes, then continue.') : t('No conflicts left.') }),
       el('div', { class: 'spacer' }),
-      el('button', { class: 'primary', disabled: conflicts > 0, onclick: () => seq('continue') }, i.state === 'merge' ? 'Commit merge' : 'Continue'),
-      i.state === 'rebase' ? el('button', { onclick: () => seq('skip') }, 'Skip commit') : null,
-      el('button', { class: 'danger', onclick: async () => { if (await confirm('Abort', `Abort the ${i.state} and go back to where you started?`, 'Abort')) seq('abort'); } }, 'Abort'),
+      el('button', { class: 'primary', disabled: conflicts > 0, onclick: () => seq('continue') }, i.state === 'merge' ? t('Commit merge') : t('Continue')),
+      i.state === 'rebase' ? el('button', { onclick: () => seq('skip') }, t('Skip commit')) : null,
+      el('button', { class: 'danger', onclick: async () => { if (await confirm(t('Abort'), abortText, t('Abort'))) seq('abort'); } }, t('Abort')),
     ].filter(Boolean));
     banner.hidden = false;
   }
@@ -229,23 +239,36 @@ class App {
     const others = recent.filter((r) => r.path.replace(/\\/g, '/') !== this.info.root);
     menuBelow($('#repo-btn'), [
       { header: this.info.path || this.info.root },
-      { label: 'Open another repository…', hint: 'Ctrl+O', action: () => this.openRepoDialog() },
-      { label: 'Open from a URL…', action: () => showPicker({ cancellable: true, focusUrl: true, version: versionText(this.info) }) },
-      { label: 'Remotes…', action: () => remotesDialog(this) },
-      this.web() ? { label: `Open on ${this.web().name}`, action: () => openWeb(this.web().repo) } : null,
-      this.info.cached ? { label: 'Delete this cached copy', danger: true, action: async () => {
-        if (await confirm('Delete cached copy', 'Delete the local copy that was cloned from the URL? You can open the URL again any time.', 'Delete')) {
-          await run(() => api('clone/drop', {}), { ok: 'Deleted' });
+      { label: t('Open another repository…'), hint: keys('Ctrl+O'), action: () => this.openRepoDialog() },
+      { label: t('Open from a URL…'), action: () => showPicker({ cancellable: true, focusUrl: true, version: versionText(this.info) }) },
+      { label: t('Remotes…'), action: () => remotesDialog(this) },
+      this.web() ? { label: t('Open on {site}', { site: this.web().name }), action: () => openWeb(this.web().repo) } : null,
+      this.info.cached ? { label: t('Delete this cached copy'), danger: true, action: async () => {
+        if (await confirm(t('Delete cached copy'), t('Delete the local copy that was cloned from the URL? You can open the URL again any time.'), t('Delete'))) {
+          await run(() => api('clone/drop', {}), { ok: t('Deleted') });
           location.reload();
         }
       } } : null,
       others.length ? '-' : null,
-      others.length ? { header: 'Recent repositories' } : null,
+      others.length ? { header: t('Recent repositories') } : null,
       ...others.map((r) => ({ label: r.name, hint: r.path, action: () => this.switchRepo(r.path) })),
       '-',
       { header: versionText(this.info) },
-      { label: 'Check for updates', action: () => this.updater.check({ force: true, quiet: false }) },
-      { label: `Check automatically: ${this.updater.auto ? 'on' : 'off'}`, action: () => { this.updater.auto = !this.updater.auto; } },
+      { label: t('Check for updates'), action: () => this.updater.check({ force: true, quiet: false }) },
+      { label: this.updater.auto ? t('Check automatically: on') : t('Check automatically: off'), action: () => { this.updater.auto = !this.updater.auto; } },
+      { label: t('Language'), hint: chosenLanguage() ? LANGUAGES[lang] : `${t('Automatic')} · ${LANGUAGES[lang]}`, action: () => this.languageMenu() },
+    ]);
+  }
+
+  /** Pick the language of canopy; the page reloads in it. */
+  languageMenu() {
+    const chosen = chosenLanguage();
+    const mark = (on, text) => (on ? '✓ ' : '   ') + text;
+    menuBelow($('#repo-btn'), [
+      { header: t('Language') },
+      { label: mark(!chosen, t('Automatic')), hint: t('Browser or editor language'), action: () => setLanguage('') },
+      '-',
+      ...Object.entries(LANGUAGES).map(([code, name]) => ({ label: mark(chosen === code, name), action: () => setLanguage(code) })),
     ]);
   }
 
@@ -264,19 +287,19 @@ class App {
   // Ahead/behind of the current branch, from "[ahead 1, behind 2]".
   renderTracking() {
     const cur = this.refs.find((r) => r.type === 'head' && r.short === this.info.branch);
-    const t = cur?.track || '';
-    const ahead = +(/ahead (\d+)/.exec(t)?.[1] || 0);
-    const behind = +(/behind (\d+)/.exec(t)?.[1] || 0);
-    $('#track').textContent = cur?.upstream ? (t === '[gone]' ? 'upstream gone' : [ahead && `↑${ahead}`, behind && `↓${behind}`].filter(Boolean).join(' ')) : '';
-    $('#track').title = cur?.upstream ? `Tracks ${cur.upstream}` : 'No upstream branch';
-    const set = (id, n, what) => {
+    const tr = cur?.track || '';
+    const ahead = +(/ahead (\d+)/.exec(tr)?.[1] || 0);
+    const behind = +(/behind (\d+)/.exec(tr)?.[1] || 0);
+    $('#track').textContent = cur?.upstream ? (tr === '[gone]' ? t('upstream gone') : [ahead && `↑${ahead}`, behind && `↓${behind}`].filter(Boolean).join(' ')) : '';
+    $('#track').title = cur?.upstream ? t('Tracks {upstream}', { upstream: cur.upstream }) : t('No upstream branch');
+    const set = (id, n, title, fallback) => {
       const b = $(id);
       b.hidden = !n;
       b.textContent = n;
-      b.parentElement.title = n ? `${n} commit${n > 1 ? 's' : ''} to ${what}` : (b.parentElement.dataset.base || `${what[0].toUpperCase()}${what.slice(1)} the current branch`);
+      b.parentElement.title = n ? title : (b.parentElement.dataset.base || fallback);
     };
-    set('#ahead', ahead, 'push');
-    set('#behind', behind, 'pull');
+    set('#ahead', ahead, tn(ahead, '{n} commit to push', '{n} commits to push'), t('Push the current branch'));
+    set('#behind', behind, tn(behind, '{n} commit to pull', '{n} commits to pull'), t('Pull the current branch'));
   }
 
   // ---------- fetch & pull options ----------
@@ -292,31 +315,31 @@ class App {
 
   renderRemoteTitles() {
     const o = this.remoteOpts();
-    document.querySelector('[data-remote=fetch]').title = `Fetch: ${this.fetchLabel()}`;
-    document.querySelector('[data-remote=pull]').dataset.base = `Pull: git pull${o.mode ? ' --' + (o.mode === 'merge' ? 'no-rebase' : o.mode) : ''}${o.autostash ? ' --autostash' : ''}`;
+    document.querySelector('[data-remote=fetch]').title = t('Fetch: {command}', { command: this.fetchLabel() });
+    document.querySelector('[data-remote=pull]').dataset.base = t('Pull: {command}', { command: `git pull${o.mode ? ' --' + (o.mode === 'merge' ? 'no-rebase' : o.mode) : ''}${o.autostash ? ' --autostash' : ''}` });
   }
 
   async remoteOptions() {
     const o = this.remoteOpts();
     const remotes = this.info.remotes || [];
     const select = el('select', null,
-      el('option', { value: '', text: 'All remotes (--all)' }),
+      el('option', { value: '', text: t('All remotes (--all)') }),
       ...remotes.map((r) => el('option', { value: r, text: r })));
     select.value = remotes.includes(o.remote) ? o.remote : '';
     const box = (checked, label, hint) => {
       const i = el('input', { type: 'checkbox', checked });
       return [i, el('label', { class: 'check opt' }, i, el('span', null, label, el('span', { class: 'muted', text: '  ' + hint })))];
     };
-    const [prune, pruneEl] = box(o.prune, 'Prune', '-p: remove remote branches deleted on the server');
-    const [pruneTags, pruneTagsEl] = box(o.pruneTags, 'Prune tags', '-P: remove local tags that are gone on the remote');
-    const [tags, tagsEl] = box(o.tags, 'All tags', '--tags: fetch every tag');
+    const [prune, pruneEl] = box(o.prune, t('Prune'), t('-p: remove remote branches deleted on the server'));
+    const [pruneTags, pruneTagsEl] = box(o.pruneTags, t('Prune tags'), t('-P: remove local tags that are gone on the remote'));
+    const [tags, tagsEl] = box(o.tags, t('All tags'), t('--tags: fetch every tag'));
     const mode = el('select', null,
-      el('option', { value: '', text: 'Git default (pull.rebase setting)' }),
-      el('option', { value: 'merge', text: 'Merge (--no-rebase)' }),
-      el('option', { value: 'rebase', text: 'Rebase (--rebase)' }),
-      el('option', { value: 'ff-only', text: 'Fast-forward only (--ff-only)' }));
+      el('option', { value: '', text: t('Git default (pull.rebase setting)') }),
+      el('option', { value: 'merge', text: t('Merge (--no-rebase)') }),
+      el('option', { value: 'rebase', text: t('Rebase (--rebase)') }),
+      el('option', { value: 'ff-only', text: t('Fast-forward only (--ff-only)') }));
     mode.value = o.mode;
-    const [autostash, autostashEl] = box(o.autostash, 'Autostash', '--autostash: stash local changes around the pull');
+    const [autostash, autostashEl] = box(o.autostash, t('Autostash'), t('--autostash: stash local changes around the pull'));
     const preview = el('code', { class: 'cmd-preview' });
     const values = () => ({ remote: select.value, prune: prune.checked, pruneTags: pruneTags.checked, tags: tags.checked, mode: mode.value, autostash: autostash.checked });
     const update = () => {
@@ -325,25 +348,25 @@ class App {
         + '\n' + ['git pull', v.mode && (v.mode === 'merge' ? '--no-rebase' : '--' + v.mode), v.autostash && '--autostash'].filter(Boolean).join(' ');
     };
     const body = el('div', { class: 'opts', oninput: update, onchange: update },
-      el('h4', { text: 'Fetch' }),
-      el('label', { class: 'field' }, el('span', { text: 'From' }), select),
+      el('h4', { text: t('Fetch') }),
+      el('label', { class: 'field' }, el('span', { text: t('Fetch from') }), select),
       pruneEl, pruneTagsEl, tagsEl,
-      el('h4', { text: 'Pull' }),
-      el('label', { class: 'field' }, el('span', { text: 'How to combine' }), mode),
+      el('h4', { text: t('Pull') }),
+      el('label', { class: 'field' }, el('span', { text: t('How to combine') }), mode),
       autostashEl,
-      el('h4', { text: 'Commands' }),
+      el('h4', { text: t('Commands') }),
       preview);
     update();
     const v = await dialog({
-      title: 'Fetch and pull options', body, ok: 'Save', cancel: 'Cancel',
-      extra: [{ label: 'Remotes…', action: 'remotes' }, { label: 'Save and fetch', action: 'fetch' }],
+      title: t('Fetch and pull options'), body, ok: t('Save'), cancel: t('Cancel'),
+      extra: [{ label: t('Remotes…'), action: 'remotes' }, { label: t('Save and fetch'), action: 'fetch' }],
     });
     if (!v) return;
     if (v._action === 'remotes') return remotesDialog(this);
     try { localStorage.setItem('canopy-remote', JSON.stringify(values())); } catch { /* ignore */ }
     this.renderRemoteTitles();
     if (v._action === 'fetch') this.remote('fetch');
-    else toast('Saved. Fetch now runs: ' + this.fetchLabel());
+    else toast(t('Saved. Fetch now runs: {command}', { command: this.fetchLabel() }));
   }
 
   // ---------- theme ----------
@@ -352,19 +375,19 @@ class App {
     try { return localStorage.getItem('canopy-theme') || 'system'; } catch { return 'system'; }
   }
 
-  applyTheme(t) {
-    if (t === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = t;
+  applyTheme(th) {
+    if (th === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = th;
     const b = $('#theme-btn');
-    b.innerHTML = icon({ system: 'auto', light: 'sun', dark: 'moon' }[t], 16);
-    b.title = `Theme: ${t} (click to change)`;
-    this.theme = t;
+    b.innerHTML = icon({ system: 'auto', light: 'sun', dark: 'moon' }[th], 16);
+    b.title = t('Theme: {name} (click to change)', { name: themeName(th) });
+    this.theme = th;
   }
 
   cycleTheme() {
-    const t = THEMES[(THEMES.indexOf(this.theme) + 1) % THEMES.length];
-    try { localStorage.setItem('canopy-theme', t); } catch { /* ignore */ }
-    this.applyTheme(t);
+    const th = THEMES[(THEMES.indexOf(this.theme) + 1) % THEMES.length];
+    try { localStorage.setItem('canopy-theme', th); } catch { /* ignore */ }
+    this.applyTheme(th);
     this.history.render(); // graph colours follow the theme
   }
 
@@ -372,50 +395,51 @@ class App {
 
   palette(initial = '') {
     const branch = this.info.branch;
-    const act = (label, ico, hint, runFn) => ({ group: 'Actions', icon: ico, label, hint, run: runFn });
+    const act = (label, ico, hint, runFn) => ({ group: t('Actions'), icon: ico, label, hint, run: runFn });
     const items = [
-      act('Go to History', 'history', 'Alt+1', () => this.showTab('history')),
-      act('Go to Changes', 'changes', 'Alt+2', () => this.showTab('changes')),
-      act('Go to Branches and worktrees', 'branch', 'Alt+3', () => this.showTab('branches')),
-      act('Go to Insights: repository metrics', 'chart', 'Alt+4', () => this.showTab('insights')),
-      act('Inspect a file: who changed it, when and why', 'inspect', 'Alt+5', () => { this.showTab('inspect'); setTimeout(() => $('#in-file').focus(), 50); }),
-      act('Add worktree…', 'folder', '', () => { this.showTab('branches'); this.branches.addWorktree(); }),
-      act('Commit staged changes', 'commit', 'Ctrl+Enter', () => { this.showTab('changes'); $('#commit-msg').focus(); }),
-      act('Fetch', 'fetch', this.fetchLabel(), () => this.remote('fetch')),
-      act('Fetch and pull options…', 'sliders', '', () => this.remoteOptions()),
-      act('Clean up: prune, delete merged branches, purge…', 'broom', '', () => openCleanup(this)),
-      act('Pull', 'pull', '', () => this.remote('pull')),
-      act('Push', 'push', '', () => this.remote('push')),
-      act('New branch…', 'branch', '', () => this.createBranch('HEAD')),
-      act('Rebase current branch…', 'branch', '', () => rebasePlanner(this, this.branches.base || 'main')),
-      act('Switch branch…', 'branch', 'Ctrl+B', () => this.branchPalette()),
-      act('Stash changes…', 'stash', '', () => this.stashPush()),
-      act('Show stashes', 'stash', '', () => this.stashMenu()),
-      act('Open repository…', 'open', 'Ctrl+O', () => this.openRepoDialog()),
-      act('Open repository from a URL…', 'fetch', '', () => showPicker({ cancellable: true, focusUrl: true, version: versionText(this.info) })),
-      act('Remotes…', 'fetch', '', () => remotesDialog(this)),
-      act('Refresh', 'refresh', 'F5', () => this.refreshAll()),
-      act('Change theme', 'auto', this.theme, () => this.cycleTheme()),
-      act('Keyboard shortcuts', 'keyboard', '?', () => this.shortcuts()),
-      act('Check for updates', 'pull', '', () => this.updater.check({ force: true, quiet: false })),
+      act(t('Go to History'), 'history', 'Alt+1', () => this.showTab('history')),
+      act(t('Go to Changes'), 'changes', 'Alt+2', () => this.showTab('changes')),
+      act(t('Go to Branches and worktrees'), 'branch', 'Alt+3', () => this.showTab('branches')),
+      act(t('Go to Insights: repository metrics'), 'chart', 'Alt+4', () => this.showTab('insights')),
+      act(t('Inspect a file: who changed it, when and why'), 'inspect', 'Alt+5', () => { this.showTab('inspect'); setTimeout(() => $('#in-file').focus(), 50); }),
+      act(t('Add worktree…'), 'folder', '', () => { this.showTab('branches'); this.branches.addWorktree(); }),
+      act(t('Commit staged changes'), 'commit', keys('Ctrl+Enter'), () => { this.showTab('changes'); $('#commit-msg').focus(); }),
+      act(t('Fetch'), 'fetch', this.fetchLabel(), () => this.remote('fetch')),
+      act(t('Fetch and pull options…'), 'sliders', '', () => this.remoteOptions()),
+      act(t('Clean up: prune, delete merged branches, purge…'), 'broom', '', () => openCleanup(this)),
+      act(t('Pull'), 'pull', '', () => this.remote('pull')),
+      act(t('Push'), 'push', '', () => this.remote('push')),
+      act(t('New branch…'), 'branch', '', () => this.createBranch('HEAD')),
+      act(t('Rebase current branch…'), 'branch', '', () => rebasePlanner(this, this.branches.base || 'main')),
+      act(t('Switch branch…'), 'branch', keys('Ctrl+B'), () => this.branchPalette()),
+      act(t('Stash changes…'), 'stash', '', () => this.stashPush()),
+      act(t('Show stashes'), 'stash', '', () => this.stashMenu()),
+      act(t('Open repository…'), 'open', keys('Ctrl+O'), () => this.openRepoDialog()),
+      act(t('Open repository from a URL…'), 'fetch', '', () => showPicker({ cancellable: true, focusUrl: true, version: versionText(this.info) })),
+      act(t('Remotes…'), 'fetch', '', () => remotesDialog(this)),
+      act(t('Refresh'), 'refresh', 'F5', () => this.refreshAll()),
+      act(t('Change theme'), 'auto', themeName(this.theme), () => this.cycleTheme()),
+      act(t('Language…'), 'chevron', LANGUAGES[lang], () => this.languageMenu()),
+      act(t('Keyboard shortcuts'), 'keyboard', '?', () => this.shortcuts()),
+      act(t('Check for updates'), 'pull', '', () => this.updater.check({ force: true, quiet: false })),
     ];
     for (const r of this.refs.filter((x) => x.type === 'head' && x.short !== branch)) {
-      items.push({ group: 'Branches', icon: 'branch', label: `Switch to ${r.short}`, hint: r.track || '', run: () => this.checkout(r.short) });
+      items.push({ group: t('Branches'), icon: 'branch', label: t('Switch to {branch}', { branch: r.short }), hint: r.track || '', run: () => this.checkout(r.short) });
     }
     for (const r of this.refs.filter((x) => x.type === 'remote')) {
-      items.push({ group: 'Remote branches', icon: 'branch', label: `Check out ${r.short}`, searchOnly: true, run: () => this.checkoutRemote(r) });
+      items.push({ group: t('Remote branches'), icon: 'branch', label: t('Check out {branch}', { branch: r.short }), searchOnly: true, run: () => this.checkoutRemote(r) });
     }
     for (const r of this.recentCache || []) {
       if (r.path.replace(/\\/g, '/') === this.info.root) continue;
-      items.push({ group: 'Repositories', icon: 'repo', label: `Open ${r.name}`, hint: r.path, run: () => this.switchRepo(r.path) });
+      items.push({ group: t('Repositories'), icon: 'repo', label: t('Open {name}', { name: r.name }), hint: r.path, run: () => this.switchRepo(r.path) });
     }
     for (const p of this.inspector.files?.paths || []) {
-      items.push({ group: 'Files', icon: 'inspect', label: `Inspect ${p}`, searchOnly: true, run: () => this.inspect(p) });
+      items.push({ group: t('Files'), icon: 'inspect', label: t('Inspect {path}', { path: p }), searchOnly: true, run: () => this.inspect(p) });
     }
     this.inspector.loadFiles();
     for (const c of this.history.commits.slice(0, 5000)) {
       if (c.pseudo) continue;
-      items.push({ group: 'Commits', icon: 'commit', label: c.s, hint: `${c.h.slice(0, 8)} · ${c.an}`, searchOnly: true, run: () => { this.showTab('history'); this.history.jump(c.h); } });
+      items.push({ group: t('Commits'), icon: 'commit', label: c.s, hint: `${c.h.slice(0, 8)} · ${c.an}`, searchOnly: true, run: () => { this.showTab('history'); this.history.jump(c.h); } });
     }
     openPalette(() => items, { initial });
     api('recent').then((r) => { this.recentCache = r; }).catch(() => {});
@@ -423,36 +447,36 @@ class App {
 
   branchPalette() {
     const branch = this.info.branch;
-    const items = [{ group: 'Branches', icon: 'plus', label: 'New branch…', run: () => this.createBranch('HEAD') }];
+    const items = [{ group: t('Branches'), icon: 'plus', label: t('New branch…'), run: () => this.createBranch('HEAD') }];
     for (const r of this.refs.filter((x) => x.type === 'head')) {
-      items.push({ group: 'Branches', icon: r.short === branch ? 'check' : 'branch', label: r.short, hint: r.short === branch ? 'current' : r.track || '', run: () => r.short !== branch && this.checkout(r.short) });
+      items.push({ group: t('Branches'), icon: r.short === branch ? 'check' : 'branch', label: r.short, hint: r.short === branch ? t('current') : r.track || '', run: () => r.short !== branch && this.checkout(r.short) });
     }
     for (const r of this.refs.filter((x) => x.type === 'remote')) {
-      items.push({ group: 'Remote branches', icon: 'branch', label: r.short, run: () => this.checkoutRemote(r) });
+      items.push({ group: t('Remote branches'), icon: 'branch', label: r.short, run: () => this.checkoutRemote(r) });
     }
-    openPalette(() => items, { placeholder: 'Switch to branch…' });
+    openPalette(() => items, { placeholder: t('Switch to branch…') });
   }
 
   shortcuts() {
     const row = (k, d) => [el('kbd', { text: k }), el('span', { text: d })];
     const body = el('div', { class: 'keys', style: 'padding:12px 14px' },
-      el('h4', { text: 'Everywhere' }),
-      ...row('Ctrl K', 'Search actions, branches, repositories and commits'),
-      ...row('Ctrl O', 'Open another repository'),
-      ...row('Ctrl B', 'Switch branch'),
-      ...row('Alt 1 – 5', 'History · Changes · Branches · Insights · Inspect'),
-      ...row('F5', 'Refresh'),
-      ...row('?', 'This list'),
-      el('h4', { text: 'History' }),
-      ...row('↑ ↓  or  j k', 'Previous / next commit'),
-      ...row('/', 'Find a commit'),
-      ...row('n / N', 'Next / previous match'),
-      ...row('Right-click', 'Commit or branch actions'),
-      el('h4', { text: 'Changes' }),
-      ...row('Enter / double-click', 'Stage or unstage the file'),
-      ...row('Click, drag, Shift+click', 'Pick lines in the diff'),
-      ...row('Ctrl Enter', 'Commit'));
-    dialog({ title: 'Keyboard shortcuts', body, ok: 'Close', cancel: null });
+      el('h4', { text: t('Everywhere') }),
+      ...row(keys('Ctrl K'), t('Search actions, branches, repositories and commits')),
+      ...row(keys('Ctrl O'), t('Open another repository')),
+      ...row(keys('Ctrl B'), t('Switch branch')),
+      ...row('Alt 1 – 5', t('History · Changes · Branches · Insights · Inspect')),
+      ...row('F5', t('Refresh')),
+      ...row('?', t('This list')),
+      el('h4', { text: t('History') }),
+      ...row(t('↑ ↓  or  j k'), t('Previous / next commit')),
+      ...row('/', t('Find a commit')),
+      ...row('n / N', t('Next / previous match')),
+      ...row(t('Right-click'), t('Commit or branch actions')),
+      el('h4', { text: t('Changes') }),
+      ...row(t('Enter / double-click'), t('Stage or unstage the file')),
+      ...row(t('Click, drag, Shift+click'), t('Pick lines in the diff')),
+      ...row(keys('Ctrl Enter'), t('Commit')));
+    dialog({ title: t('Keyboard shortcuts'), body, ok: t('Close'), cancel: null });
   }
 
   // ---------- branches ----------
@@ -462,9 +486,9 @@ class App {
     const heads = this.refs.filter((r) => r.type === 'head');
     const remotes = this.refs.filter((r) => r.type === 'remote');
     const items = [
-      { label: 'New branch…', action: () => this.createBranch('HEAD') },
+      { label: t('New branch…'), action: () => this.createBranch('HEAD') },
       '-',
-      { header: 'Local branches' },
+      { header: t('Local branches') },
       ...heads.map((r) => ({
         label: (r.short === branch ? '✓ ' : '   ') + r.short,
         hint: r.track || '',
@@ -473,14 +497,14 @@ class App {
       })),
     ];
     if (remotes.length) {
-      items.push('-', { header: 'Remote branches' });
+      items.push('-', { header: t('Remote branches') });
       for (const r of remotes) items.push({ label: '   ' + r.short, action: () => this.checkoutRemote(r) });
     }
     menuBelow($('#branch-btn'), items);
   }
 
   async checkout(ref, { detach = false } = {}) {
-    const res = await run(() => api('checkout', { ref, detach }), { ok: `Checked out ${ref}`, quiet: true });
+    const res = await run(() => api('checkout', { ref, detach }), { ok: t('Checked out {ref}', { ref }), quiet: true });
     if (res) this.refreshAll();
   }
 
@@ -488,75 +512,76 @@ class App {
     const local = r.short.split('/').slice(1).join('/');
     const existing = this.refs.find((x) => x.type === 'head' && x.short === local);
     if (existing) {
-      toast(`A local branch ${local} already exists; checking it out.`);
+      toast(t('A local branch {branch} already exists; checking it out.', { branch: local }));
       return this.checkout(local);
     }
-    const res = await run(() => api('checkout', { ref: r.short, track: local }), { ok: `Created ${local} tracking ${r.short}`, quiet: true });
+    const res = await run(() => api('checkout', { ref: r.short, track: local }), { ok: t('Created {branch} tracking {remote}', { branch: local, remote: r.short }), quiet: true });
     if (res) this.refreshAll();
   }
 
   async createBranch(at) {
     const v = await dialog({
-      title: 'New branch',
-      text: at === 'HEAD' ? `Start from ${this.info.branch || 'HEAD'}.` : `Start at commit ${at.slice(0, 10)}.`,
+      title: t('New branch'),
+      text: at === 'HEAD' ? t('Start from {branch}.', { branch: this.info.branch || 'HEAD' }) : t('Start at commit {hash}.', { hash: at.slice(0, 10) }),
       fields: [
-        { name: 'name', label: 'Branch name', placeholder: 'feature/my-change' },
-        { name: 'checkout', type: 'checkbox', label: 'Check it out', value: true },
+        { name: 'name', label: t('Branch name'), placeholder: 'feature/my-change' },
+        { name: 'checkout', type: 'checkbox', label: t('Check it out'), value: true },
       ],
-      ok: 'Create',
+      ok: t('Create'),
     });
     if (!v || !v.name.trim()) return;
-    const res = await run(() => api('branch/create', { name: v.name.trim(), at, checkout: v.checkout }), { ok: `Created branch ${v.name.trim()}` });
+    const res = await run(() => api('branch/create', { name: v.name.trim(), at, checkout: v.checkout }), { ok: t('Created branch {name}', { name: v.name.trim() }) });
     if (res) this.refreshAll();
   }
 
   async deleteBranch(r) {
     if (r.type === 'remote') {
-      if (!(await confirm('Delete remote branch', `Delete ${r.short} on the remote server? Other people lose access to it too.`, 'Delete'))) return;
-      const res = await run(() => api('branch/delete', { name: r.short, remote: true }), { ok: `Deleted ${r.short}` });
+      if (!(await confirm(t('Delete remote branch'), t('Delete {branch} on the remote server? Other people lose access to it too.', { branch: r.short }), t('Delete')))) return;
+      const res = await run(() => api('branch/delete', { name: r.short, remote: true }), { ok: t('Deleted {branch}', { branch: r.short }) });
       if (res) this.refreshAll();
       return;
     }
     const v = await dialog({
-      title: 'Delete branch',
-      text: `Delete the local branch ${r.short}?`,
-      fields: [{ name: 'force', type: 'checkbox', label: 'Delete even if it is not merged (commits may be lost)' }],
-      ok: 'Delete', danger: true,
+      title: t('Delete branch'),
+      text: t('Delete the local branch {branch}?', { branch: r.short }),
+      fields: [{ name: 'force', type: 'checkbox', label: t('Delete even if it is not merged (commits may be lost)') }],
+      ok: t('Delete'), danger: true,
     });
     if (!v) return;
-    const res = await run(() => api('branch/delete', { name: r.short, force: v.force }), { ok: `Deleted ${r.short}` });
+    const res = await run(() => api('branch/delete', { name: r.short, force: v.force }), { ok: t('Deleted {branch}', { branch: r.short }) });
     if (res) this.refreshAll();
   }
 
   async createTag(at) {
     const v = await dialog({
-      title: 'New tag',
-      text: `Tag commit ${at.slice(0, 10)}.`,
+      title: t('New tag'),
+      text: t('Tag commit {hash}.', { hash: at.slice(0, 10) }),
       fields: [
-        { name: 'name', label: 'Tag name', placeholder: 'v1.2.0' },
-        { name: 'message', type: 'textarea', label: 'Message (optional, makes an annotated tag)' },
+        { name: 'name', label: t('Tag name'), placeholder: 'v1.2.0' },
+        { name: 'message', type: 'textarea', label: t('Message (optional, makes an annotated tag)') },
       ],
-      ok: 'Create',
+      ok: t('Create'),
     });
     if (!v || !v.name.trim()) return;
-    const res = await run(() => api('tag/create', { name: v.name.trim(), at, message: v.message }), { ok: `Created tag ${v.name.trim()}` });
+    const res = await run(() => api('tag/create', { name: v.name.trim(), at, message: v.message }), { ok: t('Created tag {name}', { name: v.name.trim() }) });
     if (res) this.refreshAll();
   }
 
   async resetTo(h) {
     const v = await dialog({
-      title: `Reset ${this.info.branch || 'HEAD'} to ${h.slice(0, 10)}`,
-      text: 'Soft: keep changes staged. Mixed: keep them unstaged. Hard: discard them.',
-      ok: null, cancel: 'Cancel',
+      title: t('Reset {branch} to {hash}', { branch: this.info.branch || 'HEAD', hash: h.slice(0, 10) }),
+      text: t('Soft: keep changes staged. Mixed: keep them unstaged. Hard: discard them.'),
+      ok: null, cancel: t('Cancel'),
       extra: [
-        { label: 'Soft', action: 'soft' },
-        { label: 'Mixed', action: 'mixed' },
-        { label: 'Hard', action: 'hard', danger: true },
+        { label: t('Soft'), action: 'soft' },
+        { label: t('Mixed'), action: 'mixed' },
+        { label: t('Hard'), action: 'hard', danger: true },
       ],
     });
     if (!v) return;
-    if (v._action === 'hard' && !(await confirm('Hard reset', 'All uncommitted changes will be lost. Continue?', 'Reset hard'))) return;
-    const res = await run(() => api('commitop', { op: 'reset', rev: h, mode: v._action }), { ok: `Reset (${v._action}) to ${h.slice(0, 8)}`, quiet: true });
+    if (v._action === 'hard' && !(await confirm(t('Hard reset'), t('All uncommitted changes will be lost. Continue?'), t('Reset hard')))) return;
+    const mode = { soft: t('Soft'), mixed: t('Mixed'), hard: t('Hard') }[v._action];
+    const res = await run(() => api('commitop', { op: 'reset', rev: h, mode: v._action }), { ok: t('Reset ({mode}) to {hash}', { mode, hash: h.slice(0, 8) }), quiet: true });
     if (res) this.refreshAll();
   }
 
@@ -570,9 +595,9 @@ class App {
     let list = [];
     try { list = await api('stashes'); } catch (e) { return toastError(e); }
     const items = [
-      { label: 'Stash changes…', disabled: !this.status.length, action: () => this.stashPush() },
+      { label: t('Stash changes…'), disabled: !this.status.length, action: () => this.stashPush() },
       '-',
-      { header: list.length ? 'Stashes' : 'No stashes' },
+      { header: list.length ? t('Stashes') : t('No stashes') },
       ...list.map((s) => ({ label: s.message, hint: fmtDate(s.date), action: () => this.stashOpen(s) })),
     ];
     menuBelow($('#stash-btn'), items);
@@ -580,16 +605,16 @@ class App {
 
   async stashPush() {
     const v = await dialog({
-      title: 'Stash changes',
+      title: t('Stash changes'),
       fields: [
-        { name: 'message', label: 'Message (optional)' },
-        { name: 'includeUntracked', type: 'checkbox', label: 'Include untracked files', value: true },
-        { name: 'keepIndex', type: 'checkbox', label: 'Keep staged changes in place' },
+        { name: 'message', label: t('Message (optional)') },
+        { name: 'includeUntracked', type: 'checkbox', label: t('Include untracked files'), value: true },
+        { name: 'keepIndex', type: 'checkbox', label: t('Keep staged changes in place') },
       ],
-      ok: 'Stash',
+      ok: t('Stash'),
     });
     if (!v) return;
-    const res = await run(() => api('stash', { action: 'push', message: v.message, includeUntracked: v.includeUntracked, keepIndex: v.keepIndex }), { ok: 'Stashed', quiet: true });
+    const res = await run(() => api('stash', { action: 'push', message: v.message, includeUntracked: v.includeUntracked, keepIndex: v.keepIndex }), { ok: t('Stashed'), quiet: true });
     if (res) this.refreshAll();
   }
 
@@ -601,16 +626,17 @@ class App {
     const v = await dialog({
       title: `${s.ref}: ${s.message}`,
       body,
-      ok: 'Pop', cancel: 'Close',
+      ok: t('Pop'), cancel: t('Close'),
       extra: [
-        { label: 'Drop', action: 'drop', danger: true },
-        { label: 'Apply', action: 'apply' },
+        { label: t('Drop'), action: 'drop', danger: true },
+        { label: t('Apply'), action: 'apply' },
       ],
     });
     if (!v) return;
     const action = v._action === 'ok' ? 'pop' : v._action;
-    if (action === 'drop' && !(await confirm('Drop stash', `Delete ${s.ref} "${s.message}"? This can't be undone.`, 'Drop'))) return;
-    const res = await run(() => api('stash', { action, ref: s.ref }), { ok: { pop: 'Popped', apply: 'Applied', drop: 'Dropped' }[action] + ' ' + s.ref });
+    if (action === 'drop' && !(await confirm(t('Drop stash'), t("Delete {ref} “{message}”? This can't be undone.", { ref: s.ref, message: s.message }), t('Drop')))) return;
+    const done = { pop: t('Popped {ref}'), apply: t('Applied {ref}'), drop: t('Dropped {ref}') }[action];
+    const res = await run(() => api('stash', { action, ref: s.ref }), { ok: done.replace('{ref}', s.ref) });
     if (res) this.refreshAll();
   }
 
@@ -621,11 +647,11 @@ class App {
     if (btn.disabled) return;
     btn.disabled = true;
     btn.classList.add('running');
-    const slow = setTimeout(() => toast(`git ${op} is still running. A sign-in window may be waiting behind the browser.`, 'info', 8000), 8000);
+    const slow = setTimeout(() => toast(t('git {op} is still running. A sign-in window may be waiting behind the browser.', { op }), 'info', 8000), 8000);
     try {
       const o = this.remoteOpts();
       const res = await run(() => api('remote', { op, ...o }), { quiet: true });
-      if (res) toast(`${{ fetch: 'Fetched', pull: 'Pulled', push: 'Pushed' }[op]}: ${res.command}${res.output ? '\n\n' + res.output : ''}`);
+      if (res) toast({ fetch: t('Fetched: {command}'), pull: t('Pulled: {command}'), push: t('Pushed: {command}') }[op].replace('{command}', res.command) + (res.output ? '\n\n' + res.output : ''));
     } finally {
       clearTimeout(slow);
       btn.disabled = false;

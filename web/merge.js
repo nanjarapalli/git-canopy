@@ -1,5 +1,6 @@
 // Merge dialog, rebase planner and the merge prediction chip.
 import { api, qs, el, $, dialog, toast, toastError, fmtRelative, avatar } from './util.js';
+import { t, tn } from './i18n.js';
 
 const fmtN = (n) => (n || 0).toLocaleString('en-US');
 
@@ -12,14 +13,14 @@ export async function predict(target) {
 export function predictionChip(p, { long = false } = {}) {
   const n = p.behind || 0;
   const map = {
-    uptodate: ['ok-muted', 'Up to date', 'Nothing to merge'],
-    fastforward: ['ok', 'Fast-forward', `Moves forward ${fmtN(n)} commit${n === 1 ? '' : 's'}, no merge commit`],
-    clean: ['ok', 'Merges cleanly', `${fmtN(n)} commit${n === 1 ? '' : 's'} come in, no conflicts`],
-    conflicts: ['warn', `${p.conflicts?.length || 0} conflict${p.conflicts?.length === 1 ? '' : 's'}`, `Conflicts in ${(p.conflicts || []).join(', ')}`],
-    unknown: ['muted', 'Unknown', 'Can\'t predict with this git version'],
+    uptodate: ['ok-muted', t('Up to date'), t('Nothing to merge')],
+    fastforward: ['ok', t('Fast-forward'), tn(n, 'Moves forward {count} commit, no merge commit', 'Moves forward {count} commits, no merge commit', { count: fmtN(n) })],
+    clean: ['ok', t('Merges cleanly'), tn(n, '{count} commit comes in, no conflicts', '{count} commits come in, no conflicts', { count: fmtN(n) })],
+    conflicts: ['warn', tn(p.conflicts?.length || 0, '{n} conflict', '{n} conflicts'), t('Conflicts in {files}', { files: (p.conflicts || []).join(', ') })],
+    unknown: ['muted', t('Unknown'), t("Can't predict with this git version")],
   };
   const [cls, label, detail] = map[p.state] || map.unknown;
-  return el('span', { class: `pred ${cls}`, title: detail }, el('span', { class: 'pred-dot' }), long ? `${label}: ${detail}` : label);
+  return el('span', { class: `pred ${cls}`, title: detail }, el('span', { class: 'pred-dot' }), long ? t('{label}: {detail}', { label, detail }) : label);
 }
 
 // ---------- merge ----------
@@ -27,24 +28,24 @@ export function predictionChip(p, { long = false } = {}) {
 export async function mergeDialog(app, ref) {
   const into = app.info.branch || 'HEAD';
   const p = await predict(ref);
-  if (p.state === 'uptodate') { toast(`${into} already contains ${ref}.`); return; }
+  if (p.state === 'uptodate') { toast(t('{into} already contains {ref}.', { into, ref })); return; }
   const how = el('select', null,
-    el('option', { value: '', text: p.state === 'fastforward' ? 'Fast-forward (default)' : 'Merge commit (default)' }),
-    el('option', { value: '--no-ff', text: 'Always create a merge commit' }),
-    el('option', { value: '--ff-only', text: 'Only if it can fast-forward' }),
-    el('option', { value: '--squash', text: 'Squash: stage all changes, commit yourself' }));
+    el('option', { value: '', text: p.state === 'fastforward' ? t('Fast-forward (default)') : t('Merge commit (default)') }),
+    el('option', { value: '--no-ff', text: t('Always create a merge commit') }),
+    el('option', { value: '--ff-only', text: t('Only if it can fast-forward') }),
+    el('option', { value: '--squash', text: t('Squash: stage all changes, commit yourself') }));
   const body = el('div', { class: 'opts' },
     el('div', { class: 'pred-row' }, predictionChip(p, { long: true })),
     p.state === 'conflicts' ? el('ul', { class: 'pred-files' }, ...p.conflicts.slice(0, 12).map((f) => el('li', { text: f }))) : null,
-    el('label', { class: 'field' }, el('span', { text: 'How' }), how));
-  const v = await dialog({ title: `Merge ${ref} into ${into}`, body, ok: 'Merge' });
+    el('label', { class: 'field' }, el('span', { text: t('How') }), how));
+  const v = await dialog({ title: t('Merge {ref} into {into}', { ref, into }), body, ok: t('Merge') });
   if (!v) return;
   try {
     await api('commitop', { op: 'merge', rev: ref, flag: how.value });
-    toast(how.value === '--squash' ? `Changes from ${ref} are staged. Commit them in Changes.` : `Merged ${ref}`);
+    toast(how.value === '--squash' ? t('Changes from {ref} are staged. Commit them in Changes.', { ref }) : t('Merged {ref}', { ref }));
   } catch (e) {
     if (/conflict/i.test(e.message)) {
-      toast('The merge has conflicts. Resolve them in Changes.', 'error');
+      toast(t('The merge has conflicts. Resolve them in Changes.'), 'error');
       app.showTab('changes');
     } else toastError(e);
   }
@@ -54,11 +55,11 @@ export async function mergeDialog(app, ref) {
 // ---------- rebase planner ----------
 
 const ACTIONS = [
-  ['pick', 'Keep'],
-  ['reword', 'Reword'],
-  ['squash', 'Squash into previous'],
-  ['fixup', 'Fold into previous'],
-  ['drop', 'Drop'],
+  ['pick', t('Keep')],
+  ['reword', t('Reword')],
+  ['squash', t('Squash into previous')],
+  ['fixup', t('Fold into previous')],
+  ['drop', t('Drop')],
 ];
 
 /**
@@ -73,36 +74,36 @@ export async function rebasePlanner(app, onto) {
   let original = [];
   let merges = 0;
 
-  const ontoSel = el('select', null, ...targets.map((t) => el('option', { value: t, text: t })));
+  const ontoSel = el('select', null, ...targets.map((x) => el('option', { value: x, text: x })));
   ontoSel.value = targets.includes(onto) ? onto : targets[0];
   const autostash = el('input', { type: 'checkbox', checked: app.status.length > 0 });
-  const predBox = el('span', { class: 'muted', text: 'Checking…' });
+  const predBox = el('span', { class: 'muted', text: t('Checking…') });
   const list = el('div', { class: 'rb-list' });
   const summary = el('span', { class: 'muted' });
-  const goBtn = el('button', { class: 'primary' }, 'Rebase');
+  const goBtn = el('button', { class: 'primary' }, t('Rebase'));
 
   const panel = el('div', { id: 'rebase', onmousedown: (e) => { if (e.target === panel) panel.remove(); } },
     el('div', { class: 'pk-card cu-card rb-card' },
       el('div', { class: 'pk-title' },
-        el('h2', null, `Rebase ${branch}`),
+        el('h2', null, t('Rebase {branch}', { branch })),
         el('div', { class: 'spacer' }),
-        el('button', { class: 'small', onclick: () => panel.remove() }, 'Close')),
+        el('button', { class: 'small', onclick: () => panel.remove() }, t('Close'))),
       el('div', { class: 'rb-top' },
-        el('label', { class: 'field' }, el('span', { text: 'Onto' }), ontoSel),
+        el('label', { class: 'field' }, el('span', { text: t('Onto') }), ontoSel),
         predBox,
         el('div', { class: 'spacer' }),
-        el('label', { class: 'check', title: 'Stash local changes around the rebase' }, autostash, 'Autostash')),
-      el('p', { class: 'muted rb-hint', text: 'Top runs first. Reorder with the arrows; pick what happens to each commit.' }),
+        el('label', { class: 'check', title: t('Stash local changes around the rebase') }, autostash, t('Autostash'))),
+      el('p', { class: 'muted rb-hint', text: t('Top runs first. Reorder with the arrows; pick what happens to each commit.') }),
       list,
       el('div', { class: 'pk-foot' }, summary, el('div', { class: 'spacer' }),
-        el('button', { onclick: () => panel.remove() }, 'Cancel'), goBtn)));
+        el('button', { onclick: () => panel.remove() }, t('Cancel')), goBtn)));
   document.body.append(panel);
 
   const changed = () => rows.some((r, i) => r.action !== 'pick' || r.c.h !== original[i]);
 
   const draw = () => {
     list.replaceChildren();
-    if (!rows.length) list.append(el('div', { class: 'cu-none', text: `${branch} has no commits that ${ontoSel.value} doesn't have.` }));
+    if (!rows.length) list.append(el('div', { class: 'cu-none', text: t("{branch} has no commits that {onto} doesn't have.", { branch, onto: ontoSel.value }) }));
     rows.forEach((r, i) => {
       const act = el('select', { class: 'rb-act' }, ...ACTIONS.map(([v, l]) => el('option', { value: v, text: l })));
       act.value = r.action;
@@ -117,8 +118,8 @@ export async function rebasePlanner(app, onto) {
       const bad = firstKept && (r.action === 'squash' || r.action === 'fixup');
       const row = el('div', { class: `rb-row ${r.action}${bad ? ' bad' : ''}` },
         el('div', { class: 'rb-move' },
-          el('button', { class: 'small icon', disabled: i === 0, title: 'Move up', onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, '↑'),
-          el('button', { class: 'small icon', disabled: i === rows.length - 1, title: 'Move down', onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, '↓')),
+          el('button', { class: 'small icon', disabled: i === 0, title: t('Move up'), onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, '↑'),
+          el('button', { class: 'small icon', disabled: i === rows.length - 1, title: t('Move down'), onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, '↓')),
         act,
         el('div', { class: 'rb-main' },
           el('div', { class: 'rb-subj' }, el('span', { class: 'sha', text: r.c.h.slice(0, 7) }), el('span', { text: r.c.s })),
@@ -129,14 +130,16 @@ export async function rebasePlanner(app, onto) {
             ta.oninput = () => { r.message = ta.value; };
             return ta;
           })() : null,
-          bad ? el('div', { class: 'rb-warn', text: 'The first commit has nothing to squash into.' }) : null));
+          bad ? el('div', { class: 'rb-warn', text: t('The first commit has nothing to squash into.') }) : null));
       list.append(row);
     });
     const count = (a) => rows.filter((r) => r.action === a).length;
-    const parts = [`${rows.length} commit${rows.length === 1 ? '' : 's'}`];
-    for (const [a, w] of [['reword', 'reworded'], ['squash', 'squashed'], ['fixup', 'folded'], ['drop', 'dropped']]) if (count(a)) parts.push(`${count(a)} ${w}`);
-    if (rows.some((r, i) => r.c.h !== original[i])) parts.push('reordered');
-    if (merges) parts.push(`${merges} merge commit${merges === 1 ? '' : 's'} flattened`);
+    const parts = [tn(rows.length, '{n} commit', '{n} commits')];
+    const done = { reword: (n) => tn(n, '{n} reworded', '{n} reworded'), squash: (n) => tn(n, '{n} squashed', '{n} squashed'),
+      fixup: (n) => tn(n, '{n} folded', '{n} folded'), drop: (n) => tn(n, '{n} dropped', '{n} dropped') };
+    for (const a of ['reword', 'squash', 'fixup', 'drop']) if (count(a)) parts.push(done[a](count(a)));
+    if (rows.some((r, i) => r.c.h !== original[i])) parts.push(t('reordered'));
+    if (merges) parts.push(tn(merges, '{n} merge commit flattened', '{n} merge commits flattened'));
     summary.textContent = parts.join(' · ');
     goBtn.disabled = !rows.length || rows.some((r, i) => {
       const firstKept = rows.findIndex((x) => x.action !== 'drop') === i;
@@ -145,17 +148,17 @@ export async function rebasePlanner(app, onto) {
   };
 
   const load = async () => {
-    list.replaceChildren(el('div', { class: 'cu-none', text: 'Loading commits…' }));
-    predBox.replaceChildren(el('span', { class: 'muted', text: 'Checking…' }));
+    list.replaceChildren(el('div', { class: 'cu-none', text: t('Loading commits…') }));
+    predBox.replaceChildren(el('span', { class: 'muted', text: t('Checking…') }));
     const [plan, p] = await Promise.all([api('rebase/plan?' + qs({ onto: ontoSel.value })).catch((e) => ({ error: e })), predict(ontoSel.value)]);
     if (plan.error) { list.replaceChildren(el('div', { class: 'cu-none', text: plan.error.message })); return; }
     rows = plan.commits.map((c) => ({ c, action: 'pick' }));
     original = rows.map((r) => r.c.h);
     merges = plan.merges;
     const chip = p.state === 'conflicts'
-      ? el('span', { class: 'pred warn', title: `Likely conflicts in ${p.conflicts.join(', ')}` }, el('span', { class: 'pred-dot' }), `Likely conflicts in ${p.conflicts.length} file${p.conflicts.length === 1 ? '' : 's'}`)
+      ? el('span', { class: 'pred warn', title: t('Likely conflicts in {files}', { files: p.conflicts.join(', ') }) }, el('span', { class: 'pred-dot' }), tn(p.conflicts.length, 'Likely conflicts in {n} file', 'Likely conflicts in {n} files'))
       : p.state === 'uptodate' || p.state === 'fastforward' || p.state === 'clean'
-        ? el('span', { class: 'pred ok', title: 'No conflicts expected' }, el('span', { class: 'pred-dot' }), p.behind ? `Clean · ${fmtN(p.behind)} new commit${p.behind === 1 ? '' : 's'} below yours` : 'Clean · already on top')
+        ? el('span', { class: 'pred ok', title: t('No conflicts expected') }, el('span', { class: 'pred-dot' }), p.behind ? tn(p.behind, 'Clean · {count} new commit below yours', 'Clean · {count} new commits below yours', { count: fmtN(p.behind) }) : t('Clean · already on top'))
         : predictionChip(p);
     predBox.replaceChildren(chip);
     draw();
@@ -165,14 +168,14 @@ export async function rebasePlanner(app, onto) {
   goBtn.onclick = async () => {
     const todo = changed() ? rows.map((r) => ({ action: r.action, hash: r.c.h, message: r.action === 'reword' ? (r.message || r.c.s) : '' })) : [];
     goBtn.disabled = true;
-    goBtn.textContent = 'Rebasing…';
+    goBtn.textContent = t('Rebasing…');
     try {
       await api('rebase', { onto: ontoSel.value, autostash: autostash.checked, todo });
-      toast(`Rebased ${branch} onto ${ontoSel.value}`);
+      toast(t('Rebased {branch} onto {onto}', { branch, onto: ontoSel.value }));
       panel.remove();
     } catch (e) {
       panel.remove();
-      if (/conflict|could not apply/i.test(e.message)) toast('The rebase stopped on a conflict. Resolve it in Changes, then Continue.', 'error');
+      if (/conflict|could not apply/i.test(e.message)) toast(t('The rebase stopped on a conflict. Resolve it in Changes, then Continue.'), 'error');
       else toastError(e);
       app.showTab('changes');
     }

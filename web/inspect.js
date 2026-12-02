@@ -4,9 +4,12 @@
 import { api, qs, el, $, run, confirm, toast, toastError, copy, fmtDate, fmtDateLong, fmtRelative, avatar, openExternal } from './util.js';
 import { parseDiff, renderDiff } from './diffview.js';
 import { renderFile, renderBlame } from './browse.js';
+import { t, tn, lang } from './i18n.js';
 
-const STATUS = { A: 'created', M: 'changed', D: 'deleted', R: 'renamed', C: 'copied', T: 'type changed' };
-const fmtN = (n) => (n || 0).toLocaleString('en-US');
+const STATUS = { A: t('created'), M: t('changed'), D: t('deleted'), R: t('renamed'), C: t('copied'), T: t('type changed') };
+const fmtN = (n) => (n || 0).toLocaleString(lang);
+// A translated sentence with elements in it: {name} parts become nodes[name].
+const rich = (s, nodes) => s.split(/(\{\w+\})/).map((p) => { const m = /^\{(\w+)\}$/.exec(p); return m && m[1] in nodes ? nodes[m[1]] : p; });
 
 export class InspectView {
   constructor(app) {
@@ -65,7 +68,7 @@ export class InspectView {
       return el('li', { class: i === 0 ? 'on' : '', onmousedown: (e) => { e.preventDefault(); this.open(p); } },
         el('span', { class: 'nm', text: name }), el('span', { class: 'muted', text: parts.join('/') }));
     }));
-    if (!this.hits.length) this.suggest.append(el('li', { class: 'muted', text: paths.length ? 'No matching file' : 'No files' }));
+    if (!this.hits.length) this.suggest.append(el('li', { class: 'muted', text: paths.length ? t('No matching file') : t('No files') }));
     this.suggest.hidden = false;
   }
 
@@ -89,8 +92,8 @@ export class InspectView {
   bindFilters() {
     const f = this.filters;
     const ids = { author: 'in-author', since: 'in-since', until: 'in-until', grep: 'in-grep', pickaxe: 'in-pickaxe' };
-    let t = 0;
-    const later = () => { clearTimeout(t); t = setTimeout(() => this.reload(), 350); };
+    let timer = 0;
+    const later = () => { clearTimeout(timer); timer = setTimeout(() => this.reload(), 350); };
     for (const [k, id] of Object.entries(ids)) $('#' + id).addEventListener('input', (e) => { f[k] = e.target.value; later(); });
     for (const [k, id] of [['follow', 'in-follow'], ['merges', 'in-merges'], ['regex', 'in-regex']]) {
       $('#' + id).checked = f[k];
@@ -110,19 +113,20 @@ export class InspectView {
     const cur = this.filters.ref;
     const refs = this.app.refs || [];
     sel.replaceChildren(
-      el('option', { value: 'HEAD', text: `Current branch${this.app.info.branch ? ' (' + this.app.info.branch + ')' : ''}` }),
-      el('option', { value: 'all', text: 'All branches and tags' }),
-      el('optgroup', { label: 'Branches' }, ...refs.filter((r) => r.type === 'head').map((r) => el('option', { value: r.short, text: r.short }))),
-      el('optgroup', { label: 'Remote branches' }, ...refs.filter((r) => r.type === 'remote').map((r) => el('option', { value: r.short, text: r.short }))),
-      el('optgroup', { label: 'Tags' }, ...refs.filter((r) => r.type === 'tag').map((r) => el('option', { value: r.short, text: r.short }))));
+      el('option', { value: 'HEAD', text: this.app.info.branch ? t('Current branch ({branch})', { branch: this.app.info.branch }) : t('Current branch') }),
+      el('option', { value: 'all', text: t('All branches and tags') }),
+      el('optgroup', { label: t('Branches') }, ...refs.filter((r) => r.type === 'head').map((r) => el('option', { value: r.short, text: r.short }))),
+      el('optgroup', { label: t('Remote branches') }, ...refs.filter((r) => r.type === 'remote').map((r) => el('option', { value: r.short, text: r.short }))),
+      el('optgroup', { label: t('Tags') }, ...refs.filter((r) => r.type === 'tag').map((r) => el('option', { value: r.short, text: r.short }))));
     sel.value = [...sel.querySelectorAll('option')].some((o) => o.value === cur) ? cur : 'HEAD';
   }
 
   activeFilters() {
     const f = this.filters;
-    return [f.ref !== 'HEAD' && (f.ref === 'all' ? 'all branches' : f.ref), f.author && `author “${f.author}”`, f.since && `since ${f.since}`,
-      f.until && `until ${f.until}`, f.grep && `message “${f.grep}”`, f.pickaxe && `code ${f.regex ? 'matching' : 'containing'} “${f.pickaxe}”`,
-      !f.follow && 'renames not followed', f.merges && 'with merges'].filter(Boolean);
+    return [f.ref !== 'HEAD' && (f.ref === 'all' ? t('all branches') : f.ref), f.author && t('author “{name}”', { name: f.author }), f.since && t('since {date}', { date: f.since }),
+      f.until && t('until {date}', { date: f.until }), f.grep && t('message “{text}”', { text: f.grep }),
+      f.pickaxe && (f.regex ? t('code matching “{text}”', { text: f.pickaxe }) : t('code containing “{text}”', { text: f.pickaxe })),
+      !f.follow && t('renames not followed'), f.merges && t('with merges')].filter(Boolean);
   }
 
   // ---------- loading ----------
@@ -151,8 +155,8 @@ export class InspectView {
 
   renderEmpty() {
     $('#in-summary').replaceChildren();
-    $('#in-list').replaceChildren(el('div', { class: 'empty' }, el('strong', { text: 'Inspect a file' }),
-      el('span', { class: 'muted', text: 'Type a file name above to see who changed it, when, and why.' })));
+    $('#in-list').replaceChildren(el('div', { class: 'empty' }, el('strong', { text: t('Inspect a file') }),
+      el('span', { class: 'muted', text: t('Type a file name above to see who changed it, when, and why.') })));
     $('#in-detail').replaceChildren();
   }
 
@@ -160,7 +164,7 @@ export class InspectView {
     if (!this.path) return this.renderEmpty();
     const f = this.filters;
     const token = (this.token = {});
-    $('#in-list').replaceChildren(el('div', { class: 'empty', text: 'Reading history…' }));
+    $('#in-list').replaceChildren(el('div', { class: 'empty', text: t('Reading history…') }));
     let d;
     try {
       d = await api('filelog?' + qs({
@@ -178,7 +182,7 @@ export class InspectView {
     this.renderList();
     const pick = this.commits.find((c) => c.h === this.want) || this.commits[0];
     this.want = null;
-    if (pick) this.select(pick); else $('#in-detail').replaceChildren(el('div', { class: 'empty', text: 'No changes match.' }));
+    if (pick) this.select(pick); else $('#in-detail').replaceChildren(el('div', { class: 'empty', text: t('No changes match.') }));
   }
 
   renderSummary() {
@@ -187,7 +191,7 @@ export class InspectView {
     const filters = this.activeFilters();
     if (!cs.length) {
       box.replaceChildren(el('div', { class: 'in-sum-title' }, el('strong', { text: this.path })),
-        el('div', { class: 'muted', text: filters.length ? `No changes with ${filters.join(', ')}.` : 'This file has no history here.' }));
+        el('div', { class: 'muted', text: filters.length ? t('No changes with {filters}.', { filters: filters.join(', ') }) : t('This file has no history here.') }));
       return;
     }
     const by = new Map();
@@ -204,16 +208,17 @@ export class InspectView {
     box.replaceChildren(...[
       el('div', { class: 'in-sum-title' }, el('strong', { title: this.path, text: this.path.split('/').pop() }), el('span', { class: 'muted', text: this.path })),
       el('div', { class: 'in-stats' },
-        stat(fmtN(cs.length) + (this.truncated ? '+' : ''), cs.length === 1 ? 'change' : 'changes'),
-        stat(fmtN(authors.length), authors.length === 1 ? 'author' : 'authors'),
-        stat(`+${fmtN(adds)} −${fmtN(dels)}`, 'lines'),
-        stat(fmtRelative(last.at), 'last change')),
+        stat(fmtN(cs.length) + (this.truncated ? '+' : ''), tn(cs.length, 'change', 'changes')),
+        stat(fmtN(authors.length), tn(authors.length, 'author', 'authors')),
+        stat(`+${fmtN(adds)} −${fmtN(dels)}`, t('lines')),
+        stat(fmtRelative(last.at), t('last change'))),
       el('div', { class: 'in-facts' },
-        created ? el('div', null, 'Created ', el('b', { text: fmtRelative(first.at) }), ` by ${first.an} in `, this.hashLink(first.h)) : el('div', { class: 'muted', text: `Oldest change shown: ${fmtDate(first.at).slice(0, 10)}` }),
-        el('div', null, 'Last changed ', el('b', { text: fmtRelative(last.at) }), ` by ${last.an} in `, this.hashLink(last.h))),
+        created ? el('div', null, ...rich(t('Created {when} by {name} in {hash}', { name: first.an }), { when: el('b', { text: fmtRelative(first.at) }), hash: this.hashLink(first.h) }))
+          : el('div', { class: 'muted', text: t('Oldest change shown: {date}', { date: fmtDate(first.at).slice(0, 10) }) }),
+        el('div', null, ...rich(t('Last changed {when} by {name} in {hash}', { name: last.an }), { when: el('b', { text: fmtRelative(last.at) }), hash: this.hashLink(last.h) }))),
       el('div', { class: 'in-authors' }, ...authors.slice(0, 5).map((a) => el('span', { class: 'in-author', title: `${a.name} <${a.email}>`, onclick: () => { $('#in-author').value = a.name; this.filters.author = a.name; $('#in-filters').hidden = false; this.reload(); } },
         avatar(a.name, a.email), a.name.split(' ')[0], el('span', { class: 'muted', text: ` ${Math.round((a.n / cs.length) * 100)}%` })))),
-      filters.length ? el('div', { class: 'in-filtered' }, `Filtered: ${filters.join(' · ')}`) : null,
+      filters.length ? el('div', { class: 'in-filtered' }, t('Filtered: {filters}', { filters: filters.join(' · ') })) : null,
     ].filter(Boolean));
   }
 
@@ -226,8 +231,8 @@ export class InspectView {
     list.replaceChildren();
     if (this.lines) {
       list.append(el('div', { class: 'in-lines-banner' },
-        el('span', null, 'History of lines ', el('b', { text: `${this.lines.start}–${this.lines.end}` }), ` (${this.lines.list.length} change${this.lines.list.length === 1 ? '' : 's'})`),
-        el('button', { class: 'small', onclick: () => { this.lines = null; this.renderList(); if (this.commits[0]) this.select(this.commits[0]); } }, 'Back to file history')));
+        el('span', null, ...rich(tn(this.lines.list.length, 'History of lines {range} ({n} change)', 'History of lines {range} ({n} changes)'), { range: el('b', { text: `${this.lines.start}–${this.lines.end}` }) })),
+        el('button', { class: 'small', onclick: () => { this.lines = null; this.renderList(); if (this.commits[0]) this.select(this.commits[0]); } }, t('Back to file history'))));
     }
     const rows = this.lines ? this.lines.list : this.commits;
     for (const c of rows) {
@@ -245,10 +250,10 @@ export class InspectView {
           el('span', { text: c.an }),
           el('span', { class: 'muted', title: fmtDateLong(c.at), text: fmtRelative(c.at) }),
           el('span', { class: 'sha muted', text: c.h.slice(0, 7) }),
-          !this.lines && st !== 'M' ? el('span', { class: `in-st st-${st}`, text: st === 'R' ? `renamed from ${c.oldPath?.split('/').pop()}` : STATUS[st] || st }) : null,
+          !this.lines && st !== 'M' ? el('span', { class: `in-st st-${st}`, text: st === 'R' ? t('renamed from {name}', { name: c.oldPath?.split('/').pop() }) : STATUS[st] || st }) : null,
           !this.lines && !c.binary ? el('span', { class: 'nums' }, el('span', { class: 'a', text: '+' + c.add }), el('span', { class: 'd', text: '−' + c.del })) : null))));
     }
-    if (this.truncated && !this.lines) list.append(el('div', { class: 'muted in-more', text: 'Older changes not shown. Narrow the filters to go further back.' }));
+    if (this.truncated && !this.lines) list.append(el('div', { class: 'muted in-more', text: t('Older changes not shown. Narrow the filters to go further back.') }));
   }
 
   // ---------- selected change ----------
@@ -267,29 +272,29 @@ export class InspectView {
     const path = c.path || this.path;
     const exists = c.status !== 'D';
     const web = this.app.web();
-    const where = el('div', { class: 'in-where muted', text: 'Looking up branches and tags…' });
+    const where = el('div', { class: 'in-where muted', text: t('Looking up branches and tags…') });
     const msg = el('div', { class: 'commit-msg' }, el('span', { class: 'title', text: c.s }));
     const tr = (k, ...v) => el('tr', null, el('td', { text: k }), el('td', null, ...v));
     const head = el('div', { class: 'commit-head in-head' },
       msg,
       el('table', null,
-        tr('Commit', el('span', { class: 'sha', text: c.h }), ' ', el('a', { onclick: () => copy(c.h) }, 'copy')),
-        tr('Author', avatar(c.an, c.ae), ` ${c.an} <${c.ae}>`, el('span', { class: 'muted' }, '  ', fmtDateLong(c.at))),
-        c.cn && (c.cn !== c.an || c.ct !== c.at) ? tr('Committer', `${c.cn}`, el('span', { class: 'muted' }, '  ', fmtDateLong(c.ct))) : null,
-        !this.lines ? tr('Change', `${STATUS[c.status] || 'changed'}`, c.oldPath ? ` from ${c.oldPath}` : '', c.binary ? ' (binary)' : ` · +${c.add} −${c.del}`, path !== this.path ? el('span', { class: 'muted', text: `  (named ${path} here)` }) : null) : null,
-        tr('Where', where)),
+        tr(t('Commit'), el('span', { class: 'sha', text: c.h }), ' ', el('a', { onclick: () => copy(c.h) }, t('copy'))),
+        tr(t('Author'), avatar(c.an, c.ae), ` ${c.an} <${c.ae}>`, el('span', { class: 'muted' }, '  ', fmtDateLong(c.at))),
+        c.cn && (c.cn !== c.an || c.ct !== c.at) ? tr(t('Committer'), `${c.cn}`, el('span', { class: 'muted' }, '  ', fmtDateLong(c.ct))) : null,
+        !this.lines ? tr(t('Change'), `${STATUS[c.status] || STATUS.M}`, c.oldPath ? ' ' + t('from {path}', { path: c.oldPath }) : '', c.binary ? ' ' + t('(binary)') : ` · +${c.add} −${c.del}`, path !== this.path ? el('span', { class: 'muted', text: '  ' + t('(named {path} here)', { path }) }) : null) : null,
+        tr(t('Where'), where)),
       el('div', { class: 'in-actions' },
-        el('button', { class: 'small', onclick: () => { this.app.showTab('history'); this.app.history.jump(c.h); } }, 'Show in History'),
-        web?.file && exists ? el('button', { class: 'small', onclick: () => openExternal(web.file(c.h, path)) }, `Open on ${web.name}`) : null,
-        web?.file && exists ? el('button', { class: 'small', onclick: () => copy(web.file(c.h, path)) }, 'Copy permalink') : null,
-        el('button', { class: 'small', onclick: () => copy(`${c.h.slice(0, 10)} ${c.s}`) }, 'Copy reference'),
-        exists ? el('button', { class: 'small danger', onclick: () => this.restore(c, path) }, 'Restore this version…') : null));
+        el('button', { class: 'small', onclick: () => { this.app.showTab('history'); this.app.history.jump(c.h); } }, t('Show in History')),
+        web?.file && exists ? el('button', { class: 'small', onclick: () => openExternal(web.file(c.h, path)) }, t('Open on {site}', { site: web.name })) : null,
+        web?.file && exists ? el('button', { class: 'small', onclick: () => copy(web.file(c.h, path)) }, t('Copy permalink')) : null,
+        el('button', { class: 'small', onclick: () => copy(`${c.h.slice(0, 10)} ${c.s}`) }, t('Copy reference')),
+        exists ? el('button', { class: 'small danger', onclick: () => this.restore(c, path) }, t('Restore this version…')) : null));
     const tabs = el('div', { class: 'seg-ctl in-tabs' });
-    const views = [['change', this.lines ? 'Lines changed' : 'Change'], ['file', 'File at this version'], ['blame', 'Blame'], ['compare', 'Compare']];
+    const views = [['change', this.lines ? t('Lines changed') : t('Change')], ['file', t('File at this version')], ['blame', t('Blame')], ['compare', t('Compare')]];
     for (const [v, label] of views) {
       tabs.append(el('button', { class: this.view === v ? 'on' : '', disabled: !exists && (v === 'file' || v === 'blame'), onclick: () => { this.view = v; this.renderDetail(); } }, label));
     }
-    const body = el('div', { class: 'in-body' }, el('div', { class: 'empty', text: 'Loading…' }));
+    const body = el('div', { class: 'in-body' }, el('div', { class: 'empty', text: t('Loading…') }));
     box.replaceChildren(head, el('div', { class: 'in-tabbar' }, tabs), body);
     box.scrollTop = 0;
 
@@ -304,10 +309,10 @@ export class InspectView {
       const chips = (list, cls, max = 8) => list.slice(0, max).map((n) => el('span', { class: `ref ${cls}`, text: n }));
       where.className = 'in-where';
       where.replaceChildren(...[
-        w.firstTag ? el('span', { class: 'in-released' }, 'First released in ', el('b', { text: w.firstTag })) : el('span', { class: 'muted', text: 'Not in any tag yet' }),
-        w.branches.length ? el('div', null, el('span', { class: 'muted', text: 'Branches: ' }), ...chips(w.branches, 'head'), w.branches.length > 8 ? ` +${w.branches.length - 8}` : '') : el('div', { class: 'muted', text: 'Not on any local branch' }),
-        w.remotes.length ? el('div', null, el('span', { class: 'muted', text: 'Remote: ' }), ...chips(w.remotes, 'remote', 6), w.remotes.length > 6 ? ` +${w.remotes.length - 6}` : '') : null,
-        w.tags.length ? el('div', null, el('span', { class: 'muted', text: 'Tags: ' }), ...chips(w.tags, 'tag', 8), w.tags.length > 8 ? ` +${w.tags.length - 8}` : '') : null,
+        w.firstTag ? el('span', { class: 'in-released' }, ...rich(t('First released in {tag}'), { tag: el('b', { text: w.firstTag }) })) : el('span', { class: 'muted', text: t('Not in any tag yet') }),
+        w.branches.length ? el('div', null, el('span', { class: 'muted', text: t('Branches:') + ' ' }), ...chips(w.branches, 'head'), w.branches.length > 8 ? ` +${w.branches.length - 8}` : '') : el('div', { class: 'muted', text: t('Not on any local branch') }),
+        w.remotes.length ? el('div', null, el('span', { class: 'muted', text: t('Remote:') + ' ' }), ...chips(w.remotes, 'remote', 6), w.remotes.length > 6 ? ` +${w.remotes.length - 6}` : '') : null,
+        w.tags.length ? el('div', null, el('span', { class: 'muted', text: t('Tags:') + ' ' }), ...chips(w.tags, 'tag', 8), w.tags.length > 8 ? ` +${w.tags.length - 8}` : '') : null,
       ].filter(Boolean));
     }).catch(() => { where.textContent = '–'; });
 
@@ -316,18 +321,18 @@ export class InspectView {
         const diff = this.lines ? { diff: c.diff } : await api('commit/diff?' + qs({ h: c.h, path, old: c.oldPath || '' }));
         if (token !== this.detailToken) return;
         body.replaceChildren();
-        renderDiff(body, parseDiff(diff.diff), { emptyText: 'No text changes (renamed only, or binary).' });
+        renderDiff(body, parseDiff(diff.diff), { emptyText: t('No text changes (renamed only, or binary).') });
       } else if (this.view === 'file') {
         const blob = await api('blob?' + qs({ h: c.h, path }));
         if (token !== this.detailToken) return;
-        body.replaceChildren(el('div', { class: 'in-hint muted', text: 'Click a line number, then Shift+click another, to see the history of those lines.' }));
+        body.replaceChildren(el('div', { class: 'in-hint muted', text: t('Click a line number, then Shift+click another, to see the history of those lines.') }));
         renderFile(body, blob);
         this.lineSelect(body, c, path);
       } else if (this.view === 'blame') {
         const data = await api('blame?' + qs({ h: c.h, path }));
         if (token !== this.detailToken) return;
         body.replaceChildren();
-        renderBlame(body, data, { onCommit: (h) => { const t = this.commits.find((x) => x.h === h); if (t) { this.view = 'change'; this.select(t); } else { this.app.showTab('history'); this.app.history.jump(h); } } });
+        renderBlame(body, data, { onCommit: (h) => { const hit = this.commits.find((x) => x.h === h); if (hit) { this.view = 'change'; this.select(hit); } else { this.app.showTab('history'); this.app.history.jump(h); } } });
       } else {
         this.renderCompare(body, c, path, token);
       }
@@ -341,13 +346,13 @@ export class InspectView {
     const idx = this.commits.findIndex((x) => x.h === c.h);
     const prev = this.commits.slice(idx + 1).find((x) => x.status !== 'D');
     const sel = el('select', null,
-      el('option', { value: 'WORKTREE', text: 'Working copy (your files now)' }),
+      el('option', { value: 'WORKTREE', text: t('Working copy (your files now)') }),
       ...others.map((x) => el('option', { value: x.h, text: `${x.h.slice(0, 7)} · ${fmtDate(x.at).slice(0, 10)} · ${x.s.slice(0, 60)}` })));
     sel.value = this.compareWith && (this.compareWith === 'WORKTREE' || others.some((x) => x.h === this.compareWith)) ? this.compareWith : (prev?.h || 'WORKTREE');
     const out = el('div');
     const draw = async () => {
       this.compareWith = sel.value;
-      out.replaceChildren(el('div', { class: 'empty', text: 'Comparing…' }));
+      out.replaceChildren(el('div', { class: 'empty', text: t('Comparing…') }));
       const other = this.commits.find((x) => x.h === sel.value);
       // older version on the left
       let q;
@@ -358,11 +363,11 @@ export class InspectView {
         const d = await api('compare2?' + qs(q));
         if (token !== this.detailToken) return;
         out.replaceChildren();
-        renderDiff(out, parseDiff(d.diff), { emptyText: 'The two versions are the same.' });
+        renderDiff(out, parseDiff(d.diff), { emptyText: t('The two versions are the same.') });
       } catch (e) { out.replaceChildren(el('div', { class: 'empty', text: e.message })); }
     };
     sel.onchange = draw;
-    body.replaceChildren(el('div', { class: 'in-compare-bar' }, el('span', { class: 'muted', text: `This version (${c.h.slice(0, 7)}) compared with` }), sel), out);
+    body.replaceChildren(el('div', { class: 'in-compare-bar' }, el('span', { class: 'muted', text: t('This version ({hash}) compared with', { hash: c.h.slice(0, 7) }) }), sel), out);
     draw();
   }
 
@@ -377,9 +382,9 @@ export class InspectView {
       if (start === null) { bar.hidden = true; return; }
       const a = start, b = end ?? start;
       bar.hidden = false;
-      bar.replaceChildren(el('span', null, 'Lines ', el('b', { text: a === b ? `${a}` : `${a}–${b}` })),
-        el('button', { class: 'small primary', onclick: () => this.lineHistory(path, a, b, c.h) }, 'History of these lines'),
-        el('button', { class: 'small', onclick: () => { start = end = null; paint(); } }, 'Clear'));
+      bar.replaceChildren(el('span', null, ...rich(t('Lines {range}'), { range: el('b', { text: a === b ? `${a}` : `${a}–${b}` }) })),
+        el('button', { class: 'small primary', onclick: () => this.lineHistory(path, a, b, c.h) }, t('History of these lines')),
+        el('button', { class: 'small', onclick: () => { start = end = null; paint(); } }, t('Clear')));
     };
     rows.forEach((r, i) => {
       const ln = r.querySelector('.ln');
@@ -403,9 +408,9 @@ export class InspectView {
   }
 
   async restore(c, path) {
-    if (!(await confirm('Restore this version', `Replace ${this.path} in your working copy with the version from ${c.h.slice(0, 7)} (${fmtDate(c.at).slice(0, 10)})? Unsaved changes to it are lost.`, 'Restore'))) return;
+    if (!(await confirm(t('Restore this version'), t('Replace {path} in your working copy with the version from {hash} ({date})? Unsaved changes to it are lost.', { path: this.path, hash: c.h.slice(0, 7), date: fmtDate(c.at).slice(0, 10) }), t('Restore')))) return;
     const res = await run(() => api('restorefile', { h: c.h, path: this.path, from: path }), { quiet: true });
-    if (res) toast(`Restored ${this.path} from ${c.h.slice(0, 7)}. Review it in Changes.`);
+    if (res) toast(t('Restored {path} from {hash}. Review it in Changes.', { path: this.path, hash: c.h.slice(0, 7) }));
     this.app.refreshStatus();
   }
 }

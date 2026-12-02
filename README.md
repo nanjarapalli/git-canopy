@@ -48,6 +48,7 @@ Close the tab when you're done; canopy stops by itself.
 - **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more.
 - **Clean up** old branches and files.
 - **Ctrl+K** finds any action, branch or commit. Press **?** for all shortcuts.
+- **Languages**: English, Deutsch, Italiano, Español, Français, Português, 日本語, 한국어, 简体中文. canopy follows your browser or VS Code; change it under the repository menu → **Language**.
 - **Updates** with one click: an *Update* button appears when a new version is out.
 
 ## Security
@@ -69,6 +70,8 @@ Found a security problem? Please open an issue on GitHub.
 ```
 
 The programs for Windows, Linux and macOS are in `dist/`.
+
+Translations are in `web/locales/` and `vscode/l10n/`. `node tools/i18n.mjs` lists texts that are missing in a language.
 
 ## License
 

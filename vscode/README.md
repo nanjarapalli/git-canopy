@@ -92,6 +92,10 @@ Commits over time, who contributes, the busiest days and hours, the most changed
 
 If VS Code takes a shortcut first, use the **Search** button at the top of canopy instead.
 
+## Languages
+
+canopy speaks English, Deutsch, Italiano, Español, Français, Português, 日本語, 한국어 and 简体中文, and follows VS Code's display language. To pick another, open the repository menu (top left in canopy) → **Language**.
+
 ## Settings
 
 | Setting | Default | What it does |

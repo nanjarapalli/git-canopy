@@ -1,7 +1,7 @@
 {
   "name": "gitcanopy",
   "displayName": "gitcanopy",
-  "description": "Git history, branch map, line-by-line staging, merge preview and conflict resolution.",
+  "description": "%description%",
   "version": "0.9.4",
   "publisher": "nanjarapalli",
   "repository": {
@@ -47,16 +47,16 @@
     "commands": [
       {
         "command": "canopy.open",
-        "title": "Open canopy",
+        "title": "%command.open%",
         "icon": "$(git-branch)"
       },
       {
         "command": "canopy.openInBrowser",
-        "title": "Open canopy in Browser"
+        "title": "%command.openInBrowser%"
       },
       {
         "command": "canopy.checkForUpdates",
-        "title": "Check canopy for Updates"
+        "title": "%command.checkForUpdates%"
       }
     ],
     "menus": {
@@ -81,7 +81,7 @@
         "canopy.checkForUpdates": {
           "type": "boolean",
           "default": true,
-          "description": "Check GitHub once a day for a newer canopy and offer to update."
+          "description": "%setting.checkForUpdates%"
         }
       }
     },
@@ -107,14 +107,15 @@
       {
         "view": "canopy.start",
         "when": "workspaceFolderCount > 0",
-        "contents": "History, branches, staging and more for this folder.\n[Open canopy](command:canopy.open)\n[Open in Browser](command:canopy.openInBrowser)\nThe canopy icon opens it too."
+        "contents": "%view.welcome%"
       },
       {
         "view": "canopy.start",
         "when": "workspaceFolderCount == 0",
-        "contents": "Open a folder that is a git repository to use canopy.\n[Open Folder](command:workbench.action.files.openFolder)"
+        "contents": "%view.noFolder%"
       }
     ]
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "l10n": "./l10n"
 }
