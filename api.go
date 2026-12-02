@@ -23,12 +23,17 @@ import (
 const maxDiffBytes = 4 << 20
 
 type server struct {
-	repo    atomic.Pointer[Repo] // nil until a repository is opened
-	token   string
-	anyHost bool // allow any Host header (behind an editor's port forwarder)
-	mux     *http.ServeMux
-	mu      sync.Mutex // one write command at a time
-	life    *lifetime
+	repo       atomic.Pointer[Repo] // nil until a repository is opened
+	token      string
+	anyHost    bool // allow any Host header (behind an editor's port forwarder)
+	managed    bool // installed by an editor extension, which updates it
+	addr       string
+	ln         net.Listener
+	upd        updater
+	restarting atomic.Bool
+	mux        *http.ServeMux
+	mu         sync.Mutex // one write command at a time
+	life       *lifetime
 }
 
 type handlerFunc func(r *http.Request) (any, error)
@@ -36,6 +41,7 @@ type handlerFunc func(r *http.Request) (any, error)
 func newServer(repo *Repo, token, addr string) *server {
 	s := &server{
 		token: token,
+		addr:  addr,
 		mux:   http.NewServeMux(),
 	}
 	if repo != nil {
@@ -82,6 +88,8 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.get("/api/cleanup", s.cleanupPreview)
 	s.get("/api/branchmap", s.branchMap)
 	s.get("/api/insights", s.insights)
+	s.get("/api/update/check", s.updateCheck)
+	s.post("/api/update/apply", s.updateApply)
 	s.get("/api/filelog", s.fileLog)
 	s.get("/api/contains", s.contains)
 	s.get("/api/compare2", s.compareVersions)
@@ -156,7 +164,7 @@ func (s *server) post(path string, h handlerFunc) {
 }
 
 // noRepoOK lists the API paths that work before a repository is open.
-var noRepoOK = map[string]bool{"/api/info": true, "/api/dirs": true, "/api/recent": true, "/api/open": true, "/api/clone": true}
+var noRepoOK = map[string]bool{"/api/update/check": true, "/api/update/apply": true, "/api/info": true, "/api/dirs": true, "/api/recent": true, "/api/open": true, "/api/clone": true}
 
 func (s *server) cur() *Repo { return s.repo.Load() }
 
@@ -226,7 +234,7 @@ func (s *server) needRepo(path string, h handlerFunc) handlerFunc {
 
 func (s *server) info(r *http.Request) (any, error) {
 	if s.cur() == nil {
-		return map[string]any{"noRepo": true, "version": version, "built": built(), "os": runtime.GOOS}, nil
+		return map[string]any{"noRepo": true, "version": version, "built": built(), "os": runtime.GOOS, "managed": s.managed}, nil
 	}
 	res := map[string]any{
 		"root":    filepath.ToSlash(s.cur().root),
@@ -235,6 +243,7 @@ func (s *server) info(r *http.Request) (any, error) {
 		"name":    filepath.Base(s.cur().root),
 		"version": version,
 		"built":   built(),
+		"managed": s.managed,
 		"os":      runtime.GOOS,
 	}
 	if out, err := s.cur().read("symbolic-ref", "-q", "--short", "HEAD"); err == nil {

@@ -10,7 +10,6 @@ import (
 	"flag"
 	"fmt"
 	"mime"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -32,12 +31,14 @@ func main() {
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	keepRunning := flag.Bool("keep-running", false, "keep serving after the last browser tab is closed")
 	anyHost := flag.Bool("any-host", false, "accept any Host header (for editors that forward the port remotely)")
+	managed := flag.Bool("managed", false, "installed by an editor extension, which handles updates")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: git canopy [flags] [path]\n\nOpens a web UI for the git repository at path (default: current directory).\n\nFlags:\n")
 		flag.PrintDefaults()
 	}
 	initConsole()
 	flag.Parse()
+	cleanupOldExe()
 	if *showVersion {
 		fmt.Println(versionLine())
 		return
@@ -59,12 +60,15 @@ func main() {
 		repo = r
 	}
 
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	ln, err := listen(fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		fail(err.Error())
 	}
 	addr := ln.Addr().String()
-	token := newToken()
+	token := tokenFromEnv()
+	if token == "" {
+		token = newToken()
+	}
 	url := fmt.Sprintf("http://%s/?t=%s", addr, token)
 
 	where := "none yet; choose one in the browser"
@@ -78,7 +82,12 @@ func main() {
 	srv := newServer(repo, token, addr)
 	srv.life.enabled = !*keepRunning
 	srv.anyHost = *anyHost
+	srv.managed = *managed
+	srv.ln = ln
 	if err := http.Serve(ln, srv); err != nil {
+		if srv.restarting.Load() {
+			select {} // an update is handing over to the new program
+		}
 		fail(err.Error())
 	}
 }

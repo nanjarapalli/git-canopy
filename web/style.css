@@ -1258,3 +1258,12 @@ body { letter-spacing: -0.006em; }
 .filev .dl.picked-line { background: var(--sel); }
 .filev .dl.picked-line .ln { color: var(--accent); opacity: 1; box-shadow: inset 3px 0 var(--accent); }
 @media (max-width: 1000px) { #in-split { grid-template-columns: 1fr; grid-template-rows: 45% 1px 1fr; } }
+
+/* ---------- updates ---------- */
+.update-btn { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; margin-right: 6px; }
+.update-btn:hover:not(:disabled) { background: var(--accent); opacity: .9; }
+.update-btn[hidden] { display: none; }
+.upd-notes { margin: 0; padding: 10px 12px; max-height: 40vh; overflow: auto; white-space: pre-wrap; font: 12.5px/1.5 var(--sans); min-width: min(560px, 80vw); }
+#upd-overlay { position: fixed; inset: 0; z-index: 500; background: rgba(0, 0, 0, .35); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; }
+.upd-card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 22px 26px; display: flex; align-items: center; gap: 14px; font-size: 14px; max-width: 460px; }
+.upd-spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--bg-3); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }

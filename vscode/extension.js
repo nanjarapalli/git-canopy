@@ -5,6 +5,11 @@ const cp = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const http = require('http');
+const https = require('https');
+
+const RELEASES = process.env.CANOPY_UPDATE_URL || 'https://api.github.com/repos/nanjarapalli/git-canopy/releases/latest';
+const DAY = 24 * 60 * 60 * 1000;
 
 const open = new Map(); // folder -> { panel, proc }
 let browserProcs = [];
@@ -22,7 +27,7 @@ function binary(ctx) {
 /** Start canopy and wait for the URL it prints. */
 function start(bin, folder, extra = []) {
   return new Promise((resolve, reject) => {
-    const args = ['--no-browser', ...extra];
+    const args = ['--no-browser', '--managed', ...extra];
     if (folder) args.push(folder);
     const proc = cp.spawn(bin, args, { cwd: folder || undefined, windowsHide: true });
     let out = '', err = '';
@@ -90,7 +95,7 @@ const vscode = acquireVsCodeApi();
 const f = document.getElementById('f');
 window.addEventListener('message', (e) => {
   const d = e.data || {};
-  if (e.source === f.contentWindow && d.type === 'canopy-open') vscode.postMessage(d);
+  if (e.source === f.contentWindow && (d.type === 'canopy-open' || d.type === 'canopy-update')) vscode.postMessage(d);
   else if (e.source !== f.contentWindow && d.type === 'canopy-theme') f.contentWindow.postMessage(d, '*');
 });
 </script></body></html>`;
@@ -120,6 +125,7 @@ async function openPanel(ctx, arg) {
   const subs = [
     panel.webview.onDidReceiveMessage((m) => {
       if (m?.type === 'canopy-open' && /^https?:\/\//i.test(m.url)) vscode.env.openExternal(vscode.Uri.parse(m.url));
+      if (m?.type === 'canopy-update') checkUpdate(ctx, { interactive: true, direct: true });
     }),
     vscode.window.onDidChangeActiveColorTheme(() => panel.webview.postMessage({ type: 'canopy-theme', theme: themeKind() })),
   ];
@@ -145,8 +151,100 @@ async function openInBrowser(ctx, arg) {
   }
 }
 
+// ---------- updates ----------
+
+function get(url, { file, limit = 300 * 1024 * 1024 } = {}, hops = 0) {
+  return new Promise((resolve, reject) => {
+    const lib = url.startsWith('https:') ? https : http;
+    const req = lib.get(url, { headers: { 'User-Agent': 'canopy-vscode', Accept: 'application/vnd.github+json, */*' } }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && hops < 5) {
+        res.resume();
+        return resolve(get(new URL(res.headers.location, url).toString(), { file, limit }, hops + 1));
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`update server answered ${res.statusCode}`)); }
+      const hash = crypto.createHash('sha256');
+      const chunks = [];
+      let size = 0;
+      const out = file ? fs.createWriteStream(file) : null;
+      res.on('data', (c) => {
+        size += c.length;
+        if (size > limit) { req.destroy(new Error('download is larger than expected')); return; }
+        hash.update(c);
+        if (out) out.write(c); else chunks.push(c);
+      });
+      res.on('end', () => {
+        const sha = hash.digest('hex');
+        if (out) out.end(() => resolve({ sha }));
+        else resolve({ sha, text: Buffer.concat(chunks).toString('utf8') });
+      });
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(10 * 60 * 1000, () => req.destroy(new Error('download timed out')));
+  });
+}
+
+function newer(latest, current) {
+  const p = (v) => v.replace(/^v/, '').split(/[-+]/)[0].split('.').map(Number);
+  const a = p(latest), b = p(current);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return false;
+}
+
+const vsixTarget = () => `${process.platform}-${process.arch}`; // win32-x64, linux-arm64, darwin-arm64…
+
+/**
+ * Look for a newer release; offer it, or (direct) install it right away:
+ * download the matching .vsix, check its SHA256, install, offer a reload.
+ */
+async function checkUpdate(ctx, { interactive = false, direct = false } = {}) {
+  const current = ctx.extension.packageJSON.version;
+  let rel;
+  try { rel = JSON.parse((await get(RELEASES)).text); } catch (e) {
+    if (interactive) vscode.window.showErrorMessage(`canopy: can't check for updates (${e.message})`);
+    return;
+  }
+  const latest = String(rel.tag_name || '').replace(/^v/, '');
+  if (!latest || !newer(latest, current)) {
+    if (interactive) vscode.window.showInformationMessage(`canopy ${current} is the newest version.`);
+    return;
+  }
+  if (!direct) {
+    const pick = await vscode.window.showInformationMessage(`canopy ${latest} is available (you have ${current}).`, 'Update', 'Release notes', 'Later');
+    if (pick === 'Release notes' && rel.html_url) return vscode.env.openExternal(vscode.Uri.parse(rel.html_url));
+    if (pick !== 'Update') return;
+  }
+  const name = `canopy-${vsixTarget()}-${latest}.vsix`;
+  const asset = (n) => (rel.assets || []).find((a) => a.name === n);
+  if (!asset(name) || !asset('SHA256SUMS')) {
+    vscode.window.showErrorMessage(`canopy ${latest} has no package for ${vsixTarget()}.`);
+    return;
+  }
+  try {
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Updating canopy to ${latest}` }, async (progress) => {
+      progress.report({ message: 'downloading…' });
+      const sums = (await get(asset('SHA256SUMS').browser_download_url, { limit: 1024 * 1024 })).text;
+      const want = (sums.split('\n').map((l) => l.trim().split(/\s+/)).find((f) => f[1]?.replace(/^\*/, '') === name) || [])[0];
+      if (!want) throw new Error('no checksum for this package');
+      const dir = ctx.globalStorageUri.fsPath;
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, name);
+      const { sha } = await get(asset(name).browser_download_url, { file });
+      if (sha !== want.toLowerCase()) { fs.rmSync(file, { force: true }); throw new Error('the download doesn\'t match its checksum'); }
+      progress.report({ message: 'installing…' });
+      await vscode.commands.executeCommand('workbench.extensions.installExtension', vscode.Uri.file(file));
+    });
+  } catch (e) {
+    vscode.window.showErrorMessage(`canopy update failed: ${e.message}`);
+    return;
+  }
+  const again = await vscode.window.showInformationMessage(`canopy ${latest} is installed. Reload the window to use it.`, 'Reload');
+  if (again === 'Reload') vscode.commands.executeCommand('workbench.action.reloadWindow');
+}
+
 function activate(ctx) {
   ctx.subscriptions.push(
+    vscode.commands.registerCommand('canopy.checkForUpdates', () => checkUpdate(ctx, { interactive: true })),
     vscode.commands.registerCommand('canopy.open', (arg) => openPanel(ctx, arg)),
     vscode.commands.registerCommand('canopy.openInBrowser', (arg) => openInBrowser(ctx, arg)));
   const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
@@ -155,6 +253,12 @@ function activate(ctx) {
   item.command = 'canopy.open';
   if (vscode.workspace.workspaceFolders?.length) item.show();
   ctx.subscriptions.push(item);
+  // once a day, unless turned off in settings
+  const last = ctx.globalState.get('canopy.lastUpdateCheck', 0);
+  if (vscode.workspace.getConfiguration('canopy').get('checkForUpdates', true) && Date.now() - last > DAY) {
+    ctx.globalState.update('canopy.lastUpdateCheck', Date.now());
+    setTimeout(() => checkUpdate(ctx), 5000);
+  }
   return { panels: () => [...open.entries()].map(([folder, v]) => ({ folder, pid: v.proc.pid })) }; // used by tests
 }
 

@@ -5,6 +5,7 @@ import { ChangesView } from './changes.js';
 import { BranchesView } from './branches.js';
 import { InsightsView } from './insights.js';
 import { InspectView } from './inspect.js';
+import { Updater } from './updater.js';
 import { parseDiff, renderDiff } from './diffview.js';
 import { showPicker } from './picker.js';
 import { hydrateIcons, icon } from './icons.js';
@@ -28,6 +29,8 @@ class App {
     this.branches = new BranchesView(this);
     this.insights = new InsightsView(this);
     this.inspector = new InspectView(this);
+    this.updater = new Updater(this);
+    setTimeout(() => { if (this.updater.auto) this.updater.check(); }, 1500);
     this.sig = '';
 
     document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => this.showTab(b.dataset.tab)));
@@ -85,7 +88,7 @@ class App {
     es.onerror = () => {
       clearTimeout(lostTimer);
       lostTimer = setTimeout(() => {
-        if (es.readyState === EventSource.OPEN || this.lost) return;
+        if (es.readyState === EventSource.OPEN || this.lost || this.updating) return;
         this.lost = true;
         document.body.append(el('div', { id: 'lost-banner' },
           el('strong', { text: 'canopy has stopped. ' }),
@@ -241,6 +244,8 @@ class App {
       ...others.map((r) => ({ label: r.name, hint: r.path, action: () => this.switchRepo(r.path) })),
       '-',
       { header: versionText(this.info) },
+      { label: 'Check for updates', action: () => this.updater.check({ force: true, quiet: false }) },
+      { label: `Check automatically: ${this.updater.auto ? 'on' : 'off'}`, action: () => { this.updater.auto = !this.updater.auto; } },
     ]);
   }
 
@@ -392,6 +397,7 @@ class App {
       act('Refresh', 'refresh', 'F5', () => this.refreshAll()),
       act('Change theme', 'auto', this.theme, () => this.cycleTheme()),
       act('Keyboard shortcuts', 'keyboard', '?', () => this.shortcuts()),
+      act('Check for updates', 'pull', '', () => this.updater.check({ force: true, quiet: false })),
     ];
     for (const r of this.refs.filter((x) => x.type === 'head' && x.short !== branch)) {
       items.push({ group: 'Branches', icon: 'branch', label: `Switch to ${r.short}`, hint: r.track || '', run: () => this.checkout(r.short) });

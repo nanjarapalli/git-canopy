@@ -9,6 +9,8 @@ Git in an editor tab: commit history, a branch map with worktrees, staging down 
 
 Works in local, WSL, SSH and container windows. It runs next to your repository and uses its `git`.
 
+Updates: canopy checks GitHub once a day and offers **Update** (turn off with `canopy.checkForUpdates`). The package is checked against its SHA256 checksum before it is installed.
+
 ## Security
 
 canopy listens only on `127.0.0.1` and every request needs a secret key made at start. Nothing is sent anywhere; your `git` only contacts a server when you fetch, pull, push or open a URL.

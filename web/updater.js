@@ -1,0 +1,91 @@
+// Updates: an "Update to x.y.z" button when a newer release exists; one
+// click downloads, verifies, swaps the program and reloads the page.
+import { api, el, $, dialog, toast, toastError, openExternal, embedded } from './util.js';
+
+const KEY = 'canopy-autoupdate';
+
+export class Updater {
+  constructor(app) {
+    this.app = app;
+    this.info = null;
+    $('#update-btn').onclick = () => this.offer();
+  }
+
+  get auto() {
+    try { return localStorage.getItem(KEY) !== '0'; } catch { return true; }
+  }
+
+  set auto(on) {
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* ignore */ }
+    toast(on ? 'canopy checks for updates when it starts.' : 'Automatic update checks are off.');
+  }
+
+  /** Ask the server for the latest release. quiet: no message unless newer. */
+  async check({ force = false, quiet = true } = {}) {
+    let r;
+    try { r = await api('update/check' + (force ? '?force=1' : '')); } catch (e) { if (!quiet) toastError(e); return; }
+    this.info = r;
+    const btn = $('#update-btn');
+    btn.hidden = !r.newer;
+    btn.querySelector('span').textContent = `Update to ${r.latest}`;
+    btn.title = `canopy ${r.latest} is available (you have ${r.current})`;
+    if (quiet) return;
+    if (r.error) toast(r.error, 'error');
+    else if (r.newer) this.offer();
+    else toast(r.reason || `canopy ${r.current} is the newest version.`);
+  }
+
+  async offer() {
+    const r = this.info;
+    if (!r?.newer) return this.check({ force: true, quiet: false });
+    const can = r.canUpdate || r.managed;
+    const notes = el('pre', { class: 'upd-notes', text: (r.notes || 'No release notes.').trim() });
+    const v = await dialog({
+      title: `Update to canopy ${r.latest}`,
+      text: `You have ${r.current}.${can ? ' The download is checked against its SHA256 checksum before anything changes.' : ' ' + (r.reason || '')}`,
+      body: notes,
+      ok: can ? 'Update now' : null,
+      cancel: 'Later',
+      extra: r.page ? [{ label: 'Release page', action: 'page' }] : [],
+    });
+    if (!v) return;
+    if (v._action === 'page') return openExternal(r.page);
+    if (r.managed) {
+      if (embedded && window.parent !== window) {
+        window.parent.postMessage({ type: 'canopy-update' }, '*');
+        toast('VS Code is updating canopy…');
+      } else toast('Update canopy through its editor extension.');
+      return;
+    }
+    this.apply(r.latest);
+  }
+
+  async apply(target) {
+    const text = el('div', { class: 'upd-text', text: `Downloading canopy ${target} and checking it…` });
+    const overlay = el('div', { id: 'upd-overlay' }, el('div', { class: 'upd-card' }, el('div', { class: 'upd-spin' }), text));
+    document.body.append(overlay);
+    this.app.updating = true;
+    try {
+      await api('update/apply', {});
+    } catch (e) {
+      overlay.remove();
+      this.app.updating = false;
+      toastError(e);
+      return;
+    }
+    text.textContent = `Restarting canopy ${target}…`;
+    const until = Date.now() + 45000;
+    const poll = async () => {
+      try {
+        const info = await api('info');
+        if (info.version === target) { location.reload(); return; }
+      } catch { /* still restarting */ }
+      if (Date.now() > until) {
+        text.textContent = 'canopy didn’t come back. Start it again; the update is installed.';
+        return;
+      }
+      setTimeout(poll, 600);
+    };
+    setTimeout(poll, 800);
+  }
+}

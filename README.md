@@ -44,6 +44,7 @@ Close the tab when you're done; canopy stops by itself.
 - **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more.
 - **Clean up** old branches and files.
 - **Ctrl+K** finds any action, branch or commit. Press **?** for all shortcuts.
+- **Updates** with one click: an *Update* button appears when a new version is out.
 
 ## Security
 
@@ -53,6 +54,7 @@ Close the tab when you're done; canopy stops by itself.
 - A repository opened from a URL is cloned into canopy's cache on your computer. Delete it from the repository menu.
 - Actions that throw work away (discard, delete, reset, clean up) always ask first.
 - When the browser tab closes, canopy stops.
+- canopy asks GitHub for a newer version when it starts. Turn it off in the repository menu. An update is checked against its SHA256 checksum before it replaces the program.
 
 Found a security problem? Please open an issue on GitHub.
 

@@ -55,6 +55,11 @@
         "command": "canopy.openInBrowser",
         "title": "Open in Browser",
         "category": "canopy"
+      },
+      {
+        "command": "canopy.checkForUpdates",
+        "title": "Check for Updates",
+        "category": "canopy"
       }
     ],
     "menus": {
@@ -72,6 +77,16 @@
           "group": "navigation@90"
         }
       ]
+    },
+    "configuration": {
+      "title": "canopy",
+      "properties": {
+        "canopy.checkForUpdates": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check GitHub once a day for a newer canopy and offer to update."
+        }
+      }
     }
   }
 }
