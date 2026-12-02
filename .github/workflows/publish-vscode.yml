@@ -61,6 +61,9 @@ jobs:
           gh release download "$TAG" --repo "${{ github.repository }}" \
             --pattern 'canopy-*.vsix' --pattern SHA256SUMS --dir dist
           cd dist && sha256sum -c --ignore-missing SHA256SUMS
+      - name: Create the namespace if it doesn't exist yet
+        if: ${{ env.OVSX_PAT != '' }}
+        run: npx --yes ovsx create-namespace nanjarapalli -p "$OVSX_PAT" || echo "namespace exists"
       - name: Publish to Open VSX
         if: ${{ env.OVSX_PAT != '' || vars.OPENVSX_TRUSTED == 'true' }}
         run: |
