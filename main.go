@@ -1,0 +1,122 @@
+// Command git-canopy is a web UI for git: a history graph like gitk and a
+// staging and commit view like git-cola. It serves the UI on 127.0.0.1 and
+// runs the git found on PATH.
+package main
+
+import (
+	"crypto/rand"
+	"embed"
+	"encoding/hex"
+	"flag"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+)
+
+//go:embed web
+var webFS embed.FS
+
+func main() {
+	port := flag.Int("port", 0, "port to listen on (0 picks a free one)")
+	noBrowser := flag.Bool("no-browser", false, "print the URL but don't open a browser")
+	showVersion := flag.Bool("version", false, "print the version and exit")
+	keepRunning := flag.Bool("keep-running", false, "keep serving after the last browser tab is closed")
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: git canopy [flags] [path]\n\nOpens a web UI for the git repository at path (default: current directory).\n\nFlags:\n")
+		flag.PrintDefaults()
+	}
+	initConsole()
+	flag.Parse()
+	if *showVersion {
+		fmt.Println(versionLine())
+		return
+	}
+	if !findGit() {
+		fail("git was not found. Install git (on Windows: https://git-scm.com/download/win) and try again.")
+	}
+	// With a path, that repository must open. Without one, the current
+	// folder is used if it is a repository; otherwise (for example after a
+	// double-click in Downloads) the browser asks which repository to open.
+	var repo *Repo
+	if flag.NArg() > 0 {
+		r, err := openRepo(flag.Arg(0))
+		if err != nil {
+			fail(err.Error())
+		}
+		repo = r
+	} else if r, err := openRepo("."); err == nil {
+		repo = r
+	}
+
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil {
+		fail(err.Error())
+	}
+	addr := ln.Addr().String()
+	token := newToken()
+	url := fmt.Sprintf("http://%s/?t=%s", addr, token)
+
+	where := "none yet; choose one in the browser"
+	if repo != nil {
+		where = repo.root
+	}
+	fmt.Printf("%s\nRepository: %s\nOpen: %s\nStops when you close the browser tab, or press Ctrl+C.\n", versionLine(), where, url)
+	if !*noBrowser {
+		openBrowser(url)
+	}
+	srv := newServer(repo, token, addr)
+	srv.life.enabled = !*keepRunning
+	if err := http.Serve(ln, srv); err != nil {
+		fail(err.Error())
+	}
+}
+
+func fail(msg string) {
+	fmt.Fprintln(os.Stderr, "canopy:", msg)
+	alert(msg) // Windows, started by double-click: no console to print to
+	os.Exit(1)
+}
+
+func newToken() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		fail(err.Error())
+	}
+	return hex.EncodeToString(b)
+}
+
+func isWSL() bool {
+	b, err := os.ReadFile("/proc/version")
+	return err == nil && strings.Contains(strings.ToLower(string(b)), "microsoft")
+}
+
+func openBrowser(url string) {
+	var candidates [][]string
+	switch runtime.GOOS {
+	case "windows":
+		candidates = [][]string{{"rundll32", "url.dll,FileProtocolHandler", url}}
+	case "darwin":
+		candidates = [][]string{{"open", url}}
+	default:
+		if isWSL() {
+			candidates = append(candidates, []string{"wslview", url}, []string{"explorer.exe", url})
+		}
+		candidates = append(candidates, []string{"xdg-open", url})
+	}
+	for _, c := range candidates {
+		if _, err := exec.LookPath(c[0]); err != nil {
+			continue
+		}
+		cmd := exec.Command(c[0], c[1:]...)
+		hideWindow(cmd)
+		if cmd.Start() == nil {
+			go cmd.Wait()
+			return
+		}
+	}
+	fmt.Println("Could not open a browser; open the URL above yourself.")
+}

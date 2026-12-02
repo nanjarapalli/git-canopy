@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canopy</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 30V14M16 20l-7-6M16 17l7-6' stroke='%232f855a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='13' r='4' fill='%2338a169'/%3E%3Ccircle cx='23' cy='10' r='4' fill='%2338a169'/%3E%3Ccircle cx='16' cy='8' r='5' fill='%2348bb78'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand" title="canopy">
+    <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 30V14M16 20l-7-6M16 17l7-6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="9" cy="13" r="4" fill="var(--accent)"/><circle cx="23" cy="10" r="4" fill="var(--accent)"/><circle cx="16" cy="8" r="5" fill="var(--accent)"/></svg>
+  </div>
+  <button id="repo-btn" class="pill" title="Switch repository (Ctrl+O)">
+    <i data-icon="repo"></i><span id="repo-name">canopy</span><i data-icon="chevron" data-size="14"></i>
+  </button>
+  <button id="branch-btn" class="pill" title="Switch branch (Ctrl+B)">
+    <i data-icon="branch"></i><span id="branch-name">…</span><span id="track" class="track"></span><i data-icon="chevron" data-size="14"></i>
+  </button>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="history" class="active" title="History (Alt+1)"><i data-icon="history"></i>History</button>
+    <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i>Changes <span id="changes-count" class="badge" hidden></span></button>
+  </nav>
+  <div class="spacer"></div>
+  <button id="palette-btn" class="search-btn" title="Search actions, branches, repositories and commits">
+    <i data-icon="search"></i><span>Search or run a command</span><kbd>Ctrl K</kbd>
+  </button>
+  <div class="btn-group" id="remote-btns">
+    <button data-remote="fetch" title="Fetch all remotes"><i data-icon="fetch"></i><span>Fetch</span></button>
+    <button data-remote="pull" title="Pull the current branch"><i data-icon="pull"></i><span>Pull</span><span class="count" id="behind" hidden></span></button>
+    <button data-remote="push" title="Push the current branch"><i data-icon="push"></i><span>Push</span><span class="count" id="ahead" hidden></span></button>
+  </div>
+  <button id="stash-btn" title="Stashes"><i data-icon="stash"></i><span>Stash</span></button>
+  <button id="refresh-btn" class="icon" title="Refresh (F5)"><i data-icon="refresh"></i></button>
+  <button id="theme-btn" class="icon" title="Theme"><i data-icon="auto"></i></button>
+  <button id="help-btn" class="icon" title="Keyboard shortcuts (?)"><i data-icon="keyboard"></i></button>
+</header>
+
+<div id="state-banner" hidden></div>
+
+<main>
+  <section id="view-history" class="view active">
+    <div class="toolbar">
+      <label class="check"><input type="checkbox" id="opt-all" checked> All branches</label>
+      <div class="filter-wrap">
+        <input id="path-filter" type="search" placeholder="Limit to path…" spellcheck="false">
+      </div>
+      <div class="spacer"></div>
+      <input id="find" type="search" placeholder="Find commit: message, author, hash" spellcheck="false">
+      <button id="find-prev" class="icon" title="Previous match (Shift+Enter)">↑</button>
+      <button id="find-next" class="icon" title="Next match (Enter)">↓</button>
+      <span id="find-status" class="muted"></span>
+    </div>
+    <div id="history-split" class="split-v">
+      <div id="commit-list" tabindex="0" aria-label="Commits">
+        <div class="vspacer"></div>
+      </div>
+      <div class="splitter" data-dir="v" data-var="--hist-top" data-min="120"></div>
+      <div id="commit-detail" class="split-h">
+        <div id="detail-main" class="scroll"></div>
+        <div class="splitter" data-dir="h" data-var="--files-w" data-min="160" data-reverse="1"></div>
+        <div id="detail-files" class="scroll"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-changes" class="view">
+    <aside id="wt-lists">
+      <div class="list-head">
+        <span>Unstaged</span><span id="unstaged-count" class="muted"></span>
+        <div class="spacer"></div>
+        <button id="stage-all" class="small">Stage all</button>
+      </div>
+      <ul id="unstaged-list" class="flist file-list" tabindex="0"></ul>
+      <div class="list-head">
+        <span>Staged</span><span id="staged-count" class="muted"></span>
+        <div class="spacer"></div>
+        <button id="unstage-all" class="small">Unstage all</button>
+      </div>
+      <ul id="staged-list" class="flist file-list" tabindex="0"></ul>
+    </aside>
+    <div class="splitter" data-dir="h" data-var="--lists-w" data-min="200"></div>
+    <div id="wt-right">
+      <div id="wt-diff" class="scroll"><div class="empty">Select a file to see its changes.</div></div>
+      <div id="commit-box">
+        <textarea id="commit-msg" placeholder="Summary of the change&#10;&#10;More details (optional). Ctrl+Enter commits." spellcheck="true"></textarea>
+        <div class="row">
+          <span id="msg-meta" class="msg-meta"></span>
+          <label class="check"><input type="checkbox" id="amend"> Amend last commit</label>
+          <label class="check"><input type="checkbox" id="signoff"> Sign off</label>
+          <div class="spacer"></div>
+          <button id="commit-btn" class="primary">Commit</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="menu" class="menu" hidden></div>
+<div id="toasts"></div>
+<dialog id="dlg"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
