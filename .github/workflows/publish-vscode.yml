@@ -1,9 +1,13 @@
-# Publishes the VS Code extension of a GitHub release to the Marketplace
-# (Trusted Publishing, no token) and, if OVSX_PAT is set, to Open VSX.
-# Run it from Actions → Publish VS Code extension → Run workflow.
+# Publishes the VS Code extension of a GitHub release: automatically when a
+# release is published, or by hand (Actions → Run workflow).
+# - VS Code Marketplace: Trusted Publishing, no token.
+# - Open VSX: with the OVSX_PAT secret, or token-free once the repository
+#   variable OPENVSX_TRUSTED is "true" (needs one first publish with a token).
 name: Publish VS Code extension
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -12,12 +16,13 @@ on:
 
 permissions:
   contents: read
-  id-token: write # lets the Marketplace trust this workflow
+  id-token: write # lets the stores trust this workflow
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
       OVSX_PAT: ${{ secrets.OVSX_PAT }}
     steps:
       - uses: actions/setup-node@v4
@@ -28,7 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "${{ inputs.tag }}" --repo "${{ github.repository }}" \
+          gh release download "$TAG" --repo "${{ github.repository }}" \
             --pattern 'canopy-*.vsix' --pattern SHA256SUMS --dir dist
           cd dist && sha256sum -c --ignore-missing SHA256SUMS
 
@@ -36,5 +41,12 @@ jobs:
         run: npx --yes @vscode/vsce publish --oidc --skip-license --packagePath dist/*.vsix
 
       - name: Publish to Open VSX
-        if: ${{ env.OVSX_PAT != '' }}
-        run: for f in dist/*.vsix; do npx --yes ovsx publish "$f" -p "$OVSX_PAT"; done
+        if: ${{ env.OVSX_PAT != '' || vars.OPENVSX_TRUSTED == 'true' }}
+        run: |
+          for f in dist/*.vsix; do
+            if [ -n "$OVSX_PAT" ]; then
+              npx --yes ovsx publish "$f" -p "$OVSX_PAT"
+            else
+              npx --yes ovsx publish "$f" --trusted-publishing
+            fi
+          done
