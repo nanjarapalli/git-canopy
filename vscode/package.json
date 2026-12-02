@@ -1,0 +1,77 @@
+{
+  "name": "git-canopy",
+  "displayName": "canopy",
+  "description": "Git history, branch map, line-by-line staging, merge preview and conflict resolution.",
+  "version": "0.7.0",
+  "publisher": "nanjarapalli",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nanjarapalli/git-canopy"
+  },
+  "homepage": "https://github.com/nanjarapalli/git-canopy",
+  "bugs": {
+    "url": "https://github.com/nanjarapalli/git-canopy/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "history",
+    "graph",
+    "branches",
+    "worktrees",
+    "staging",
+    "merge",
+    "rebase",
+    "conflicts"
+  ],
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#0c0c0e",
+    "theme": "dark"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "canopy.open",
+        "title": "Open",
+        "category": "canopy",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "canopy.openInBrowser",
+        "title": "Open in Browser",
+        "category": "canopy"
+      }
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "canopy.open",
+          "group": "navigation",
+          "when": "scmProvider == git"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "canopy.open",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@90"
+        }
+      ]
+    }
+  }
+}

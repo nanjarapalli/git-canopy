@@ -1,6 +1,6 @@
 // Branches tab: a branch map drawn against one base branch, worktrees, and
 // a panel with the commits and actions of the selected branch or tag.
-import { api, qs, el, $, run, confirm, dialog, toast, toastError, fmtRelative, avatar, showMenu, copy } from './util.js';
+import { api, qs, el, $, run, confirm, dialog, toast, toastError, fmtRelative, avatar, showMenu, copy, openExternal } from './util.js';
 import { icon } from './icons.js';
 import { laneColor } from './graph.js';
 import { parseDiff, renderDiff } from './diffview.js';
@@ -473,8 +473,8 @@ export class BranchesView {
     const w = this.app.web();
     if (!w || !branch) return [];
     return [
-      w.branch ? { label: `Open on ${w.name}`, action: () => window.open(w.branch(branch), '_blank', 'noopener') } : null,
-      w.request && branch !== this.base ? { label: `Create ${w.requestName}`, action: () => window.open(w.request(branch, this.base), '_blank', 'noopener') } : null,
+      w.branch ? { label: `Open on ${w.name}`, action: () => openExternal(w.branch(branch)) } : null,
+      w.request && branch !== this.base ? { label: `Create ${w.requestName}`, action: () => openExternal(w.request(branch, this.base)) } : null,
     ].filter(Boolean);
   }
 

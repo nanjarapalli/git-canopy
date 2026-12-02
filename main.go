@@ -31,6 +31,7 @@ func main() {
 	noBrowser := flag.Bool("no-browser", false, "print the URL but don't open a browser")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	keepRunning := flag.Bool("keep-running", false, "keep serving after the last browser tab is closed")
+	anyHost := flag.Bool("any-host", false, "accept any Host header (for editors that forward the port remotely)")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: git canopy [flags] [path]\n\nOpens a web UI for the git repository at path (default: current directory).\n\nFlags:\n")
 		flag.PrintDefaults()
@@ -76,6 +77,7 @@ func main() {
 	}
 	srv := newServer(repo, token, addr)
 	srv.life.enabled = !*keepRunning
+	srv.anyHost = *anyHost
 	if err := http.Serve(ln, srv); err != nil {
 		fail(err.Error())
 	}

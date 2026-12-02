@@ -128,3 +128,21 @@ func TestResolveConflict(t *testing.T) {
 		t.Fatal("path outside the repository was accepted")
 	}
 }
+
+func TestHostCheck(t *testing.T) {
+	s := &server{}
+	for _, h := range []string{"127.0.0.1:5000", "localhost:61234", "[::1]:80", "LOCALHOST:1"} {
+		if !s.hostOK(h) {
+			t.Errorf("%s refused", h)
+		}
+	}
+	for _, h := range []string{"evil.example:5000", "127.0.0.1.evil.example:80"} {
+		if s.hostOK(h) {
+			t.Errorf("%s accepted", h)
+		}
+	}
+	s.anyHost = true
+	if !s.hostOK("abc-5000.app.example.dev") {
+		t.Error("any-host refused a forwarded host")
+	}
+}

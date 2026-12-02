@@ -1,5 +1,5 @@
 // App shell: top bar, tabs, branches, stash, remotes and refresh.
-import { api, qs, el, $, run, dialog, confirm, menuBelow, toast, toastError, initSplitters, fmtDate, eventsURL, versionText } from './util.js';
+import { api, qs, el, $, run, dialog, confirm, menuBelow, toast, toastError, initSplitters, fmtDate, eventsURL, versionText, embedded, hostTheme } from './util.js';
 import { HistoryView } from './history.js';
 import { ChangesView } from './changes.js';
 import { BranchesView } from './branches.js';
@@ -31,7 +31,14 @@ class App {
     document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => this.showTab(b.dataset.tab)));
     $('#refresh-btn').onclick = () => this.refreshAll();
     hydrateIcons();
-    this.applyTheme(this.savedTheme());
+    this.applyTheme(embedded && hostTheme ? hostTheme : this.savedTheme());
+    // the editor tells us when its theme changes
+    addEventListener('message', (e) => {
+      if (e.source === window.parent && e.data?.type === 'canopy-theme') {
+        this.applyTheme(e.data.theme);
+        this.history.render();
+      }
+    });
     $('#branch-btn').onclick = () => this.branchMenu();
     $('#repo-btn').onclick = () => this.repoMenu();
     $('#palette-btn').onclick = () => this.palette();
@@ -79,7 +86,8 @@ class App {
         this.lost = true;
         document.body.append(el('div', { id: 'lost-banner' },
           el('strong', { text: 'canopy has stopped. ' }),
-          'Start it again (double-click git-canopy, or run ', el('code', { text: 'git canopy' }), ') to continue.'));
+          ...(embedded ? ['Close this tab and open canopy again from Source Control.']
+            : ['Start it again (double-click git-canopy, or run ', el('code', { text: 'git canopy' }), ') to continue.'])));
       }, 3000);
     };
   }

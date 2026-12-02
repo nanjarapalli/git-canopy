@@ -1,5 +1,5 @@
 // History view: commit graph (virtual list), find, commit details and diff.
-import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, showMenu, run, confirm, copy, toastError } from './util.js';
+import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, openExternal, showMenu, run, confirm, copy, toastError } from './util.js';
 import { GraphLayout, rowSVG, ROW_H } from './graph.js';
 import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderTree, renderFile, renderBlame } from './browse.js';
@@ -325,7 +325,7 @@ export class HistoryView {
           info.parents.length ? tr(info.parents.length > 1 ? 'Parents' : 'Parent', ...info.parents.flatMap((p) => [link(p), ' '])) : null,
           kids.length ? tr(kids.length > 1 ? 'Children' : 'Child', ...kids.flatMap((k) => [link(k), ' '])) : null,
           refs.length ? tr('Refs', refs.map((r) => r.short).join(', ')) : null,
-          this.app.web()?.commit ? tr('Online', el('a', { onclick: () => window.open(this.app.web().commit(info.hash), '_blank', 'noopener') }, `Open on ${this.app.web().name}`)) : null),
+          this.app.web()?.commit ? tr('Online', el('a', { onclick: () => openExternal(this.app.web().commit(info.hash)) }, `Open on ${this.app.web().name}`)) : null),
         el('div', { class: 'commit-msg' }, el('span', { class: 'title', text: title }), body.length ? '\n' + body.join('\n') : ''),
         info.parents.length > 1 ? el('p', { class: 'muted', text: 'Merge commit: the diff is against the first parent.' }) : null);
       this.renderDetail(main, files, headEl, parseDiff(d.diff), d.truncated, info.files, h);

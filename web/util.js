@@ -6,7 +6,24 @@ try {
   if (token) sessionStorage.setItem('canopy-token', token);
   else token = sessionStorage.getItem('canopy-token');
 } catch { /* storage blocked: keep the token in memory */ }
+// Inside an editor (?embed=vscode) links go to the editor, which opens
+// them in the browser; ?theme= carries the editor's light or dark theme.
+const remember = (k) => {
+  const v = params.get(k);
+  try {
+    if (v) sessionStorage.setItem('canopy-' + k, v);
+    return v || sessionStorage.getItem('canopy-' + k) || '';
+  } catch { return v || ''; }
+};
+export const embedded = remember('embed');
+export const hostTheme = remember('theme');
 if (params.has('t')) history.replaceState(null, '', location.pathname);
+
+/** Open a web page: in a new tab, or through the editor when embedded. */
+export function openExternal(url) {
+  if (embedded && window.parent !== window) window.parent.postMessage({ type: 'canopy-open', url }, '*');
+  else window.open(url, '_blank', 'noopener');
+}
 
 /** URL of the event stream that keeps the server alive while the page is open. */
 export const eventsURL = () => '/api/events?t=' + encodeURIComponent(token || '');

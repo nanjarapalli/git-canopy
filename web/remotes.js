@@ -1,5 +1,5 @@
 // Remotes: platform links (GitHub, GitLab, …) and the remotes dialog.
-import { api, el, run, dialog, confirm, toast, copy } from './util.js';
+import { api, el, run, dialog, confirm, toast, copy, openExternal } from './util.js';
 
 const PLATFORMS = {
   github: 'GitHub', gitlab: 'GitLab', bitbucket: 'Bitbucket', azure: 'Azure DevOps',
@@ -24,7 +24,7 @@ export function webLinks(r) {
   }
 }
 
-export const openWeb = (url) => window.open(url, '_blank', 'noopener');
+export const openWeb = openExternal;
 
 /** List, add, rename, re-point and remove remotes. */
 export async function remotesDialog(app) {

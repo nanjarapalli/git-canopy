@@ -23,21 +23,19 @@ import (
 const maxDiffBytes = 4 << 20
 
 type server struct {
-	repo  atomic.Pointer[Repo] // nil until a repository is opened
-	token string
-	hosts map[string]bool
-	mux   *http.ServeMux
-	mu    sync.Mutex // one write command at a time
-	life  *lifetime
+	repo    atomic.Pointer[Repo] // nil until a repository is opened
+	token   string
+	anyHost bool // allow any Host header (behind an editor's port forwarder)
+	mux     *http.ServeMux
+	mu      sync.Mutex // one write command at a time
+	life    *lifetime
 }
 
 type handlerFunc func(r *http.Request) (any, error)
 
 func newServer(repo *Repo, token, addr string) *server {
-	_, port, _ := net.SplitHostPort(addr)
 	s := &server{
 		token: token,
-		hosts: map[string]bool{addr: true, "localhost:" + port: true, "127.0.0.1:" + port: true},
 		mux:   http.NewServeMux(),
 	}
 	if repo != nil {
@@ -104,7 +102,7 @@ func newServer(repo *Repo, token, addr string) *server {
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// A Host check blocks DNS-rebinding pages; the token blocks every other
 	// site in the browser from calling the API.
-	if !s.hosts[r.Host] {
+	if !s.hostOK(r.Host) {
 		http.Error(w, "unknown host", http.StatusForbidden)
 		return
 	}
@@ -121,6 +119,23 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mux.ServeHTTP(w, r)
+}
+
+// hostOK accepts local host names on any port: an editor may forward
+// canopy to another local port. Other names would mean DNS rebinding.
+func (s *server) hostOK(host string) bool {
+	if s.anyHost {
+		return true
+	}
+	name := host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		name = h
+	}
+	switch strings.Trim(strings.ToLower(name), "[]") {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return false
 }
 
 func (s *server) get(path string, h handlerFunc) {
