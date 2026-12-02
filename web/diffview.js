@@ -285,7 +285,7 @@ export function renderDiff(container, files, opts = {}) {
         // lines is paired with the added lines that follow it
         const L = h.lines;
         const half = (l, li, side) => {
-          if (!l) return el('div', { class: 'sh empty' }, el('span', { class: 'ln' }), el('span', { class: 'code' }));
+          if (!l) return el('div', { class: 'sh blank' }, el('span', { class: 'ln' }), el('span', { class: 'code' }));
           const cls = l.t === '+' ? 'add' : l.t === '-' ? 'del' : 'ctx';
           const node = el('div', { class: 'sh ' + cls },
             el('span', { class: 'ln', text: side === 'l' ? (l.o ?? '') : (l.n ?? '') }),

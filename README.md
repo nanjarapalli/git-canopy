@@ -4,6 +4,8 @@ A simple git app in your browser: explore your history, see your branches at a g
 
 One small program, nothing to install. You only need [git](https://git-scm.com/downloads).
 
+![canopy](docs/images/history.png)
+
 ## Start
 
 Download from [Releases](https://github.com/nanjarapalli/git-canopy/releases/latest).
@@ -19,7 +21,7 @@ chmod +x git-canopy-linux-amd64
 ./git-canopy-linux-amd64
 ```
 
-**VS Code** (and editors that install `.vsix`): download the `.vsix` for your system, then Extensions → `…` → **Install from VSIX**. Open it from the **canopy** button in Source Control.
+**VS Code:** install **gitcanopy** from the Extensions view (VS Code Marketplace or Open VSX), or the `.vsix` for your system via Extensions → `…` → **Install from VSIX**. Open it from the **canopy** button in Source Control.
 
 **With Go:**
 

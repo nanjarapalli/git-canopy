@@ -1077,7 +1077,7 @@ body { letter-spacing: -0.006em; }
 .sh.del .code { color: var(--del-fg); }
 .sh.add .wd { background: var(--add-word); border-radius: 2px; }
 .sh.del .wd { background: var(--del-word); border-radius: 2px; }
-.sh.empty { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--border) 45%, transparent) 6px 7px); }
+.sh.blank { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--border) 45%, transparent) 6px 7px); }
 .interactive .sh.add, .interactive .sh.del { cursor: pointer; }
 .sh.add.picked { background: var(--add-sel); }
 .sh.del.picked { background: var(--del-sel); }

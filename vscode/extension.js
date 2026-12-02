@@ -266,11 +266,30 @@ async function checkUpdate(ctx, { interactive = false, direct = false } = {}) {
   if (again === 'Reload') vscode.commands.executeCommand('workbench.action.reloadWindow');
 }
 
+// The extension was published as nanjarapalli.git-canopy before; that ID
+// is retired. If it is still installed, remove it so canopy isn't there twice.
+const OLD_IDS = ['nanjarapalli.git-canopy'];
+
+async function retireOldIds(ctx) {
+  for (const id of OLD_IDS) {
+    if (id === ctx.extension.id.toLowerCase() || !vscode.extensions.getExtension(id)) continue;
+    try {
+      await vscode.commands.executeCommand('workbench.extensions.uninstallExtension', id);
+      const pick = await vscode.window.showInformationMessage('canopy now installs as "gitcanopy"; the old copy was removed. Reload to finish.', 'Reload');
+      if (pick) vscode.commands.executeCommand('workbench.action.reloadWindow');
+    } catch { /* keep going; the user can remove it by hand */ }
+  }
+}
+
 function activate(ctx) {
-  ctx.subscriptions.push(
-    vscode.commands.registerCommand('canopy.checkForUpdates', () => checkUpdate(ctx, { interactive: true })),
-    vscode.commands.registerCommand('canopy.open', (arg) => openPanel(ctx, arg)),
-    vscode.commands.registerCommand('canopy.openInBrowser', (arg) => openInBrowser(ctx, arg)));
+  retireOldIds(ctx);
+  // the old copy may still hold these command names until the reload
+  const command = (id, fn) => {
+    try { ctx.subscriptions.push(vscode.commands.registerCommand(id, fn)); } catch { /* registered by the old copy */ }
+  };
+  command('canopy.checkForUpdates', () => checkUpdate(ctx, { interactive: true }));
+  command('canopy.open', (arg) => openPanel(ctx, arg));
+  command('canopy.openInBrowser', (arg) => openInBrowser(ctx, arg));
   const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
   item.text = '$(git-branch) canopy';
   item.tooltip = 'Open canopy for this folder';
