@@ -65,12 +65,18 @@ export class Updater {
     const overlay = el('div', { id: 'upd-overlay' }, el('div', { class: 'upd-card' }, el('div', { class: 'upd-spin' }), text));
     document.body.append(overlay);
     this.app.updating = true;
+    let res;
     try {
-      await api('update/apply', {});
+      res = await api('update/apply', {});
     } catch (e) {
       overlay.remove();
       this.app.updating = false;
       toastError(e);
+      return;
+    }
+    if (res && res.restart === false) {
+      text.textContent = `Updated to canopy ${target}. Close this tab and open canopy again to continue.`;
+      overlay.querySelector('.upd-spin')?.remove();
       return;
     }
     text.textContent = `Restarting canopy ${target}…`;
@@ -79,7 +85,15 @@ export class Updater {
       try {
         const info = await api('info');
         if (info.version === target) { location.reload(); return; }
-      } catch { /* still restarting */ }
+      } catch (e) {
+        // the new program is up but uses a new key (versions before
+        // one-click updates): it needs a fresh start from the user
+        if (/token/i.test(e.message)) {
+          text.textContent = `Updated to canopy ${target}. Close this tab and open canopy again to continue.`;
+          overlay.querySelector('.upd-spin')?.remove();
+          return;
+        }
+      }
       if (Date.now() > until) {
         text.textContent = 'canopy didn’t come back. Start it again; the update is installed.';
         return;

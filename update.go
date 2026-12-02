@@ -23,6 +23,9 @@ import (
 // points somewhere else (a test server, a mirror).
 const releasesAPI = "https://api.github.com/repos/nanjarapalli/git-canopy/releases/latest"
 
+// The last release that can't restart on the same port and key.
+const lastWithoutHandover = "0.8.0"
+
 func updateURL() string {
 	if u := os.Getenv("CANOPY_UPDATE_URL"); u != "" {
 		return u
@@ -291,11 +294,18 @@ func (s *server) updateApply(r *http.Request) (any, error) {
 	if runtime.GOOS != "windows" {
 		os.Remove(old)
 	}
+	// Releases up to 0.8.0 can't take over the port and key, so they are
+	// not restarted: canopy stops and the user opens it again.
+	handover := newer(rel.Tag, lastWithoutHandover)
 	go func() {
 		time.Sleep(400 * time.Millisecond) // let this answer reach the page
-		s.restart(exe)
+		if handover {
+			s.restart(exe)
+		}
+		s.mu.Lock()
+		os.Exit(0)
 	}()
-	return map[string]string{"version": strings.TrimPrefix(rel.Tag, "v")}, nil
+	return map[string]any{"version": strings.TrimPrefix(rel.Tag, "v"), "restart": handover}, nil
 }
 
 // restart starts the new program on the same port with the same key, then
