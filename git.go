@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 )
 
 // gitBin is the git executable; findGit may replace it with a full path.
@@ -81,7 +83,11 @@ type GitError struct {
 func (e *GitError) Error() string { return e.Msg }
 
 func runGit(dir string, stdin []byte, readOnly bool, args ...string) (stdout, stderr []byte, err error) {
-	cmd := exec.Command(gitBin, append(append([]string{}, baseArgs...), args...)...)
+	return runGitCtx(context.Background(), dir, stdin, readOnly, args...)
+}
+
+func runGitCtx(ctx context.Context, dir string, stdin []byte, readOnly bool, args ...string) (stdout, stderr []byte, err error) {
+	cmd := exec.CommandContext(ctx, gitBin, append(append([]string{}, baseArgs...), args...)...)
 	cmd.Dir = dir
 	cmd.Env = gitEnv(readOnly)
 	hideWindow(cmd)
@@ -93,6 +99,9 @@ func runGit(dir string, stdin []byte, readOnly bool, args ...string) (stdout, st
 	cmd.Stderr = &errb
 	err = cmd.Run()
 	if err != nil {
+		if ctx.Err() == context.DeadlineExceeded {
+			return nil, nil, &GitError{Args: args, Msg: fmt.Sprintf("git %s took too long and was stopped. If it was waiting for a login, sign in with git in a terminal once, then try again.", args[0])}
+		}
 		var exitErr *exec.ExitError
 		if !errors.As(err, &exitErr) {
 			return nil, nil, fmt.Errorf("cannot run git: %w", err)
@@ -137,6 +146,18 @@ func (r *Repo) read(args ...string) ([]byte, error) {
 // write runs a command that changes the repository and returns stdout+stderr.
 func (r *Repo) write(stdin []byte, args ...string) (string, error) {
 	out, errb, err := runGit(r.root, stdin, false, args...)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out) + "\n" + string(errb)), nil
+}
+
+// writeSlow is write for commands that talk to a remote; it gives up after
+// the timeout so an unanswered login prompt can't block canopy.
+func (r *Repo) writeSlow(timeout time.Duration, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	out, errb, err := runGitCtx(ctx, r.root, nil, false, args...)
 	if err != nil {
 		return "", err
 	}

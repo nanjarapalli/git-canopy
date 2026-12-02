@@ -6,6 +6,9 @@ import { parseDiff, renderDiff } from './diffview.js';
 import { showPicker } from './picker.js';
 import { hydrateIcons, icon } from './icons.js';
 import { openPalette } from './palette.js';
+import { openCleanup } from './cleanup.js';
+
+const REMOTE_DEFAULTS = { remote: '', prune: true, pruneTags: false, tags: false, mode: '', autostash: false };
 
 const THEMES = ['system', 'light', 'dark'];
 
@@ -28,6 +31,8 @@ class App {
     $('#palette-btn').onclick = () => this.palette();
     $('#theme-btn').onclick = () => this.cycleTheme();
     $('#help-btn').onclick = () => this.shortcuts();
+    $('#remote-opts').onclick = () => this.remoteOptions();
+    $('#cleanup-btn').onclick = () => openCleanup(this);
     $('#stash-btn').onclick = () => this.stashMenu();
     document.querySelectorAll('[data-remote]').forEach((b) => (b.onclick = () => this.remote(b.dataset.remote)));
 
@@ -154,6 +159,7 @@ class App {
     $('#repo-btn').title = `${i.root}\nSwitch repository (Ctrl+O)`;
     $('.brand').title = versionText(i);
     this.renderTracking();
+    this.renderRemoteTitles();
     $('#branch-name').textContent = i.branch || (i.head ? `detached at ${i.head.slice(0, 8)}` : 'no commits');
     const n = this.status.length;
     const badge = $('#changes-count');
@@ -211,10 +217,76 @@ class App {
       const b = $(id);
       b.hidden = !n;
       b.textContent = n;
-      b.parentElement.title = n ? `${n} commit${n > 1 ? 's' : ''} to ${what}` : `${what[0].toUpperCase()}${what.slice(1)} the current branch`;
+      b.parentElement.title = n ? `${n} commit${n > 1 ? 's' : ''} to ${what}` : (b.parentElement.dataset.base || `${what[0].toUpperCase()}${what.slice(1)} the current branch`);
     };
     set('#ahead', ahead, 'push');
     set('#behind', behind, 'pull');
+  }
+
+  // ---------- fetch & pull options ----------
+
+  remoteOpts() {
+    try { return { ...REMOTE_DEFAULTS, ...JSON.parse(localStorage.getItem('canopy-remote') || '{}') }; } catch { return { ...REMOTE_DEFAULTS }; }
+  }
+
+  fetchLabel() {
+    const o = this.remoteOpts();
+    return ['git fetch', o.remote || '--all', (o.prune || o.pruneTags) && '-p', o.pruneTags && '-P', o.tags && '--tags'].filter(Boolean).join(' ');
+  }
+
+  renderRemoteTitles() {
+    const o = this.remoteOpts();
+    document.querySelector('[data-remote=fetch]').title = `Fetch: ${this.fetchLabel()}`;
+    document.querySelector('[data-remote=pull]').dataset.base = `Pull: git pull${o.mode ? ' --' + (o.mode === 'merge' ? 'no-rebase' : o.mode) : ''}${o.autostash ? ' --autostash' : ''}`;
+  }
+
+  async remoteOptions() {
+    const o = this.remoteOpts();
+    const remotes = this.info.remotes || [];
+    const select = el('select', null,
+      el('option', { value: '', text: 'All remotes (--all)' }),
+      ...remotes.map((r) => el('option', { value: r, text: r })));
+    select.value = remotes.includes(o.remote) ? o.remote : '';
+    const box = (checked, label, hint) => {
+      const i = el('input', { type: 'checkbox', checked });
+      return [i, el('label', { class: 'check opt' }, i, el('span', null, label, el('span', { class: 'muted', text: '  ' + hint })))];
+    };
+    const [prune, pruneEl] = box(o.prune, 'Prune', '-p: remove remote branches deleted on the server');
+    const [pruneTags, pruneTagsEl] = box(o.pruneTags, 'Prune tags', '-P: remove local tags that are gone on the remote');
+    const [tags, tagsEl] = box(o.tags, 'All tags', '--tags: fetch every tag');
+    const mode = el('select', null,
+      el('option', { value: '', text: 'Git default (pull.rebase setting)' }),
+      el('option', { value: 'merge', text: 'Merge (--no-rebase)' }),
+      el('option', { value: 'rebase', text: 'Rebase (--rebase)' }),
+      el('option', { value: 'ff-only', text: 'Fast-forward only (--ff-only)' }));
+    mode.value = o.mode;
+    const [autostash, autostashEl] = box(o.autostash, 'Autostash', '--autostash: stash local changes around the pull');
+    const preview = el('code', { class: 'cmd-preview' });
+    const values = () => ({ remote: select.value, prune: prune.checked, pruneTags: pruneTags.checked, tags: tags.checked, mode: mode.value, autostash: autostash.checked });
+    const update = () => {
+      const v = values();
+      preview.textContent = ['git fetch', v.remote || '--all', (v.prune || v.pruneTags) && '-p', v.pruneTags && '-P', v.tags && '--tags'].filter(Boolean).join(' ')
+        + '\n' + ['git pull', v.mode && (v.mode === 'merge' ? '--no-rebase' : '--' + v.mode), v.autostash && '--autostash'].filter(Boolean).join(' ');
+    };
+    const body = el('div', { class: 'opts', oninput: update, onchange: update },
+      el('h4', { text: 'Fetch' }),
+      el('label', { class: 'field' }, el('span', { text: 'From' }), select),
+      pruneEl, pruneTagsEl, tagsEl,
+      el('h4', { text: 'Pull' }),
+      el('label', { class: 'field' }, el('span', { text: 'How to combine' }), mode),
+      autostashEl,
+      el('h4', { text: 'Commands' }),
+      preview);
+    update();
+    const v = await dialog({
+      title: 'Fetch and pull options', body, ok: 'Save', cancel: 'Cancel',
+      extra: [{ label: 'Save and fetch', action: 'fetch' }],
+    });
+    if (!v) return;
+    try { localStorage.setItem('canopy-remote', JSON.stringify(values())); } catch { /* ignore */ }
+    this.renderRemoteTitles();
+    if (v._action === 'fetch') this.remote('fetch');
+    else toast('Saved. Fetch now runs: ' + this.fetchLabel());
   }
 
   // ---------- theme ----------
@@ -248,7 +320,9 @@ class App {
       act('Go to History', 'history', 'Alt+1', () => this.showTab('history')),
       act('Go to Changes', 'changes', 'Alt+2', () => this.showTab('changes')),
       act('Commit staged changes', 'commit', 'Ctrl+Enter', () => { this.showTab('changes'); $('#commit-msg').focus(); }),
-      act('Fetch all remotes', 'fetch', '', () => this.remote('fetch')),
+      act('Fetch', 'fetch', this.fetchLabel(), () => this.remote('fetch')),
+      act('Fetch and pull options…', 'sliders', '', () => this.remoteOptions()),
+      act('Clean up: prune, delete merged branches, purge…', 'broom', '', () => openCleanup(this)),
       act('Pull', 'pull', '', () => this.remote('pull')),
       act('Push', 'push', '', () => this.remote('push')),
       act('New branch…', 'branch', '', () => this.createBranch('HEAD')),
@@ -484,7 +558,9 @@ class App {
     btn.classList.add('running');
     const slow = setTimeout(() => toast(`Still running git ${op}. If it needs a login, a sign-in window may be open behind the browser.`, 'info', 8000), 8000);
     try {
-      await run(() => api('remote', { op }), { ok: { fetch: 'Fetched', pull: 'Pulled', push: 'Pushed' }[op] });
+      const o = this.remoteOpts();
+      const res = await run(() => api('remote', { op, ...o }), { quiet: true });
+      if (res) toast(`${{ fetch: 'Fetched', pull: 'Pulled', push: 'Pushed' }[op]}: ${res.command}${res.output ? '\n\n' + res.output : ''}`);
     } finally {
       clearTimeout(slow);
       btn.disabled = false;

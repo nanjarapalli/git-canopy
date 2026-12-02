@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -80,6 +81,8 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.post("/api/sequencer", s.sequencer)
 	s.post("/api/stash", s.stash)
 	s.post("/api/remote", s.remote)
+	s.get("/api/cleanup", s.cleanupPreview)
+	s.post("/api/cleanup", s.cleanup)
 	return s
 }
 
@@ -1015,38 +1018,77 @@ func (s *server) stash(r *http.Request) (any, error) {
 
 // ---------- remotes ----------
 
+const remoteTimeout = 5 * time.Minute
+
+// remote runs fetch, pull or push with the options chosen in the UI.
 func (s *server) remote(r *http.Request) (any, error) {
 	var req struct {
-		Op string `json:"op"` // fetch, pull, push
+		Op        string `json:"op"`        // fetch, pull, push
+		Remote    string `json:"remote"`    // fetch: one remote; empty means all
+		Prune     bool   `json:"prune"`     // fetch -p
+		PruneTags bool   `json:"pruneTags"` // fetch -P
+		Tags      bool   `json:"tags"`      // fetch --tags
+		Mode      string `json:"mode"`      // pull: "", rebase, ff-only, merge
+		Autostash bool   `json:"autostash"` // pull --autostash
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
+	repo := s.cur()
+	out, _ := repo.read("remote")
+	remotes := strings.Fields(string(out))
+	if len(remotes) == 0 {
+		return nil, errors.New("this repository has no remote")
+	}
 	var args []string
 	switch req.Op {
 	case "fetch":
-		args = []string{"fetch", "--all", "--prune"}
+		args = []string{"fetch"}
+		if req.Remote == "" {
+			args = append(args, "--all")
+		} else if !slices.Contains(remotes, req.Remote) {
+			return nil, fmt.Errorf("unknown remote %q", req.Remote)
+		}
+		if req.Prune || req.PruneTags {
+			args = append(args, "--prune")
+		}
+		if req.PruneTags {
+			args = append(args, "--prune-tags")
+		}
+		if req.Tags {
+			args = append(args, "--tags")
+		}
+		if req.Remote != "" {
+			args = append(args, req.Remote)
+		}
 	case "pull":
 		args = []string{"pull"}
+		switch req.Mode {
+		case "":
+		case "rebase":
+			args = append(args, "--rebase")
+		case "ff-only":
+			args = append(args, "--ff-only")
+		case "merge":
+			args = append(args, "--no-rebase")
+		default:
+			return nil, fmt.Errorf("unknown pull mode %q", req.Mode)
+		}
+		if req.Autostash {
+			args = append(args, "--autostash")
+		}
 	case "push":
 		args = []string{"push"}
-		if _, err := s.cur().read("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"); err != nil {
-			out, _ := s.cur().read("remote")
-			remotes := strings.Fields(string(out))
-			if len(remotes) == 0 {
-				return nil, errors.New("this repository has no remote to push to")
-			}
+		if _, err := repo.read("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"); err != nil {
 			remote := remotes[0]
-			for _, rm := range remotes {
-				if rm == "origin" {
-					remote = rm
-				}
+			if slices.Contains(remotes, "origin") {
+				remote = "origin"
 			}
 			args = []string{"push", "-u", remote, "HEAD"}
 		}
 	default:
 		return nil, fmt.Errorf("unknown remote operation %q", req.Op)
 	}
-	out, err := s.cur().write(nil, args...)
-	return map[string]string{"output": out}, err
+	res, err := repo.writeSlow(remoteTimeout, args...)
+	return map[string]string{"output": res, "command": "git " + strings.Join(args, " ")}, err
 }

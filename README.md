@@ -81,6 +81,14 @@ Click the repository name at the top left (or press **Ctrl+O**) to open another 
 - **Search (Ctrl+K)**: one box for every action, branch, repository and loaded commit.
 - Branch switcher (**Ctrl+B**) with ahead/behind counts against the upstream.
 - Fetch, Pull and Push, with the number of commits to pull or push. Push sets the upstream on the first push.
+- Fetch and pull options (the ▾ next to Push): all remotes or one, prune `-p`, prune tags `-P`, all tags `--tags`; pull by merge, rebase or fast-forward only, with autostash. The choice is remembered and the exact command is shown.
+- **Clean up**: purge commands, each with a preview and a confirmation:
+  - prune remote branches deleted on the server (`git remote prune`);
+  - delete local branches already merged, or whose remote branch is gone;
+  - delete untracked files, or chosen ignored files (`git clean`);
+  - clear all stashes, prune stale worktrees;
+  - optimize (`git gc`), or purge unreachable objects (`git reflog expire --expire=now --all` + `git gc --prune=now`).
+- Commands that talk to a remote stop after 5 minutes, so a login prompt nobody answers can't block canopy.
 - Stashes: stash changes, or open a stash to see its diff and apply, pop or drop it.
 - Theme: system, light or dark.
 - **?** shows all keyboard shortcuts.
@@ -109,9 +117,10 @@ The UI is plain HTML, CSS and JavaScript in `web/`, embedded in the binary; ther
 | `api.go` | HTTP API; every git command canopy runs is here |
 | `browse.go` | File tree, file content and blame |
 | `repos.go` | Repository picker: folders, recent list, switching |
+| `cleanup.go` | Clean-up previews and purge commands |
 | `lifetime.go` | Stops the server after the last browser tab closes |
 | `git.go` | Runs git with stable output settings |
 | `patch.go` | Builds the partial patches used to stage, unstage or discard single lines |
 | `console_*.go` | Windows: no console window, message box for errors |
 | `version.go` | Version and build time |
-| `web/` | The UI: `history.js`, `graph.js`, `changes.js`, `diffview.js`, `browse.js`, `picker.js`, `palette.js`, `app.js` |
+| `web/` | The UI: `history.js`, `graph.js`, `changes.js`, `diffview.js`, `browse.js`, `picker.js`, `palette.js`, `cleanup.js`, `app.js` |
