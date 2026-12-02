@@ -82,6 +82,11 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.get("/api/cleanup", s.cleanupPreview)
 	s.get("/api/branchmap", s.branchMap)
 	s.get("/api/insights", s.insights)
+	s.get("/api/filelog", s.fileLog)
+	s.get("/api/contains", s.contains)
+	s.get("/api/compare2", s.compareVersions)
+	s.get("/api/linelog", s.lineLog)
+	s.post("/api/restorefile", s.restoreFile)
 	s.get("/api/remotes", s.remotes)
 	s.post("/api/remotes/edit", s.remoteEdit)
 	s.post("/api/clone", s.clone)
@@ -481,6 +486,9 @@ func (s *server) commitDiff(r *http.Request) (any, error) {
 	args := diffTreeArgs(h, parents, "-p", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/")
 	if p := r.URL.Query().Get("path"); p != "" {
 		args = append(args, "--", p)
+		if old := r.URL.Query().Get("old"); old != "" && old != p {
+			args = append(args, old) // renamed in this commit
+		}
 	}
 	out, err := s.cur().read(args...)
 	if err != nil {

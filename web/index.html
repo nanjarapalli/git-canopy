@@ -21,6 +21,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="history" class="active" title="History (Alt+1)"><i data-icon="history"></i><span class="tl">History</span></button>
     <button role="tab" data-tab="branches" title="Branches and worktrees (Alt+3)"><i data-icon="branch"></i><span class="tl">Branches</span></button>
+    <button role="tab" data-tab="inspect" title="Inspect a file (Alt+5)"><i data-icon="inspect"></i><span class="tl">Inspect</span></button>
     <button role="tab" data-tab="insights" title="Insights (Alt+4)"><i data-icon="chart"></i><span class="tl">Insights</span></button>
     <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i><span class="tl">Changes</span> <span id="changes-count" class="badge" hidden></span></button>
   </nav>
@@ -85,6 +86,36 @@
       </div>
       <div class="splitter" data-dir="h" data-var="--panel-w" data-min="260" data-reverse="1"></div>
       <aside id="bm-panel"></aside>
+    </div>
+  </section>
+
+  <section id="view-inspect" class="view">
+    <div class="toolbar">
+      <div class="in-picker">
+        <input id="in-file" type="search" placeholder="Inspect a file: type part of its name…" spellcheck="false" autocomplete="off">
+        <ul id="in-suggest" class="in-suggest" hidden></ul>
+      </div>
+      <select id="in-ref" title="Which history to look at"></select>
+      <button id="in-filters-btn" class="small">Filters</button>
+    </div>
+    <div id="in-filters" class="toolbar in-filters" hidden>
+      <label>Author <input id="in-author" type="text" placeholder="name or email" spellcheck="false"></label>
+      <label>From <input id="in-since" type="date"></label>
+      <label>To <input id="in-until" type="date"></label>
+      <label>Message <input id="in-grep" type="text" placeholder="text in the message" spellcheck="false"></label>
+      <label title="Changes that added or removed this text">Code change <input id="in-pickaxe" type="text" placeholder="added or removed text" spellcheck="false"></label>
+      <label class="check"><input id="in-regex" type="checkbox"> Pattern</label>
+      <label class="check"><input id="in-follow" type="checkbox"> Follow renames</label>
+      <label class="check"><input id="in-merges" type="checkbox"> Merges</label>
+      <button id="in-clear" class="small">Clear</button>
+    </div>
+    <div id="in-split">
+      <div id="in-left">
+        <div id="in-summary"></div>
+        <div id="in-list" tabindex="0"></div>
+      </div>
+      <div class="splitter" data-dir="h" data-var="--in-left" data-min="300"></div>
+      <div id="in-detail"></div>
     </div>
   </section>
 

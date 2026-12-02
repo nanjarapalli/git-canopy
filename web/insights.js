@@ -104,7 +104,7 @@ export class InsightsView {
       el('button', { class: 'small', onclick: () => { this.tableView = !this.tableView; this.render(); } }, this.tableView ? 'Chart' : 'Table'));
     const heat = card('When work happens', "By weekday and hour, author's local time");
     const people = card('Top contributors', `${fmtN(s.authors)} people`);
-    const hot = card('Most changed files', `Latest ${fmtN(Math.min(s.commits, 3000))} commits · click for history`);
+    const hot = card('Most changed files', `Latest ${fmtN(Math.min(s.commits, 3000))} commits · click to inspect`);
     const types = card('File types', `${fmtN(d.files.files)} files · ${fmtSize(d.files.bytes)} at HEAD`);
 
     this.body.replaceChildren(tiles, el('div', { class: 'ins-grid' },
@@ -115,7 +115,7 @@ export class InsightsView {
     else activityChart(activity.body, d);
     heatmap(heat.body, d.heatmap);
     contributors(people.body, d.authors, s.commits);
-    hotspotList(hot.body, d.hotspots, (p) => this.app.fileHistory(p));
+    hotspotList(hot.body, d.hotspots, (p) => this.app.inspect(p));
     fileTypes(types.body, d.files);
   }
 }

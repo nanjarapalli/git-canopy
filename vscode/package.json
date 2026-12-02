@@ -2,7 +2,7 @@
   "name": "git-canopy",
   "displayName": "canopy",
   "description": "Git history, branch map, line-by-line staging, merge preview and conflict resolution.",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "publisher": "nanjarapalli",
   "repository": {
     "type": "git",

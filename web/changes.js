@@ -251,6 +251,7 @@ export class ChangesView {
         : { label: f.conflict ? 'Mark as resolved' : 'Stage', action: () => this.toggleStage(f) },
       !staged ? { label: f.untracked ? 'Delete file…' : 'Discard changes…', danger: true, action: () => this.discardFile(f) } : null,
       '-',
+      !f.untracked && f.code !== 'A' ? { label: 'Inspect file', action: () => this.app.inspect(f.path) } : null,
       !f.untracked && f.code !== 'A' ? { label: 'Blame', action: () => this.blame(f) } : null,
       !f.untracked ? { label: 'Show history of this file', action: () => this.app.fileHistory(f.path) } : null,
       { label: 'Copy path', action: () => copy(f.path) },

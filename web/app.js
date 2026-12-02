@@ -4,6 +4,7 @@ import { HistoryView } from './history.js';
 import { ChangesView } from './changes.js';
 import { BranchesView } from './branches.js';
 import { InsightsView } from './insights.js';
+import { InspectView } from './inspect.js';
 import { parseDiff, renderDiff } from './diffview.js';
 import { showPicker } from './picker.js';
 import { hydrateIcons, icon } from './icons.js';
@@ -26,6 +27,7 @@ class App {
     this.changes = new ChangesView(this);
     this.branches = new BranchesView(this);
     this.insights = new InsightsView(this);
+    this.inspector = new InspectView(this);
     this.sig = '';
 
     document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => this.showTab(b.dataset.tab)));
@@ -61,6 +63,7 @@ class App {
       else if (e.altKey && e.key === '2') this.showTab('changes');
       else if (e.altKey && e.key === '3') this.showTab('branches');
       else if (e.altKey && e.key === '4') this.showTab('insights');
+      else if (e.altKey && e.key === '5') this.showTab('inspect');
       else if (e.key === '?' && !typing && !mod) { e.preventDefault(); this.shortcuts(); }
     });
     // pick up changes made outside canopy
@@ -98,7 +101,14 @@ class App {
     if (name === 'history') { this.history.render(); this.history.list.focus(); }
     if (name === 'branches') this.branches.load();
     if (name === 'insights') this.insights.load();
+    if (name === 'inspect') this.inspector.show();
     this.tab = name;
+  }
+
+  /** Open the file inspector on a file, optionally at one commit. */
+  inspect(path, h) {
+    this.showTab('inspect');
+    this.inspector.open(path, h);
   }
 
   fileHistory(path) {
@@ -363,6 +373,7 @@ class App {
       act('Go to Changes', 'changes', 'Alt+2', () => this.showTab('changes')),
       act('Go to Branches and worktrees', 'branch', 'Alt+3', () => this.showTab('branches')),
       act('Go to Insights: repository metrics', 'chart', 'Alt+4', () => this.showTab('insights')),
+      act('Inspect a file: who changed it, when and why', 'inspect', 'Alt+5', () => { this.showTab('inspect'); setTimeout(() => $('#in-file').focus(), 50); }),
       act('Add worktree…', 'folder', '', () => { this.showTab('branches'); this.branches.addWorktree(); }),
       act('Commit staged changes', 'commit', 'Ctrl+Enter', () => { this.showTab('changes'); $('#commit-msg').focus(); }),
       act('Fetch', 'fetch', this.fetchLabel(), () => this.remote('fetch')),
@@ -392,6 +403,10 @@ class App {
       if (r.path.replace(/\\/g, '/') === this.info.root) continue;
       items.push({ group: 'Repositories', icon: 'repo', label: `Open ${r.name}`, hint: r.path, run: () => this.switchRepo(r.path) });
     }
+    for (const p of this.inspector.files?.paths || []) {
+      items.push({ group: 'Files', icon: 'inspect', label: `Inspect ${p}`, searchOnly: true, run: () => this.inspect(p) });
+    }
+    this.inspector.loadFiles();
     for (const c of this.history.commits.slice(0, 5000)) {
       if (c.pseudo) continue;
       items.push({ group: 'Commits', icon: 'commit', label: c.s, hint: `${c.h.slice(0, 8)} · ${c.an}`, searchOnly: true, run: () => { this.showTab('history'); this.history.jump(c.h); } });
@@ -419,7 +434,7 @@ class App {
       ...row('Ctrl K', 'Search actions, branches, repositories and commits'),
       ...row('Ctrl O', 'Open another repository'),
       ...row('Ctrl B', 'Switch branch'),
-      ...row('Alt 1 / 2 / 3 / 4', 'History / Changes / Branches / Insights'),
+      ...row('Alt 1 – 5', 'History · Changes · Branches · Insights · Inspect'),
       ...row('F5', 'Refresh'),
       ...row('?', 'This list'),
       el('h4', { text: 'History' }),

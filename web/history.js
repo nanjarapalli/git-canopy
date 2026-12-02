@@ -397,6 +397,7 @@ export class HistoryView {
         oncontextmenu: (e) => {
           e.preventDefault();
           showMenu(e.clientX, e.clientY, [
+            { label: 'Inspect file', action: () => this.app.inspect(f.path, real ? h : undefined) },
             real ? { label: 'View file at this commit', disabled: !exists, action: () => this.showFile(h, f.path, 'file') } : null,
             real ? { label: 'Blame at this commit', disabled: !exists, action: () => this.showFile(h, f.path, 'blame') } : null,
             { label: 'Show history of this file', action: () => { $('#path-filter').value = f.path; this.reload(); } },
@@ -444,7 +445,8 @@ export class HistoryView {
       el('span', { class: 'path', title: path, text: path }),
       el('span', { class: 'muted sha', text: h.slice(0, 8) }),
       el('span', { class: 'seg' }, btn('file', 'Content'), btn('blame', 'Blame')),
-      el('button', { class: 'small', onclick: () => this.app.fileHistory(path) }, 'History'));
+      el('button', { class: 'small', onclick: () => this.app.fileHistory(path) }, 'History'),
+      el('button', { class: 'small', onclick: () => this.app.inspect(path, h) }, 'Inspect'));
     const body = el('div', null, el('div', { class: 'empty', text: mode === 'blame' ? 'Running git blame…' : 'Loading…' }));
     main.replaceChildren(head, body);
     main.scrollTop = 0;

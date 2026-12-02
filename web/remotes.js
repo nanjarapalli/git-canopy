@@ -15,11 +15,11 @@ export function webLinks(r) {
   const w = r.web;
   const name = platformName(r.platform);
   switch (r.platform) {
-    case 'github': return { name, repo: w, commit: (h) => `${w}/commit/${h}`, branch: (b) => `${w}/tree/${enc(b)}`, request: (b, base) => `${w}/compare/${enc(base)}...${enc(b)}?expand=1`, requestName: 'pull request' };
-    case 'gitlab': return { name, repo: w, commit: (h) => `${w}/-/commit/${h}`, branch: (b) => `${w}/-/tree/${enc(b)}`, request: (b, base) => `${w}/-/merge_requests/new?merge_request[source_branch]=${encodeURIComponent(b)}&merge_request[target_branch]=${encodeURIComponent(base)}`, requestName: 'merge request' };
-    case 'bitbucket': return { name, repo: w, commit: (h) => `${w}/commits/${h}`, branch: (b) => `${w}/src/${enc(b)}`, request: (b, base) => `${w}/pull-requests/new?source=${encodeURIComponent(b)}&dest=${encodeURIComponent(base)}`, requestName: 'pull request' };
-    case 'azure': return { name, repo: w, commit: (h) => `${w}/commit/${h}`, branch: (b) => `${w}?version=GB${encodeURIComponent(b)}`, request: (b, base) => `${w}/pullrequestcreate?sourceRef=${encodeURIComponent(b)}&targetRef=${encodeURIComponent(base)}`, requestName: 'pull request' };
-    case 'codeberg': return { name, repo: w, commit: (h) => `${w}/commit/${h}`, branch: (b) => `${w}/src/branch/${enc(b)}`, request: (b, base) => `${w}/compare/${enc(base)}...${enc(b)}`, requestName: 'pull request' };
+    case 'github': return { name, repo: w, file: (h, p) => `${w}/blob/${h}/${enc(p)}`, commit: (h) => `${w}/commit/${h}`, branch: (b) => `${w}/tree/${enc(b)}`, request: (b, base) => `${w}/compare/${enc(base)}...${enc(b)}?expand=1`, requestName: 'pull request' };
+    case 'gitlab': return { name, repo: w, file: (h, p) => `${w}/-/blob/${h}/${enc(p)}`, commit: (h) => `${w}/-/commit/${h}`, branch: (b) => `${w}/-/tree/${enc(b)}`, request: (b, base) => `${w}/-/merge_requests/new?merge_request[source_branch]=${encodeURIComponent(b)}&merge_request[target_branch]=${encodeURIComponent(base)}`, requestName: 'merge request' };
+    case 'bitbucket': return { name, repo: w, file: (h, p) => `${w}/src/${h}/${enc(p)}`, commit: (h) => `${w}/commits/${h}`, branch: (b) => `${w}/src/${enc(b)}`, request: (b, base) => `${w}/pull-requests/new?source=${encodeURIComponent(b)}&dest=${encodeURIComponent(base)}`, requestName: 'pull request' };
+    case 'azure': return { name, repo: w, file: (h, p) => `${w}?path=/${encodeURIComponent(p)}&version=GC${h}`, commit: (h) => `${w}/commit/${h}`, branch: (b) => `${w}?version=GB${encodeURIComponent(b)}`, request: (b, base) => `${w}/pullrequestcreate?sourceRef=${encodeURIComponent(b)}&targetRef=${encodeURIComponent(base)}`, requestName: 'pull request' };
+    case 'codeberg': return { name, repo: w, file: (h, p) => `${w}/src/commit/${h}/${enc(p)}`, commit: (h) => `${w}/commit/${h}`, branch: (b) => `${w}/src/branch/${enc(b)}`, request: (b, base) => `${w}/compare/${enc(base)}...${enc(b)}`, requestName: 'pull request' };
     default: return { name, repo: w };
   }
 }

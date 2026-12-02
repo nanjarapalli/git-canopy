@@ -36,6 +36,7 @@ Close the tab when you're done; canopy stops by itself.
 - **History**: the commit graph, details and diffs of every commit.
 - **Branches**: an easy map of all branches and tags, plus your worktrees.
 - **Changes**: stage files, parts of files or single lines, then commit.
+- **Inspect** a file: who changed it, when, in which commit, branch and tag. Blame any version, compare versions, find when a text was added, trace chosen lines.
 - **Insights**: charts of commits over time, contributors, busy hours and the most changed files.
 - **Merge and rebase** with a preview: fast-forward, clean or conflicts. Plan a rebase commit by commit.
 - **Resolve conflicts** side by side, block by block.
