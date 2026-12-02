@@ -69,7 +69,12 @@ jobs:
           cd dist && sha256sum -c --ignore-missing SHA256SUMS
       - name: Create the namespace if it doesn't exist yet
         if: ${{ env.OVSX_PAT != '' }}
-        run: npx --yes ovsx create-namespace nanjarapalli -p "$OVSX_PAT" || echo "namespace exists"
+        run: |
+          if ! out=$(npx --yes ovsx create-namespace nanjarapalli -p "$OVSX_PAT" 2>&1); then
+            echo "$out"
+            echo "$out" | grep -qi "already exists" || exit 1 # a real error, e.g. a bad token
+          fi
+          echo "$out"
       - name: Publish to Open VSX
         if: ${{ env.OVSX_PAT != '' || vars.OPENVSX_TRUSTED == 'true' }}
         run: |
