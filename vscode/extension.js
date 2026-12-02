@@ -296,6 +296,14 @@ function activate(ctx) {
   item.command = 'canopy.open';
   if (vscode.workspace.workspaceFolders?.length) item.show();
   ctx.subscriptions.push(item);
+  // Activity Bar icon: clicking it opens canopy; the view itself only
+  // shows buttons (package.json viewsWelcome)
+  try {
+    const view = vscode.window.createTreeView('canopy.start', { treeDataProvider: { getChildren: () => [], getTreeItem: (x) => x } });
+    ctx.subscriptions.push(view, view.onDidChangeVisibility((e) => {
+      if (e.visible && vscode.workspace.workspaceFolders?.length) openPanel(ctx);
+    }));
+  } catch { /* registered by the old copy */ }
   // once a day, unless turned off in settings
   const last = ctx.globalState.get('canopy.lastUpdateCheck', 0);
   if (!fromGallery(ctx) && vscode.workspace.getConfiguration('canopy').get('checkForUpdates', true) && Date.now() - last > DAY) {

@@ -2,12 +2,12 @@
 
 Git in one VS Code tab: a clear history, a branch map with worktrees, staging down to single lines, merge preview, a rebase planner and side-by-side conflict resolution.
 
-![History](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/history.png)
+![canopy in VS Code](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/vscode-demo.gif)
 
 ## Get started
 
 1. Open a folder that is a git repository.
-2. Open canopy, any of these ways:
+2. Click the **canopy** icon (a small tree) in the Activity Bar on the left. Or:
    - **Source Control** view → the **canopy** button (branch icon) in its title bar
    - **Status bar** → **canopy** (bottom left)
    - **Command Palette** (`Ctrl+Shift+P`) → **Open canopy**
@@ -16,6 +16,8 @@ Git in one VS Code tab: a clear history, a branch map with worktrees, staging do
 canopy opens in an editor tab and follows your light or dark theme. It uses the `git` already installed where your repository is.
 
 ## History
+
+![History](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/history.png)
 
 - The commit graph of all branches, with branch and tag labels, authors and dates.
 - Click a commit for its message, files and a side-by-side diff. **All files** shows the whole tree; open any file to read or blame it as it was.
@@ -115,11 +117,11 @@ canopy runs where your repository is, so it works in WSL, SSH and container wind
 
 | Problem | Fix |
 |---|---|
-| No canopy button | Run **Developer: Reload Window** |
+| No canopy icon or button | Run **Developer: Reload Window** |
 | "git was not found" | Install git where the repository is, e.g. in WSL: `sudo apt install git` |
 | The tab stays blank | Close it and open canopy again |
 | Two canopy extensions | The old `git-canopy` is removed automatically; reload once |
 
 ## More
 
-canopy is also a desktop app for Windows, Linux and macOS: [releases](https://github.com/nanjarapalli/git-canopy/releases/latest). Source and issues: [github.com/nanjarapalli/git-canopy](https://github.com/nanjarapalli/git-canopy). License: Apache 2.0.
+canopy is also a desktop app for Windows, Linux and macOS: [website](https://nanjarapalli.github.io/git-canopy/), [releases](https://github.com/nanjarapalli/git-canopy/releases/latest). Source and issues: [github.com/nanjarapalli/git-canopy](https://github.com/nanjarapalli/git-canopy). License: Apache 2.0.

@@ -8,7 +8,7 @@
     "type": "git",
     "url": "https://github.com/nanjarapalli/git-canopy"
   },
-  "homepage": "https://github.com/nanjarapalli/git-canopy",
+  "homepage": "https://nanjarapalli.github.io/git-canopy/",
   "bugs": {
     "url": "https://github.com/nanjarapalli/git-canopy/issues"
   },
@@ -84,7 +84,37 @@
           "description": "Check GitHub once a day for a newer canopy and offer to update."
         }
       }
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "canopy",
+          "title": "canopy",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "canopy": [
+        {
+          "id": "canopy.start",
+          "name": "canopy",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "canopy.start",
+        "when": "workspaceFolderCount > 0",
+        "contents": "History, branches, staging and more for this folder.\n[Open canopy](command:canopy.open)\n[Open in Browser](command:canopy.openInBrowser)\nThe canopy icon opens it too."
+      },
+      {
+        "view": "canopy.start",
+        "when": "workspaceFolderCount == 0",
+        "contents": "Open a folder that is a git repository to use canopy.\n[Open Folder](command:workbench.action.files.openFolder)"
+      }
+    ]
   },
   "license": "Apache-2.0"
 }
