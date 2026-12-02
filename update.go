@@ -21,7 +21,7 @@ import (
 
 // Updates come from the project's GitHub releases. CANOPY_UPDATE_URL
 // points somewhere else (a test server, a mirror).
-const releasesAPI = "https://api.github.com/repos/nanjarapalli/git-canopy/releases/latest"
+const releasesAPI = "https://api.github.com/repos/nanjarapalli/gitcanopy/releases/latest"
 
 // The last release that can't restart on the same port and key.
 const lastWithoutHandover = "0.8.0"

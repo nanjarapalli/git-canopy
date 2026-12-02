@@ -4,13 +4,13 @@ A simple git app in your browser: explore your history, see your branches at a g
 
 One small program, nothing to install. You only need [git](https://git-scm.com/downloads).
 
-**[Website](https://nanjarapalli.github.io/git-canopy/)** · **[Download](https://github.com/nanjarapalli/git-canopy/releases/latest)** · **[VS Code](https://marketplace.visualstudio.com/items?itemName=nanjarapalli.gitcanopy)**
+**[Website](https://nanjarapalli.github.io/gitcanopy/)** · **[Download](https://github.com/nanjarapalli/gitcanopy/releases/latest)** · **[VS Code](https://marketplace.visualstudio.com/items?itemName=nanjarapalli.gitcanopy)**
 
 ![canopy tour](docs/images/demo.gif)
 
 ## Start
 
-Download from [Releases](https://github.com/nanjarapalli/git-canopy/releases/latest).
+Download from [Releases](https://github.com/nanjarapalli/gitcanopy/releases/latest).
 
 **Windows:** download `git-canopy-windows-amd64.exe`, put it anywhere, and double-click it.
 If Windows warns about an unknown app, click **More info → Run anyway**.
@@ -28,8 +28,8 @@ chmod +x git-canopy-linux-amd64
 **With Go:**
 
 ```bash
-go install github.com/nanjarapalli/git-canopy@latest
-git canopy
+go install github.com/nanjarapalli/gitcanopy@latest
+gitcanopy
 ```
 
 Your browser opens. Pick a repository, or start canopy inside one.

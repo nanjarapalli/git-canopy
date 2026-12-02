@@ -2,7 +2,7 @@
 
 Git in one VS Code tab: a clear history, a branch map with worktrees, staging down to single lines, merge preview, a rebase planner and side-by-side conflict resolution.
 
-![canopy in VS Code](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/vscode-demo.gif)
+![canopy in VS Code](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/vscode-demo.gif)
 
 ## Get started
 
@@ -17,7 +17,7 @@ canopy opens in an editor tab and follows your light or dark theme. It uses the 
 
 ## History
 
-![History](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/history.png)
+![History](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/history.png)
 
 - The commit graph of all branches, with branch and tag labels, authors and dates.
 - Click a commit for its message, files and a side-by-side diff. **All files** shows the whole tree; open any file to read or blame it as it was.
@@ -30,7 +30,7 @@ canopy opens in an editor tab and follows your light or dark theme. It uses the 
 - Unstage and discard work the same way. Discarding always asks first.
 - The commit button says what happens, e.g. *Commit 2 files to main*, or *Stage all & commit* when nothing is staged.
 
-![Changes](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/changes.png)
+![Changes](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/changes.png)
 
 ## Branches and worktrees
 
@@ -39,7 +39,7 @@ canopy opens in an editor tab and follows your light or dark theme. It uses the 
 - Filter by local branches, remote branches, tags, merged branches or worktrees.
 - Worktrees: see each one's folder and branch; open, add, lock, remove or prune them.
 
-![Branches](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/branches.png)
+![Branches](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/branches.png)
 
 ## Inspect a file
 
@@ -52,7 +52,7 @@ Who changed a file, when, and why: useful for debugging and reviews.
 - **History of lines**: in *File at this version*, click a line number, Shift+click another, then **History of these lines**.
 - **Restore this version** puts an old version back into your working copy (asks first).
 
-![Inspect](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/inspect.png)
+![Inspect](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/inspect.png)
 
 ## Merge, rebase and conflicts
 
@@ -64,7 +64,7 @@ Who changed a file, when, and why: useful for debugging and reviews.
 
 Commits over time, who contributes, the busiest days and hours, the most changed files, and file types.
 
-![Insights](https://raw.githubusercontent.com/nanjarapalli/git-canopy/main/docs/images/insights.png)
+![Insights](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/insights.png)
 
 ## Remotes
 
@@ -124,4 +124,4 @@ canopy runs where your repository is, so it works in WSL, SSH and container wind
 
 ## More
 
-canopy is also a desktop app for Windows, Linux and macOS: [website](https://nanjarapalli.github.io/git-canopy/), [releases](https://github.com/nanjarapalli/git-canopy/releases/latest). Source and issues: [github.com/nanjarapalli/git-canopy](https://github.com/nanjarapalli/git-canopy). License: Apache 2.0.
+canopy is also a desktop app for Windows, Linux and macOS: [website](https://nanjarapalli.github.io/gitcanopy/), [releases](https://github.com/nanjarapalli/gitcanopy/releases/latest). Source and issues: [github.com/nanjarapalli/gitcanopy](https://github.com/nanjarapalli/gitcanopy). License: Apache 2.0.

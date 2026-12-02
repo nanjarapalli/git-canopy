@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const http = require('http');
 const https = require('https');
 
-const RELEASES = process.env.CANOPY_UPDATE_URL || 'https://api.github.com/repos/nanjarapalli/git-canopy/releases/latest';
+const RELEASES = process.env.CANOPY_UPDATE_URL || 'https://api.github.com/repos/nanjarapalli/gitcanopy/releases/latest';
 const DAY = 24 * 60 * 60 * 1000;
 
 const open = new Map(); // folder -> { panel, proc }

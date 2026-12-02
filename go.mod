@@ -1,3 +1,3 @@
-module github.com/nanjarapalli/git-canopy
+module github.com/nanjarapalli/gitcanopy
 
 go 1.22

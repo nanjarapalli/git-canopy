@@ -6,11 +6,11 @@
   "publisher": "nanjarapalli",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nanjarapalli/git-canopy"
+    "url": "https://github.com/nanjarapalli/gitcanopy"
   },
-  "homepage": "https://nanjarapalli.github.io/git-canopy/",
+  "homepage": "https://nanjarapalli.github.io/gitcanopy/",
   "bugs": {
-    "url": "https://github.com/nanjarapalli/git-canopy/issues"
+    "url": "https://github.com/nanjarapalli/gitcanopy/issues"
   },
   "engines": {
     "vscode": "^1.85.0"
