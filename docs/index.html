@@ -337,7 +337,8 @@ footer .brand { color: var(--fg); font-size: 16px; margin-right: auto; }
 // The main button downloads for the visitor's system
 (() => {
   const ua = navigator.userAgent;
-  const os = /Windows/i.test(ua) ? 'win' : /Mac/i.test(ua) ? 'mac' : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? 'linux' : '';
+  const os = /iPhone|iPad|iPod|Android/i.test(ua) ? '' // phones: keep the link to all downloads
+    : /Windows/i.test(ua) ? 'win' : /Mac/i.test(ua) ? 'mac' : /Linux|X11/i.test(ua) ? 'linux' : '';
   if (!os) return;
   const link = document.querySelector(`[data-os="${os}"] .btn.primary`);
   const b = document.getElementById('dl-main');
