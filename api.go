@@ -82,6 +82,11 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.post("/api/stash", s.stash)
 	s.post("/api/remote", s.remote)
 	s.get("/api/cleanup", s.cleanupPreview)
+	s.get("/api/branchmap", s.branchMap)
+	s.get("/api/range", s.rangeLog)
+	s.get("/api/compare", s.compare)
+	s.post("/api/worktree", s.worktreeOp)
+	s.post("/api/pushref", s.pushRef)
 	s.post("/api/cleanup", s.cleanup)
 	return s
 }

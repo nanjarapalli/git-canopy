@@ -58,13 +58,23 @@ Click the repository name at the top left (or press **Ctrl+O**) to open another 
 
 ### History (like gitk)
 
-- Commit graph of all branches, or of the current branch only, with branch, remote and tag labels, author avatars and relative dates.
+- The classic gitk-style graph: all branches, or the current branch only, with branch, remote and tag labels, author avatars and relative dates.
 - Uncommitted and staged changes appear as rows above HEAD.
 - Click a commit for its author, parents, children, message and diff. Changed words inside a line are highlighted.
 - **Changed / All files**: the files the commit changed, or the commit's whole file tree. Open any file to read it as it was at that commit, or to **blame** it; click a commit in the blame to jump to it.
 - Find by message, author or hash; limit the history to a path, or use "Show history of this file".
 - Right-click a commit: create a branch or tag, check it out, cherry-pick, revert, or reset the current branch to it.
 - Right-click a branch label: check out, merge, rebase or delete.
+
+### Branches and worktrees
+
+A modern, easy-to-read view next to the classic graph:
+
+- **Branch map**: every branch is drawn against a base branch (main by default; pick any). The base is one line with the newest commits on the right. A branch leaves the line where it started, and the length of its line is how many commits it has that the base doesn't. Tags and merged branches are flags on the line.
+- **Cards** for each branch show ahead/behind, the upstream status (`origin ↑1`), the worktree it is checked out in, and the last commit, author and age.
+- **Filters**: local branches, remote branches, tags, merged branches, only branches in worktrees, in any combination, plus a name filter.
+- Click a card or a line for its commits that are not in the base, and its actions: check out, merge, rebase, compare with the base (`git diff base...branch`), push or publish, push or delete a tag, add a worktree, delete, show in History. Right-click for the full list.
+- **Worktrees**: each worktree's folder, branch, and whether it is locked or missing. Open a worktree in canopy, add one (for an existing or a new branch), lock or unlock, remove, or prune missing ones.
 
 ### Changes (like git-cola)
 
@@ -79,6 +89,7 @@ Click the repository name at the top left (or press **Ctrl+O**) to open another 
 ### Top bar
 
 - **Search (Ctrl+K)**: one box for every action, branch, repository and loaded commit.
+- Tabs: **History** (Alt+1), **Changes** (Alt+2), **Branches** (Alt+3).
 - Branch switcher (**Ctrl+B**) with ahead/behind counts against the upstream.
 - Fetch, Pull and Push, with the number of commits to pull or push. Push sets the upstream on the first push.
 - Fetch and pull options (the ▾ next to Push): all remotes or one, prune `-p`, prune tags `-P`, all tags `--tags`; pull by merge, rebase or fast-forward only, with autostash. The choice is remembered and the exact command is shown.
@@ -90,7 +101,7 @@ Click the repository name at the top left (or press **Ctrl+O**) to open another 
   - optimize (`git gc`), or purge unreachable objects (`git reflog expire --expire=now --all` + `git gc --prune=now`).
 - Commands that talk to a remote stop after 5 minutes, so a login prompt nobody answers can't block canopy.
 - Stashes: stash changes, or open a stash to see its diff and apply, pop or drop it.
-- Theme: system, light or dark.
+- Theme: system, light or dark. The look is neutral and native: system fonts (SF Pro on macOS, Segoe UI on Windows), frosted bars and menus, segmented controls.
 - **?** shows all keyboard shortcuts.
 
 ## Security
@@ -118,9 +129,10 @@ The UI is plain HTML, CSS and JavaScript in `web/`, embedded in the binary; ther
 | `browse.go` | File tree, file content and blame |
 | `repos.go` | Repository picker: folders, recent list, switching |
 | `cleanup.go` | Clean-up previews and purge commands |
+| `branchmap.go` | Branch map data (ahead/behind against a base), worktrees, compare, push of single refs |
 | `lifetime.go` | Stops the server after the last browser tab closes |
 | `git.go` | Runs git with stable output settings |
 | `patch.go` | Builds the partial patches used to stage, unstage or discard single lines |
 | `console_*.go` | Windows: no console window, message box for errors |
 | `version.go` | Version and build time |
-| `web/` | The UI: `history.js`, `graph.js`, `changes.js`, `diffview.js`, `browse.js`, `picker.js`, `palette.js`, `cleanup.js`, `app.js` |
+| `web/` | The UI: `history.js`, `graph.js`, `changes.js`, `diffview.js`, `browse.js`, `picker.js`, `palette.js`, `cleanup.js`, `branches.js`, `app.js` |

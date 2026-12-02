@@ -10,7 +10,7 @@
 <body>
 <header id="topbar">
   <div class="brand" title="canopy">
-    <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 30V14M16 20l-7-6M16 17l7-6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="9" cy="13" r="4" fill="var(--accent)"/><circle cx="23" cy="10" r="4" fill="var(--accent)"/><circle cx="16" cy="8" r="5" fill="var(--accent)"/></svg>
+    <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 30V14M16 20l-7-6M16 17l7-6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="9" cy="13" r="4" fill="var(--ref-head)"/><circle cx="23" cy="10" r="4" fill="var(--ref-head)"/><circle cx="16" cy="8" r="5" fill="var(--ref-head)"/></svg>
   </div>
   <button id="repo-btn" class="pill" title="Switch repository (Ctrl+O)">
     <i data-icon="repo"></i><span id="repo-name">canopy</span><i data-icon="chevron" data-size="14"></i>
@@ -20,11 +20,12 @@
   </button>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="history" class="active" title="History (Alt+1)"><i data-icon="history"></i>History</button>
+    <button role="tab" data-tab="branches" title="Branches and worktrees (Alt+3)"><i data-icon="branch"></i>Branches</button>
     <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i>Changes <span id="changes-count" class="badge" hidden></span></button>
   </nav>
   <div class="spacer"></div>
   <button id="palette-btn" class="search-btn" title="Search actions, branches, repositories and commits">
-    <i data-icon="search"></i><span>Search or run a command</span><kbd>Ctrl K</kbd>
+    <i data-icon="search"></i><span>Search</span><kbd>Ctrl K</kbd>
   </button>
   <div class="btn-group" id="remote-btns">
     <button data-remote="fetch" title="Fetch all remotes"><i data-icon="fetch"></i><span>Fetch</span></button>
@@ -64,6 +65,25 @@
         <div class="splitter" data-dir="h" data-var="--files-w" data-min="160" data-reverse="1"></div>
         <div id="detail-files" class="scroll"></div>
       </div>
+    </div>
+  </section>
+
+  <section id="view-branches" class="view">
+    <div class="toolbar">
+      <span class="muted">Base</span>
+      <select id="bm-base" title="Branches are drawn against this branch"></select>
+      <div id="bm-chips" class="chips"></div>
+      <input id="bm-filter" type="search" placeholder="Filter by name…" spellcheck="false">
+      <div class="spacer"></div>
+      <button id="bm-add-wt" class="small"><i data-icon="plus" data-size="14"></i>Add worktree</button>
+    </div>
+    <div id="bm-body">
+      <div id="bm-left">
+        <div id="bm-worktrees"></div>
+        <div id="bm-map"></div>
+      </div>
+      <div class="splitter" data-dir="h" data-var="--panel-w" data-min="260" data-reverse="1"></div>
+      <aside id="bm-panel"></aside>
     </div>
   </section>
 
