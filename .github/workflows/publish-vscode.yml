@@ -3,6 +3,7 @@
 # - VS Code Marketplace: Trusted Publishing, no token.
 # - Open VSX: with the OVSX_PAT secret, or token-free once the repository
 #   variable OPENVSX_TRUSTED is "true" (needs one first publish with a token).
+# The two stores are separate jobs, so one failing doesn't stop the other.
 name: Publish VS Code extension
 
 on:
@@ -13,22 +14,27 @@ on:
       tag:
         description: Release tag, e.g. v0.9.1
         required: true
+      store:
+        description: Where to publish
+        type: choice
+        options: [both, marketplace, openvsx]
+        default: both
 
 permissions:
   contents: read
   id-token: write # lets the stores trust this workflow
 
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
 jobs:
-  publish:
+  marketplace:
+    if: ${{ inputs.store != 'openvsx' }}
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ inputs.tag || github.event.release.tag_name }}
-      OVSX_PAT: ${{ secrets.OVSX_PAT }}
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Download the release packages and check them
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,10 +42,25 @@ jobs:
           gh release download "$TAG" --repo "${{ github.repository }}" \
             --pattern 'canopy-*.vsix' --pattern SHA256SUMS --dir dist
           cd dist && sha256sum -c --ignore-missing SHA256SUMS
-
       - name: Publish to the VS Code Marketplace
         run: npx --yes @vscode/vsce publish --oidc --skip-license --packagePath dist/*.vsix
 
+  openvsx:
+    if: ${{ inputs.store != 'marketplace' }}
+    runs-on: ubuntu-latest
+    env:
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the release packages and check them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "${{ github.repository }}" \
+            --pattern 'canopy-*.vsix' --pattern SHA256SUMS --dir dist
+          cd dist && sha256sum -c --ignore-missing SHA256SUMS
       - name: Publish to Open VSX
         if: ${{ env.OVSX_PAT != '' || vars.OPENVSX_TRUSTED == 'true' }}
         run: |
