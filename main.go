@@ -1,5 +1,5 @@
-// Command git-canopy is a web UI for git: a history graph like gitk and a
-// staging and commit view like git-cola. It serves the UI on 127.0.0.1 and
+// Command git-canopy is a web UI for git: commit history, a branch map, and
+// staging down to single lines. It serves the UI on 127.0.0.1 and
 // runs the git found on PATH.
 package main
 

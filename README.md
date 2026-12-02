@@ -1,6 +1,6 @@
 # canopy
 
-A simple git app in your browser: see your history like **gitk**, stage and commit like **git-cola**.
+A simple git app in your browser: explore your history, see your branches at a glance, and stage and commit with care.
 
 One small program, nothing to install. You only need [git](https://git-scm.com/downloads).
 
