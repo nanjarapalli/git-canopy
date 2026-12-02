@@ -4,6 +4,7 @@ import { api, qs, el, $, run, confirm, dialog, toast, toastError, fmtRelative, a
 import { icon } from './icons.js';
 import { laneColor } from './graph.js';
 import { parseDiff, renderDiff } from './diffview.js';
+import { predict, predictionChip } from './merge.js';
 
 const ROW = 82;        // px per lane; a card is about 70px tall
 const CARD_W = 300;
@@ -295,6 +296,31 @@ export class BranchesView {
       if (n) this.mapEl.querySelectorAll(`[data-name="${CSS.escape(n)}"]`).forEach((x) => x.classList.add('hl'));
     };
     graph.scrollLeft = graph.scrollWidth;
+    this.predictCards(lanes);
+  }
+
+  // Merge prediction chips on the cards, one git call at a time.
+  async predictCards(lanes) {
+    const cur = this.app.info.branch;
+    if (!cur) return;
+    const run = (this.predRun = {});
+    this.predCache ||= new Map();
+    for (const it of lanes.filter((i) => i.type !== 'tag' && i.short !== cur).slice(0, 25)) {
+      const key = `${this.app.info.head}|${it.hash}`;
+      let p = this.predCache.get(key);
+      if (!p) {
+        p = await predict(it.hash);
+        this.predCache.set(key, p);
+      }
+      if (run !== this.predRun) return;
+      const card = this.mapEl.querySelector(`.bm-card[data-name="${CSS.escape(it.name)}"]`);
+      if (!card) continue;
+      let chips = card.querySelector('.bm-chips');
+      if (!chips) { chips = el('div', { class: 'bm-chips' }); card.querySelector('.bm-name').after(chips); }
+      const chip = predictionChip(p);
+      chip.title = `Merge into ${cur}: ${chip.title}`;
+      chips.prepend(chip);
+    }
   }
 
   card(it, top, color, isBase = false) {
@@ -358,7 +384,11 @@ export class BranchesView {
       el('button', { class: 'small' + (a.primary ? ' primary' : '') + (a.danger ? ' danger' : ''), disabled: a.disabled, onclick: a.action }, a.label)),
     el('button', { class: 'small', title: 'More actions', onclick: (e) => { const r = e.target.getBoundingClientRect(); this.actionsMenu(r.left, r.bottom + 4, it); } }, 'More ⋯'));
     const list = el('div', { class: 'bp-commits' }, el('div', { class: 'muted', text: 'Loading commits…' }));
+    const cur = this.app.info.branch;
+    const predRow = it.type !== 'tag' && it.short !== cur && cur ? el('div', { class: 'bp-pred muted' }, `Into ${cur}: `, el('span', { text: 'checking…' })) : null;
+    if (predRow) head.append(predRow);
     this.panel.replaceChildren(head, actions, list);
+    if (predRow) predict(it.hash).then((p) => { if (token === this.panelToken) predRow.lastChild.replaceWith(predictionChip(p, { long: true })); });
     if (it.short === base || !it.ahead) {
       list.replaceChildren(el('div', { class: 'bp-sec', text: it.short === base ? 'This is the base branch.' : `Everything on ${it.short} is already in ${base}.` }));
       return;
@@ -397,6 +427,7 @@ export class BranchesView {
         { label: `Rebase ${into} onto ${it.short}`, disabled: isCur, action: () => app.mergeOrRebase('rebase', it.short) },
         !it.worktree ? { label: 'Add worktree for this branch…', action: () => this.addWorktree(it.short) } : null,
         { label: 'New branch from here…', action: () => app.createBranch(it.hash) },
+        ...this.webActions(it.upstream ? it.upstream.split('/').slice(1).join('/') : null),
         { label: 'Copy name', action: () => copy(it.short) },
         '-',
         { label: 'Delete branch…', danger: true, disabled: isCur || !!it.worktree, action: () => app.deleteBranch({ ...it, type: 'head' }) },
@@ -410,6 +441,7 @@ export class BranchesView {
         showHistory,
         '-',
         { label: `Rebase ${into} onto ${it.short}`, action: () => app.mergeOrRebase('rebase', it.short) },
+        ...this.webActions(it.short.split('/').slice(1).join('/')),
         { label: 'Copy name', action: () => copy(it.short) },
         '-',
         { label: 'Delete on the remote…', danger: true, action: () => app.deleteBranch(it) },
@@ -434,6 +466,16 @@ export class BranchesView {
         if (await confirm('Delete remote tag', `Delete the tag ${it.short} on the remote? Others lose it too.`, 'Delete')) this.push(it.short, 'delete-tag');
       } },
     ];
+  }
+
+  // "Open on GitHub" and "Create pull request" for a branch on the server
+  webActions(branch) {
+    const w = this.app.web();
+    if (!w || !branch) return [];
+    return [
+      w.branch ? { label: `Open on ${w.name}`, action: () => window.open(w.branch(branch), '_blank', 'noopener') } : null,
+      w.request && branch !== this.base ? { label: `Create ${w.requestName}`, action: () => window.open(w.request(branch, this.base), '_blank', 'noopener') } : null,
+    ].filter(Boolean);
   }
 
   actionsMenu(x, y, it) {

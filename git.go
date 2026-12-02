@@ -98,15 +98,21 @@ func runGit(dir string, stdin []byte, readOnly bool, args ...string) (stdout, st
 }
 
 func runGitCtx(ctx context.Context, rn runner, stdin []byte, readOnly bool, args ...string) (stdout, stderr []byte, err error) {
+	return runGitCtxEnv(ctx, rn, stdin, readOnly, nil, args...)
+}
+
+// runGitCtxEnv is runGitCtx with extra environment variables, which win
+// over canopy's defaults (and reach WSL when they are in wslEnv's list).
+func runGitCtxEnv(ctx context.Context, rn runner, stdin []byte, readOnly bool, extra []string, args ...string) (stdout, stderr []byte, err error) {
 	gitArgs := append(append(append([]string{}, baseArgs...), rn.pre...), args...)
 	var cmd *exec.Cmd
 	if rn.distro != "" {
 		cmd = exec.CommandContext(ctx, "wsl.exe", append([]string{"-d", rn.distro, "--cd", rn.wslDir, "--exec", "git"}, gitArgs...)...)
-		cmd.Env = wslEnv(gitEnv(readOnly))
+		cmd.Env = wslEnv(append(gitEnv(readOnly), extra...))
 	} else {
 		cmd = exec.CommandContext(ctx, gitBin, gitArgs...)
 		cmd.Dir = rn.dir
-		cmd.Env = gitEnv(readOnly)
+		cmd.Env = append(gitEnv(readOnly), extra...)
 	}
 	hideWindow(cmd)
 	if stdin != nil {

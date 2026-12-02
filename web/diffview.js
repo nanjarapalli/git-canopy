@@ -95,7 +95,7 @@ function describe(f) {
 }
 
 function codeSpan(l) {
-  const prefix = l.marks ?? (l.t === '\\' ? '\\ ' : l.t);
+  const prefix = l.marks ?? (l.t === '\\' ? '\\ ' : l.t === ' ' ? ' ' : l.t);
   if (!l.words) return el('span', { class: 'code', text: prefix + l.text });
   return el('span', { class: 'code' }, prefix,
     ...l.words.map(([t, changed]) => (changed ? el('span', { class: 'wd', text: t }) : t)));
@@ -168,6 +168,25 @@ function markWords(hunk) {
   }
 }
 
+// ---------- view mode: side by side (default) or one column ----------
+
+export function diffMode() {
+  try { return localStorage.getItem('canopy-diff-mode') || 'split'; } catch { return 'split'; }
+}
+
+/** A small "Side by side | Inline" switch; onChange re-renders the diff. */
+export function diffModeToggle(onChange) {
+  const wrap = el('span', { class: 'seg-ctl mini', title: 'Diff layout' });
+  const set = (m) => {
+    try { localStorage.setItem('canopy-diff-mode', m); } catch { /* ignore */ }
+    onChange(m);
+  };
+  for (const [m, label] of [['split', 'Side by side'], ['inline', 'Inline']]) {
+    wrap.append(el('button', { class: diffMode() === m ? 'on' : '', onclick: (e) => { e.stopPropagation(); set(m); } }, label));
+  }
+  return wrap;
+}
+
 /**
  * Render parsed files into container.
  * opts.interactive: { actions(file, hunkIdx, selection) -> [{label, run}] }
@@ -218,43 +237,77 @@ export function renderDiff(container, files, opts = {}) {
       refreshHunkButtons();
     };
 
+    const split = (opts.mode || diffMode()) === 'split';
     f.hunks.forEach((h, hi) => {
       if (!h.combined) markWords(h);
       const bar = el('div', { class: 'hunk-head' }, el('span', { class: 'htext', title: h.header, text: h.header }));
       fileEl.append(bar);
       const rows = [];
-      for (const [li, l] of h.lines.entries()) {
-        if (budget-- <= 0) break;
-        const cls = l.t === '+' ? 'add' : l.t === '-' ? 'del' : l.t === '\\' ? 'nonl' : 'ctx';
-        const row = el('div', { class: 'dl ' + cls },
-          el('span', { class: 'ln', text: l.o ?? '' }),
-          el('span', { class: 'ln', text: l.n ?? '' }),
-          codeSpan(l));
-        rows[li] = (l.t === '+' || l.t === '-') ? row : null;
-        if (opts.interactive && rows[li]) {
-          row.addEventListener('mousedown', (e) => {
-            if (e.button !== 0) return;
-            e.preventDefault();
-            if (sel.hunk !== hi) { sel.hunk = hi; sel.lines.clear(); }
-            if (e.shiftKey && sel.anchor !== undefined) {
-              const [a, b] = [Math.min(sel.anchor, li), Math.max(sel.anchor, li)];
-              for (let k = a; k <= b; k++) if (rows[k]) sel.lines.add(k);
-            } else {
-              sel.dragAdd = !sel.lines.has(li);
-              sel.anchor = li;
-              sel.dragging = true;
-              sel.dragAdd ? sel.lines.add(li) : sel.lines.delete(li);
-            }
-            paint();
-          });
-          row.addEventListener('mouseenter', () => {
-            if (!sel.dragging || sel.hunk !== hi) return;
+      // a changed line (or its half of a side-by-side row) can be picked
+      const pickable = (node, li) => {
+        rows[li] = node;
+        if (!opts.interactive) return;
+        node.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          if (sel.hunk !== hi) { sel.hunk = hi; sel.lines.clear(); }
+          if (e.shiftKey && sel.anchor !== undefined) {
             const [a, b] = [Math.min(sel.anchor, li), Math.max(sel.anchor, li)];
-            for (let k = a; k <= b; k++) if (rows[k]) sel.dragAdd ? sel.lines.add(k) : sel.lines.delete(k);
-            paint();
-          });
+            for (let k = a; k <= b; k++) if (rows[k]) sel.lines.add(k);
+          } else {
+            sel.dragAdd = !sel.lines.has(li);
+            sel.anchor = li;
+            sel.dragging = true;
+            sel.dragAdd ? sel.lines.add(li) : sel.lines.delete(li);
+          }
+          paint();
+        });
+        node.addEventListener('mouseenter', () => {
+          if (!sel.dragging || sel.hunk !== hi) return;
+          const [a, b] = [Math.min(sel.anchor, li), Math.max(sel.anchor, li)];
+          for (let k = a; k <= b; k++) if (rows[k]) sel.dragAdd ? sel.lines.add(k) : sel.lines.delete(k);
+          paint();
+        });
+      };
+      if (!split || h.combined) {
+        for (const [li, l] of h.lines.entries()) {
+          if (budget-- <= 0) break;
+          const cls = l.t === '+' ? 'add' : l.t === '-' ? 'del' : l.t === '\\' ? 'nonl' : 'ctx';
+          const row = el('div', { class: 'dl ' + cls },
+            el('span', { class: 'ln', text: l.o ?? '' }),
+            el('span', { class: 'ln', text: l.n ?? '' }),
+            codeSpan(l));
+          if (l.t === '+' || l.t === '-') pickable(row, li);
+          fileEl.append(row);
         }
-        fileEl.append(row);
+      } else {
+        // side by side: old on the left, new on the right; a run of removed
+        // lines is paired with the added lines that follow it
+        const L = h.lines;
+        const half = (l, li, side) => {
+          if (!l) return el('div', { class: 'sh empty' }, el('span', { class: 'ln' }), el('span', { class: 'code' }));
+          const cls = l.t === '+' ? 'add' : l.t === '-' ? 'del' : 'ctx';
+          const node = el('div', { class: 'sh ' + cls },
+            el('span', { class: 'ln', text: side === 'l' ? (l.o ?? '') : (l.n ?? '') }),
+            codeSpan({ ...l, marks: '' }));
+          if (l.t === '+' || l.t === '-') pickable(node, li);
+          return node;
+        };
+        for (let i = 0; i < L.length;) {
+          if (budget-- <= 0) break;
+          const l = L[i];
+          if (l.t === '\\') { fileEl.append(el('div', { class: 'dl nonl' }, el('span', { class: 'code', text: '\\ ' + l.text }))); i++; continue; }
+          if (l.t === ' ') { fileEl.append(el('div', { class: 'srow' }, half(l, i, 'l'), half(l, i, 'r'))); i++; continue; }
+          const dels = [], adds = [];
+          while (i < L.length && L[i].t === '-') { dels.push(i); i++; if (L[i]?.t === '\\') i++; }
+          while (i < L.length && L[i].t === '+') { adds.push(i); i++; if (L[i]?.t === '\\') i++; }
+          for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+            const d = dels[k], a = adds[k];
+            fileEl.append(el('div', { class: 'srow' },
+              d !== undefined ? half(L[d], d, 'l') : half(null),
+              a !== undefined ? half(L[a], a, 'r') : half(null)));
+          }
+        }
       }
       hunkEls.push({ bar, rows });
     });

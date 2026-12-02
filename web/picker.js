@@ -1,9 +1,11 @@
 // Choose a repository: recent ones, a folder browser, or a typed path.
 import { api, qs, el, $, toastError } from './util.js';
 
-export async function showPicker({ cancellable = false, version = '' } = {}) {
+export async function showPicker({ cancellable = false, version = '', focusUrl = false } = {}) {
   $('#picker')?.remove();
   const pathInput = el('input', { type: 'text', placeholder: 'Paste a folder path, e.g. C:\\Users\\me\\projects\\app', spellcheck: 'false' });
+  let urlForm;
+  const urlInput = el('input', { type: 'text', placeholder: 'https://github.com/owner/repo  or  git@gitlab.com:group/repo.git', spellcheck: 'false' });
   const recentBox = el('div', { class: 'pk-recent' });
   const crumbs = el('div', { class: 'pk-crumbs' });
   const list = el('ul', { class: 'flist pk-list' });
@@ -59,6 +61,22 @@ export async function showPicker({ cancellable = false, version = '' } = {}) {
         cancellable ? el('button', { class: 'small', onclick: () => panel.remove() }, 'Cancel') : null),
       el('form', { class: 'pk-path', onsubmit: (e) => { e.preventDefault(); open(pathInput.value); } },
         pathInput, el('button', { type: 'submit' }, 'Open')),
+      el('h3', { text: 'From a URL' }),
+      urlForm = el('form', { class: 'pk-path', onsubmit: async (e) => {
+        e.preventDefault();
+        const btn = urlForm.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = 'Cloning…';
+        try {
+          await api('clone', { url: urlInput.value });
+          location.reload();
+        } catch (err) {
+          toastError(err);
+          btn.disabled = false;
+          btn.textContent = 'Clone & open';
+        }
+      } }, urlInput, el('button', { type: 'submit' }, 'Clone & open')),
+      el('p', { class: 'muted pk-note', text: 'GitHub, GitLab or any git URL. A local copy is kept in canopy\'s cache; file contents load on demand.' }),
       recentBox,
       el('h3', { text: 'Browse' }),
       crumbs,
@@ -81,5 +99,5 @@ export async function showPicker({ cancellable = false, version = '' } = {}) {
     }
   } catch { /* no recent list */ }
   browse('');
-  pathInput.focus();
+  (focusUrl ? urlInput : pathInput).focus();
 }

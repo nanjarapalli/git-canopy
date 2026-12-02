@@ -1,7 +1,7 @@
 // History view: commit graph (virtual list), find, commit details and diff.
 import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, showMenu, run, confirm, copy, toastError } from './util.js';
 import { GraphLayout, rowSVG, ROW_H } from './graph.js';
-import { parseDiff, renderDiff } from './diffview.js';
+import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderTree, renderFile, renderBlame } from './browse.js';
 
 export const WORKTREE = '__worktree__';
@@ -324,7 +324,8 @@ export class HistoryView {
             ? tr('Committer', `${info.committer} <${info.committerEmail}>`, el('span', { class: 'muted' }, '  ', fmtDateLong(info.commitDate))) : null,
           info.parents.length ? tr(info.parents.length > 1 ? 'Parents' : 'Parent', ...info.parents.flatMap((p) => [link(p), ' '])) : null,
           kids.length ? tr(kids.length > 1 ? 'Children' : 'Child', ...kids.flatMap((k) => [link(k), ' '])) : null,
-          refs.length ? tr('Refs', refs.map((r) => r.short).join(', ')) : null),
+          refs.length ? tr('Refs', refs.map((r) => r.short).join(', ')) : null,
+          this.app.web()?.commit ? tr('Online', el('a', { onclick: () => window.open(this.app.web().commit(info.hash), '_blank', 'noopener') }, `Open on ${this.app.web().name}`)) : null),
         el('div', { class: 'commit-msg' }, el('span', { class: 'title', text: title }), body.length ? '\n' + body.join('\n') : ''),
         info.parents.length > 1 ? el('p', { class: 'muted', text: 'Merge commit: the diff is against the first parent.' }) : null);
       this.renderDetail(main, files, headEl, parseDiff(d.diff), d.truncated, info.files, h);
@@ -344,6 +345,11 @@ export class HistoryView {
     const { headEl, parsed, truncated } = this.cur;
     const main = $('#detail-main');
     main.replaceChildren(headEl);
+    main.append(el('div', { class: 'diff-tools' }, diffModeToggle(() => {
+      const top = main.scrollTop;
+      this.renderCommitMain();
+      main.scrollTop = top;
+    })));
     const wrap = el('div');
     main.append(wrap);
     renderDiff(wrap, parsed, { emptyText: 'No file changes.' });

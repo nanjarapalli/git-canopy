@@ -1,8 +1,9 @@
 // Changes view: unstaged and staged files, a diff where hunks or single
 // lines can be staged, unstaged or discarded, and the commit box.
 import { api, qs, el, $, showMenu, run, confirm, copy, toastError, toast } from './util.js';
-import { parseDiff, renderDiff } from './diffview.js';
+import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderBlame } from './browse.js';
+import { renderResolver } from './resolver.js';
 import { icon } from './icons.js';
 
 const CONFLICT = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
@@ -156,6 +157,10 @@ export class ChangesView {
     this.renderList('staged');
     const scroll = keepScroll ? this.diffEl.scrollTop : 0;
     const token = (this.token = {});
+    if (f.conflict && !f.untracked) {
+      if (!keepScroll || !this.diffEl.querySelector('.rv-head')) renderResolver(this.diffEl, f.path, () => this.app.refreshStatus());
+      return;
+    }
     let d;
     try {
       d = await api('diff?' + qs({
@@ -194,6 +199,11 @@ export class ChangesView {
   }
 
   fileButtons(f) {
+    const layout = diffModeToggle(() => this.select(f, { keepScroll: true }));
+    return [layout, ...this.fileActions(f)];
+  }
+
+  fileActions(f) {
     if (f.side === 'staged') return [el('button', { class: 'small', onclick: () => this.toggleStage(f) }, 'Unstage file')];
     if (f.conflict) return [el('button', { class: 'small primary', onclick: () => this.toggleStage(f) }, 'Mark resolved')];
     return [

@@ -9,6 +9,8 @@ import { showPicker } from './picker.js';
 import { hydrateIcons, icon } from './icons.js';
 import { openPalette } from './palette.js';
 import { openCleanup } from './cleanup.js';
+import { mergeDialog, rebasePlanner } from './merge.js';
+import { remotesDialog, webLinks, openWeb } from './remotes.js';
 
 const REMOTE_DEFAULTS = { remote: '', prune: true, pruneTags: false, tags: false, mode: '', autostash: false };
 
@@ -119,6 +121,7 @@ class App {
       this.refsByHash.get(r.hash).push(r);
     }
     this.status = status;
+    api('remotes').then((r) => { this.remotes = r; }).catch(() => { this.remotes = []; });
     this.renderTop();
     // a signature of everything the history depends on
     const unstaged = status.some((f) => f.y !== ' ' || f.x === '?');
@@ -206,6 +209,15 @@ class App {
     menuBelow($('#repo-btn'), [
       { header: this.info.path || this.info.root },
       { label: 'Open another repository…', hint: 'Ctrl+O', action: () => this.openRepoDialog() },
+      { label: 'Open from a URL…', action: () => showPicker({ cancellable: true, focusUrl: true, version: versionText(this.info) }) },
+      { label: 'Remotes…', action: () => remotesDialog(this) },
+      this.web() ? { label: `Open on ${this.web().name}`, action: () => openWeb(this.web().repo) } : null,
+      this.info.cached ? { label: 'Delete this cached copy', danger: true, action: async () => {
+        if (await confirm('Delete cached copy', 'Delete the local copy that was cloned from the URL? You can open the URL again any time.', 'Delete')) {
+          await run(() => api('clone/drop', {}), { ok: 'Deleted' });
+          location.reload();
+        }
+      } } : null,
       others.length ? '-' : null,
       others.length ? { header: 'Recent repositories' } : null,
       ...others.map((r) => ({ label: r.name, hint: r.path, action: () => this.switchRepo(r.path) })),
@@ -215,6 +227,12 @@ class App {
   }
 
   openRepoDialog() { showPicker({ cancellable: !this.info.noRepo, version: versionText(this.info) }); }
+
+  /** Web links of the main remote (origin, or the first with a web page). */
+  web() {
+    const list = this.remotes || [];
+    return webLinks(list.find((r) => r.name === 'origin' && r.web) || list.find((r) => r.web));
+  }
 
   async switchRepo(path) {
     try { await api('open', { path }); location.reload(); } catch (e) { toastError(e); }
@@ -295,9 +313,10 @@ class App {
     update();
     const v = await dialog({
       title: 'Fetch and pull options', body, ok: 'Save', cancel: 'Cancel',
-      extra: [{ label: 'Save and fetch', action: 'fetch' }],
+      extra: [{ label: 'Remotes…', action: 'remotes' }, { label: 'Save and fetch', action: 'fetch' }],
     });
     if (!v) return;
+    if (v._action === 'remotes') return remotesDialog(this);
     try { localStorage.setItem('canopy-remote', JSON.stringify(values())); } catch { /* ignore */ }
     this.renderRemoteTitles();
     if (v._action === 'fetch') this.remote('fetch');
@@ -344,10 +363,13 @@ class App {
       act('Pull', 'pull', '', () => this.remote('pull')),
       act('Push', 'push', '', () => this.remote('push')),
       act('New branch…', 'branch', '', () => this.createBranch('HEAD')),
+      act('Rebase current branch…', 'branch', '', () => rebasePlanner(this, this.branches.base || 'main')),
       act('Switch branch…', 'branch', 'Ctrl+B', () => this.branchPalette()),
       act('Stash changes…', 'stash', '', () => this.stashPush()),
       act('Show stashes', 'stash', '', () => this.stashMenu()),
       act('Open repository…', 'open', 'Ctrl+O', () => this.openRepoDialog()),
+      act('Open repository from a URL…', 'fetch', '', () => showPicker({ cancellable: true, focusUrl: true, version: versionText(this.info) })),
+      act('Remotes…', 'fetch', '', () => remotesDialog(this)),
       act('Refresh', 'refresh', 'F5', () => this.refreshAll()),
       act('Change theme', 'auto', this.theme, () => this.cycleTheme()),
       act('Keyboard shortcuts', 'keyboard', '?', () => this.shortcuts()),
@@ -509,12 +531,8 @@ class App {
     if (res) this.refreshAll();
   }
 
-  async mergeOrRebase(op, ref) {
-    const target = this.info.branch || 'HEAD';
-    const text = op === 'merge' ? `Merge ${ref} into ${target}?` : `Rebase ${target} onto ${ref}? This rewrites the commits of ${target}.`;
-    if (!(await confirm(op === 'merge' ? 'Merge' : 'Rebase', text, op === 'merge' ? 'Merge' : 'Rebase', false))) return;
-    await run(() => api('commitop', { op, rev: ref }), { ok: op === 'merge' ? `Merged ${ref}` : `Rebased onto ${ref}` });
-    this.refreshAll();
+  mergeOrRebase(op, ref) {
+    return op === 'merge' ? mergeDialog(this, ref) : rebasePlanner(this, ref);
   }
 
   // ---------- stash ----------

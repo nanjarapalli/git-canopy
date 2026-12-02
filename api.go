@@ -84,6 +84,15 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.get("/api/cleanup", s.cleanupPreview)
 	s.get("/api/branchmap", s.branchMap)
 	s.get("/api/insights", s.insights)
+	s.get("/api/remotes", s.remotes)
+	s.post("/api/remotes/edit", s.remoteEdit)
+	s.post("/api/clone", s.clone)
+	s.post("/api/clone/drop", s.dropClone)
+	s.get("/api/mergecheck", s.mergeCheck)
+	s.get("/api/rebase/plan", s.rebasePlan)
+	s.post("/api/rebase", s.rebase)
+	s.get("/api/conflict", s.conflict)
+	s.post("/api/resolve", s.resolve)
 	s.get("/api/range", s.rangeLog)
 	s.get("/api/compare", s.compare)
 	s.post("/api/worktree", s.worktreeOp)
@@ -127,7 +136,7 @@ func (s *server) post(path string, h handlerFunc) {
 }
 
 // noRepoOK lists the API paths that work before a repository is open.
-var noRepoOK = map[string]bool{"/api/info": true, "/api/dirs": true, "/api/recent": true, "/api/open": true}
+var noRepoOK = map[string]bool{"/api/info": true, "/api/dirs": true, "/api/recent": true, "/api/open": true, "/api/clone": true}
 
 func (s *server) cur() *Repo { return s.repo.Load() }
 
@@ -202,6 +211,7 @@ func (s *server) info(r *http.Request) (any, error) {
 	res := map[string]any{
 		"root":    filepath.ToSlash(s.cur().root),
 		"path":    s.cur().root, // as this OS writes it, for display
+		"cached":  isCachedClone(s.cur().root),
 		"name":    filepath.Base(s.cur().root),
 		"version": version,
 		"built":   built(),
@@ -886,6 +896,7 @@ func (s *server) commitOp(r *http.Request) (any, error) {
 		Op   string `json:"op"`
 		Rev  string `json:"rev"`
 		Mode string `json:"mode"`
+		Flag string `json:"flag"` // merge: --no-ff, --ff-only or --squash
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -901,7 +912,15 @@ func (s *server) commitOp(r *http.Request) (any, error) {
 	case "revert":
 		args = []string{"revert", "--no-edit", target}
 	case "merge":
-		args = []string{"merge", "--no-edit", target}
+		args = []string{"merge", "--no-edit"}
+		switch req.Flag {
+		case "":
+		case "--no-ff", "--ff-only", "--squash":
+			args = append(args, req.Flag)
+		default:
+			return nil, fmt.Errorf("unknown merge option %q", req.Flag)
+		}
+		args = append(args, target)
 	case "rebase":
 		args = []string{"rebase", target}
 	case "reset":
