@@ -1,5 +1,6 @@
 # Publishes the VS Code extension of a GitHub release: automatically when a
-# release is published, or by hand (Actions → Run workflow).
+# release is published, by hand (Actions → Run workflow), or by pushing a
+# tag publish-<release tag>.
 # - VS Code Marketplace: Trusted Publishing, no token.
 # - Open VSX: with the OVSX_PAT secret, or token-free once the repository
 #   variable OPENVSX_TRUSTED is "true" (needs one first publish with a token).
@@ -10,6 +11,8 @@ name: Publish VS Code extension
 on:
   release:
     types: [published]
+  push:
+    tags: ['publish-v*'] # push publish-v0.9.1 to publish release v0.9.1
   workflow_dispatch:
     inputs:
       tag:
@@ -40,6 +43,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          TAG="${TAG:-${GITHUB_REF_NAME#publish-}}"
           gh release download "$TAG" --repo "${{ github.repository }}" \
             --pattern 'canopy-*.vsix' --pattern SHA256SUMS --dir dist
           cd dist && sha256sum -c --ignore-missing SHA256SUMS
@@ -59,6 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          TAG="${TAG:-${GITHUB_REF_NAME#publish-}}"
           gh release download "$TAG" --repo "${{ github.repository }}" \
             --pattern 'canopy-*.vsix' --pattern SHA256SUMS --dir dist
           cd dist && sha256sum -c --ignore-missing SHA256SUMS
