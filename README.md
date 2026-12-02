@@ -6,6 +6,8 @@ One small program, nothing to install. You only need [git](https://git-scm.com/d
 
 ## Start
 
+Download from [Releases](https://github.com/nanjarapalli/git-canopy/releases/latest).
+
 **Windows:** download `git-canopy-windows-amd64.exe`, put it anywhere, and double-click it.
 If Windows warns about an unknown app, click **More info → Run anyway**.
 Repositories inside WSL work too: pick them under **WSL** in the folder list.
@@ -16,6 +18,8 @@ Repositories inside WSL work too: pick them under **WSL** in the folder list.
 chmod +x git-canopy-linux-amd64
 ./git-canopy-linux-amd64
 ```
+
+**VS Code** (and editors that install `.vsix`): download the `.vsix` for your system, then Extensions → `…` → **Install from VSIX**. Open it from the **canopy** button in Source Control.
 
 **With Go:**
 

@@ -41,9 +41,12 @@ function start(bin, folder, extra = []) {
 const isLocal = (uri) => ['localhost', '127.0.0.1', '[::1]'].includes(uri.authority.split(':')[0].toLowerCase()) ||
   /^\[?::1\]?$/.test(uri.authority.replace(/:\d+$/, ''));
 
-/** Start canopy and get an address the editor can reach (port forwarded). */
-async function serve(bin, folder, keep) {
-  const extra = keep ? ['--keep-running'] : [];
+/**
+ * Start canopy and get an address the editor can reach (port forwarded).
+ * canopy stops by itself once its page is gone, even if the editor crashes.
+ */
+async function serve(bin, folder) {
+  const extra = [];
   let s = await start(bin, folder, extra);
   let ext = await vscode.env.asExternalUri(vscode.Uri.parse(s.url));
   if (!isLocal(ext)) {
@@ -104,7 +107,7 @@ async function openPanel(ctx, arg) {
   }
   let s;
   try {
-    s = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Starting canopy' }, () => serve(bin, folder, true));
+    s = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Starting canopy' }, () => serve(bin, folder));
   } catch (e) {
     vscode.window.showErrorMessage(`canopy: ${e.message}`);
     return;
@@ -134,7 +137,7 @@ async function openInBrowser(ctx, arg) {
   const bin = binary(ctx);
   if (!bin) return vscode.window.showErrorMessage(`canopy has no program for ${process.platform}-${process.arch}.`);
   try {
-    const s = await serve(bin, folder, false); // stops when the browser tab closes
+    const s = await serve(bin, folder); // stops when the browser tab closes
     browserProcs.push(s.proc);
     vscode.env.openExternal(vscode.Uri.parse(s.url));
   } catch (e) {

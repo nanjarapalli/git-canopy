@@ -1165,3 +1165,15 @@ body { letter-spacing: -0.006em; }
 .rm-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 380px; }
 .pk-note { margin: -4px 0 0; font-size: 12px; }
 #branch-btn { min-width: 110px; }
+
+/* narrow windows (e.g. an editor tab): the top bar wraps instead of clipping */
+@media (max-width: 920px) {
+  #topbar { flex-wrap: wrap; row-gap: 6px; overflow: visible; }
+  #topbar .spacer { display: none; }
+  .toolbar { flex-wrap: wrap; row-gap: 6px; }
+  #find { width: 200px; }
+}
+@media (max-width: 640px) {
+  .tabs .tl { display: none; }
+  .tabs button { padding: 0 9px; }
+}
