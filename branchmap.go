@@ -55,7 +55,7 @@ func (s *server) worktreeList() []worktree {
 		key, val, _ := strings.Cut(l, " ")
 		switch key {
 		case "worktree":
-			list = append(list, worktree{Path: filepath.FromSlash(val)})
+			list = append(list, worktree{Path: repo.hostPath(val)})
 			cur = &list[len(list)-1]
 			cur.Main = len(list) == 1
 			cur.Current = sameDir(cur.Path, repo.root)
@@ -325,6 +325,11 @@ func (s *server) worktreeOp(r *http.Request) (any, error) {
 	}
 	if req.Action != "prune" && path == "" {
 		return nil, errors.New("path is required")
+	}
+	for i, a := range args { // the UI shows host paths; git may run inside WSL
+		if a == path {
+			args[i] = repo.gitPath(path)
+		}
 	}
 	out, err := repo.write(nil, args...)
 	return map[string]string{"output": out, "path": path}, err

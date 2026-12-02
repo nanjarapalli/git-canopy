@@ -30,7 +30,10 @@ export async function showPicker({ cancellable = false, version = '' } = {}) {
     openHere.disabled = !d.isRepo;
     openHere.textContent = d.isRepo ? 'Open this repository' : 'Not a git repository';
     crumbs.replaceChildren(
-      ...d.roots.map((r) => el('button', { class: 'small', onclick: () => browse(r) }, r)),
+      ...d.roots.map((r) => {
+        const wsl = /^\\\\wsl(\.localhost|\$)\\([^\\]+)/i.exec(r);
+        return el('button', { class: 'small', title: r, onclick: () => browse(r) }, wsl ? `WSL: ${wsl[2]}` : r);
+      }),
       el('button', { class: 'small', onclick: () => browse(d.home) }, 'Home'),
       el('button', { class: 'small', disabled: !d.parent, onclick: () => browse(d.parent) }, '↑ Up'),
       el('span', { class: 'pk-cur', title: d.path, text: d.path }));

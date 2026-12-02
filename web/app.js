@@ -3,6 +3,7 @@ import { api, qs, el, $, run, dialog, confirm, menuBelow, toast, toastError, ini
 import { HistoryView } from './history.js';
 import { ChangesView } from './changes.js';
 import { BranchesView } from './branches.js';
+import { InsightsView } from './insights.js';
 import { parseDiff, renderDiff } from './diffview.js';
 import { showPicker } from './picker.js';
 import { hydrateIcons, icon } from './icons.js';
@@ -22,6 +23,7 @@ class App {
     this.history = new HistoryView(this);
     this.changes = new ChangesView(this);
     this.branches = new BranchesView(this);
+    this.insights = new InsightsView(this);
     this.sig = '';
 
     document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => this.showTab(b.dataset.tab)));
@@ -49,6 +51,7 @@ class App {
       else if (e.altKey && e.key === '1') this.showTab('history');
       else if (e.altKey && e.key === '2') this.showTab('changes');
       else if (e.altKey && e.key === '3') this.showTab('branches');
+      else if (e.altKey && e.key === '4') this.showTab('insights');
       else if (e.key === '?' && !typing && !mod) { e.preventDefault(); this.shortcuts(); }
     });
     // pick up changes made outside canopy
@@ -84,6 +87,7 @@ class App {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
     if (name === 'history') { this.history.render(); this.history.list.focus(); }
     if (name === 'branches') this.branches.load();
+    if (name === 'insights') this.insights.load();
     this.tab = name;
   }
 
@@ -130,6 +134,8 @@ class App {
       if ((await this.loadMeta()) === null) return;
       this.changes.update(this.status);
       if (this.tab === 'branches') this.branches.load();
+      this.insights.invalidate();
+      if (this.tab === 'insights') this.insights.load();
       await this.history.reload();
     } catch (e) { toastError(e); }
   }
@@ -165,7 +171,7 @@ class App {
     document.title = `${i.name} — canopy`;
     $('#repo-name').textContent = i.name;
     $('#repo-name').title = i.root;
-    $('#repo-btn').title = `${i.root}\nSwitch repository (Ctrl+O)`;
+    $('#repo-btn').title = `${i.path || i.root}\nSwitch repository (Ctrl+O)`;
     $('.brand').title = versionText(i);
     this.renderTracking();
     this.renderRemoteTitles();
@@ -198,7 +204,7 @@ class App {
     try { recent = await api('recent'); } catch { /* none */ }
     const others = recent.filter((r) => r.path.replace(/\\/g, '/') !== this.info.root);
     menuBelow($('#repo-btn'), [
-      { header: this.info.root },
+      { header: this.info.path || this.info.root },
       { label: 'Open another repository…', hint: 'Ctrl+O', action: () => this.openRepoDialog() },
       others.length ? '-' : null,
       others.length ? { header: 'Recent repositories' } : null,
@@ -329,6 +335,7 @@ class App {
       act('Go to History', 'history', 'Alt+1', () => this.showTab('history')),
       act('Go to Changes', 'changes', 'Alt+2', () => this.showTab('changes')),
       act('Go to Branches and worktrees', 'branch', 'Alt+3', () => this.showTab('branches')),
+      act('Go to Insights: repository metrics', 'chart', 'Alt+4', () => this.showTab('insights')),
       act('Add worktree…', 'folder', '', () => { this.showTab('branches'); this.branches.addWorktree(); }),
       act('Commit staged changes', 'commit', 'Ctrl+Enter', () => { this.showTab('changes'); $('#commit-msg').focus(); }),
       act('Fetch', 'fetch', this.fetchLabel(), () => this.remote('fetch')),
@@ -382,7 +389,7 @@ class App {
       ...row('Ctrl K', 'Search actions, branches, repositories and commits'),
       ...row('Ctrl O', 'Open another repository'),
       ...row('Ctrl B', 'Switch branch'),
-      ...row('Alt 1 / 2 / 3', 'History / Changes / Branches'),
+      ...row('Alt 1 / 2 / 3 / 4', 'History / Changes / Branches / Insights'),
       ...row('F5', 'Refresh'),
       ...row('?', 'This list'),
       el('h4', { text: 'History' }),

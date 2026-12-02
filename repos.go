@@ -125,6 +125,7 @@ func (s *server) dirs(r *http.Request) (any, error) {
 				roots = append(roots, d)
 			}
 		}
+		roots = append(roots, wslDistros()...)
 	} else {
 		roots = append(roots, "/")
 	}

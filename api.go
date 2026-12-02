@@ -83,6 +83,7 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.post("/api/remote", s.remote)
 	s.get("/api/cleanup", s.cleanupPreview)
 	s.get("/api/branchmap", s.branchMap)
+	s.get("/api/insights", s.insights)
 	s.get("/api/range", s.rangeLog)
 	s.get("/api/compare", s.compare)
 	s.post("/api/worktree", s.worktreeOp)
@@ -200,6 +201,7 @@ func (s *server) info(r *http.Request) (any, error) {
 	}
 	res := map[string]any{
 		"root":    filepath.ToSlash(s.cur().root),
+		"path":    s.cur().root, // as this OS writes it, for display
 		"name":    filepath.Base(s.cur().root),
 		"version": version,
 		"built":   built(),

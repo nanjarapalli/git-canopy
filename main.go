@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"flag"
 	"fmt"
+	"mime"
 	"net"
 	"net/http"
 	"os"
@@ -19,6 +20,11 @@ import (
 
 //go:embed web
 var webFS embed.FS
+
+func init() {
+	// not in every system's MIME table (Windows registry, /etc/mime.types)
+	_ = mime.AddExtensionType(".woff2", "font/woff2")
+}
 
 func main() {
 	port := flag.Int("port", 0, "port to listen on (0 picks a free one)")

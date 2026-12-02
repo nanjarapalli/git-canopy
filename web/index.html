@@ -21,6 +21,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="history" class="active" title="History (Alt+1)"><i data-icon="history"></i>History</button>
     <button role="tab" data-tab="branches" title="Branches and worktrees (Alt+3)"><i data-icon="branch"></i>Branches</button>
+    <button role="tab" data-tab="insights" title="Insights (Alt+4)"><i data-icon="chart"></i>Insights</button>
     <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i>Changes <span id="changes-count" class="badge" hidden></span></button>
   </nav>
   <div class="spacer"></div>
@@ -85,6 +86,15 @@
       <div class="splitter" data-dir="h" data-var="--panel-w" data-min="260" data-reverse="1"></div>
       <aside id="bm-panel"></aside>
     </div>
+  </section>
+
+  <section id="view-insights" class="view">
+    <div class="toolbar">
+      <div id="ins-controls" class="ins-controls"></div>
+      <div class="spacer"></div>
+      <span class="muted ins-hint">Metrics of this repository</span>
+    </div>
+    <div id="ins-body"></div>
   </section>
 
   <section id="view-changes" class="view">
