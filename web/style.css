@@ -536,6 +536,8 @@ kbd {
 .amend-note { font-size: 12px; color: var(--fg-2); margin-top: 6px; }
 .amend-note .warn { color: var(--danger); }
 #msg-btn { display: inline-flex; align-items: center; gap: 2px; }
+.ai-host { display: flex; gap: 6px; align-items: center; }
+.ai-host input { flex: 1; min-width: 0; }
 #commit-btn { padding: 6px 16px; }
 
 /* empty states */

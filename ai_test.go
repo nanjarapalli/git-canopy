@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -100,4 +101,84 @@ func TestOllama(t *testing.T) {
 	if code := post(s, "/api/ai/commit", `{}`); code == 200 {
 		t.Fatal("Claude used without consent")
 	}
+}
+
+func TestOllamaAddress(t *testing.T) {
+	for in, want := range map[string]string{
+		"192.168.1.20":           "http://192.168.1.20:11434",
+		"gpu-box:8080":           "http://gpu-box:8080",
+		"https://ollama.lan/":    "https://ollama.lan:11434",
+		"0.0.0.0":                "http://127.0.0.1:11434",
+		"http://[fd00::5]:11434": "http://[fd00::5]:11434",
+	} {
+		if got, err := ollamaBase(in); err != nil || got != want {
+			t.Errorf("%s: %q %v", in, got, err)
+		}
+	}
+	if _, err := ollamaBase("ftp://x"); err == nil {
+		t.Error("ftp accepted")
+	}
+	if !ollamaLocal("http://localhost:11434") || ollamaLocal("http://192.168.1.20:11434") {
+		t.Error("local check")
+	}
+	if ollamaID("http://192.168.1.20:11434") != "ollama@192.168.1.20:11434" || ollamaID("http://127.0.0.1:11434") != "ollama" {
+		t.Error("consent id")
+	}
+}
+
+// A server elsewhere in the network needs its own consent.
+func TestOllamaOnLAN(t *testing.T) {
+	ip := lanIP()
+	if ip == "" {
+		t.Skip("no network address")
+	}
+	cfg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfg)
+	t.Setenv("HOME", cfg)
+	t.Setenv("AppData", cfg)
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	t.Setenv("OLLAMA_HOST", "")
+	ln, err := net.Listen("tcp", net.JoinHostPort(ip, "0"))
+	if err != nil {
+		t.Skip(err)
+	}
+	fake := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/tags" {
+			w.Write([]byte(`{"models":[{"name":"llama3.2:latest"}]}`))
+		} else {
+			w.Write([]byte(`{"message":{"content":"Add login"}}`))
+		}
+	}))
+	fake.Listener = ln
+	fake.Start()
+	defer fake.Close()
+	s, _ := testRepo(t)
+	os.WriteFile(filepath.Join(s.cur().root, "login.txt"), []byte("form\n"), 0o644)
+
+	addr := ln.Addr().String()
+	if m := call(t, s, "GET", "/api/ai/ollama?host="+addr, nil); m["local"] != false || len(m["models"].([]any)) != 1 {
+		t.Fatalf("check: %v", m)
+	}
+	call(t, s, "POST", "/api/ai/settings", map[string]any{"ollamaHost": addr, "consent": "ollama"}) // agreed for this computer only
+	st := call(t, s, "GET", "/api/ai", nil)
+	if st["useId"] != "ollama@"+addr || st["ollamaLocal"] != false {
+		t.Fatalf("status: %v", st)
+	}
+	if code := post(s, "/api/ai/commit", `{}`); code == 200 {
+		t.Fatal("sent to another computer without consent")
+	}
+	call(t, s, "POST", "/api/ai/settings", map[string]any{"consent": "ollama@" + addr})
+	if res := call(t, s, "POST", "/api/ai/commit", map[string]any{}); res["message"] != "Add login" {
+		t.Fatalf("message: %v", res)
+	}
+}
+
+func lanIP() string {
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() && n.IP.To4() != nil {
+			return n.IP.String()
+		}
+	}
+	return ""
 }

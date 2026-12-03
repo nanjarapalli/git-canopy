@@ -28,10 +28,11 @@ const defaultAIModel = "claude-opus-5-5"
 const maxDiff = 200_000
 
 type aiSettings struct {
-	Agreed []string `json:"agreed"` // sources the user agreed to send changes to
-	Off    []string `json:"off"`    // repositories with AI turned off
-	Source string   `json:"source"` // "" (automatic), editor, ollama, claude
-	Ollama string   `json:"ollama"` // Ollama model; "" = the first one
+	Agreed     []string `json:"agreed"`     // sources the user agreed to send changes to
+	Off        []string `json:"off"`        // repositories with AI turned off
+	Source     string   `json:"source"`     // "" (automatic), editor, ollama, claude
+	Ollama     string   `json:"ollama"`     // Ollama model; "" = the first one
+	OllamaHost string   `json:"ollamaHost"` // "" = OLLAMA_HOST or this computer
 }
 
 var aiMu sync.Mutex
@@ -84,7 +85,16 @@ func hasClaudeLogin() bool {
 // "use" is what canopy itself would call.
 func (s *server) aiStatus(r *http.Request) (any, error) {
 	st := loadAI()
-	models := ollamaModels(r.Context())
+	base, err := ollamaBase(ollamaHost(st))
+	if err != nil {
+		return nil, err
+	}
+	models, _ := ollamaModels(r.Context(), base)
+	use := useSource(st, models)
+	id := use
+	if use == "ollama" {
+		id = ollamaID(base)
+	}
 	return map[string]any{
 		"agreed":       st.Agreed,
 		"off":          slices.Contains(st.Off, s.cur().root),
@@ -93,7 +103,11 @@ func (s *server) aiStatus(r *http.Request) (any, error) {
 		"model":        aiModel(),
 		"ollamaModels": models,
 		"ollamaModel":  pickOllama(st, models),
-		"use":          useSource(st, models),
+		"use":          use,
+		"useId":        id,
+		"ollamaHost":   strings.TrimPrefix(base, "http://"),
+		"ollamaLocal":  ollamaLocal(base),
+		"ollamaSet":    st.OllamaHost,
 	}, nil
 }
 
@@ -137,6 +151,7 @@ func (s *server) aiSettingsSave(r *http.Request) (any, error) {
 		Off     *bool   `json:"off"`
 		Source  *string `json:"source"`
 		Ollama  *string `json:"ollama"`
+		Host    *string `json:"ollamaHost"`
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -145,7 +160,7 @@ func (s *server) aiSettingsSave(r *http.Request) (any, error) {
 	defer aiMu.Unlock()
 	st := loadAI()
 	if req.Consent != "" && !slices.Contains(st.Agreed, req.Consent) {
-		if !slices.Contains([]string{"editor", "ollama", "claude"}, req.Consent) {
+		if !slices.Contains([]string{"editor", "ollama", "claude"}, req.Consent) && !strings.HasPrefix(req.Consent, "ollama@") {
 			return nil, fmt.Errorf("unknown AI source %q", req.Consent)
 		}
 		st.Agreed = append(st.Agreed, req.Consent)
@@ -158,6 +173,14 @@ func (s *server) aiSettingsSave(r *http.Request) (any, error) {
 	}
 	if req.Ollama != nil {
 		st.Ollama = *req.Ollama
+	}
+	if req.Host != nil {
+		if h := strings.TrimSpace(*req.Host); h != "" {
+			if _, err := ollamaBase(h); err != nil {
+				return nil, err
+			}
+		}
+		st.OllamaHost = strings.TrimSpace(*req.Host)
 	}
 	if req.Off != nil {
 		root := s.cur().root
@@ -290,6 +313,23 @@ func newFileText(repo *Repo, files []string, room int) string {
 	return b.String()
 }
 
+// aiOllamaCheck lists the models at an address, for AI settings.
+func (s *server) aiOllamaCheck(r *http.Request) (any, error) {
+	h := r.URL.Query().Get("host")
+	if strings.TrimSpace(h) == "" {
+		h = ollamaHost(aiSettings{})
+	}
+	base, err := ollamaBase(h)
+	if err != nil {
+		return nil, err
+	}
+	models, err := ollamaModels(r.Context(), base)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"models": models, "host": strings.TrimPrefix(base, "http://"), "local": ollamaLocal(base)}, nil
+}
+
 // aiCommitPrompt returns the prompt, for the editor's language model.
 func (s *server) aiCommitPrompt(r *http.Request) (any, error) {
 	if !slices.Contains(loadAI().Agreed, "editor") {
@@ -301,9 +341,17 @@ func (s *server) aiCommitPrompt(r *http.Request) (any, error) {
 // aiCommitMessage asks Claude for a commit message.
 func (s *server) aiCommitMessage(r *http.Request) (any, error) {
 	st := loadAI()
-	models := ollamaModels(r.Context())
+	base, err := ollamaBase(ollamaHost(st))
+	if err != nil {
+		return nil, err
+	}
+	models, _ := ollamaModels(r.Context(), base)
 	use := useSource(st, models)
-	if use != "" && !slices.Contains(st.Agreed, use) {
+	id := use
+	if use == "ollama" {
+		id = ollamaID(base)
+	}
+	if use != "" && !slices.Contains(st.Agreed, id) {
 		return nil, errors.New("AI help is not turned on")
 	}
 	p, err := s.commitPrompt(r)
@@ -313,7 +361,7 @@ func (s *server) aiCommitMessage(r *http.Request) (any, error) {
 	var text string
 	switch use {
 	case "ollama":
-		text, err = askOllama(r.Context(), pickOllama(st, models), p.System, p.User)
+		text, err = askOllama(r.Context(), base, pickOllama(st, models), p.System, p.User)
 	case "claude":
 		text, err = askClaude(r.Context(), p.System, p.User)
 	default:

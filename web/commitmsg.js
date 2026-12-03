@@ -1,8 +1,8 @@
 // The commit box's Message menu: copy an earlier message, use or save a
 // template. Templates may use {branch} and {ticket} (e.g. ABC-123 from
 // feature/ABC-123-login).
-import { api, el, $, menuBelow, dialog, confirm, toast, toastError, embedded } from './util.js';
-import { t } from './i18n.js';
+import { api, qs, el, $, menuBelow, dialog, confirm, toast, toastError, embedded } from './util.js';
+import { t, tn } from './i18n.js';
 
 const subject = (m) => m.split('\n')[0];
 
@@ -99,7 +99,9 @@ export async function aiSource(status) {
     if (models.length) return { kind: 'editor', id: 'editor', name: t('{model} in VS Code', { model: models[0] }) };
     if (status.source === 'editor') return null;
   }
-  if (status.use === 'ollama') return { kind: 'canopy', id: 'ollama', name: t('{model} in Ollama on this computer', { model: status.ollamaModel }) };
+  if (status.use === 'ollama') {
+    return { kind: 'canopy', id: status.useId, name: status.ollamaLocal ? t('{model} in Ollama on this computer', { model: status.ollamaModel }) : t('{model} in Ollama at {host}', { model: status.ollamaModel, host: status.ollamaHost }) };
+  }
   if (status.use === 'claude') return { kind: 'canopy', id: 'claude', name: `Claude (${status.model})` };
   return null;
 }
@@ -110,28 +112,52 @@ export async function aiSettings() {
   try { status = await api('ai'); } catch (e) { return toastError(e); }
   const editor = embedded ? await editorModels() : [];
   const opt = (value, text, ok) => el('option', { value, text: ok ? text : t('{name} (not available)', { name: text }) });
+  const ollamaOpt = opt('ollama', 'Ollama', status.ollamaModels.length);
   const source = el('select', null,
     opt('', t('Automatic'), true),
     embedded ? opt('editor', t('VS Code language model'), editor.length) : null,
-    opt('ollama', t('Ollama on this computer'), status.ollamaModels.length),
+    ollamaOpt,
     opt('claude', 'Claude', status.claude));
   source.value = status.source || '';
-  const model = el('select', null, ...status.ollamaModels.map((m) => el('option', { value: m, text: m })));
-  model.value = status.ollamaModel;
-  model.disabled = !status.ollamaModels.length;
+  const host = el('input', { type: 'text', spellcheck: 'false', placeholder: t('This computer (127.0.0.1:11434)') });
+  host.value = status.ollamaSet || '';
+  const model = el('select');
+  const note = el('p', { class: 'muted' });
+  const showModels = (models, chosen, where) => {
+    model.replaceChildren(...models.map((m) => el('option', { value: m, text: m })));
+    model.value = models.includes(chosen) ? chosen : models[0] || '';
+    model.disabled = !models.length;
+    ollamaOpt.text = models.length ? 'Ollama' : t('{name} (not available)', { name: 'Ollama' });
+    note.textContent = !models.length ? t('Install Ollama from ollama.com and pull a model, e.g.: ollama pull llama3.2')
+      : where.local ? t('Automatic uses VS Code\'s model in VS Code, then Ollama, then Claude.')
+      : t('Ollama at {host} is on another computer: your changes go over the network, unencrypted unless the address starts with https.', { host: where.host });
+  };
+  showModels(status.ollamaModels, status.ollamaModel, { local: status.ollamaLocal, host: status.ollamaHost });
+  const check = el('button', { type: 'button', class: 'small' }, t('Check'));
+  check.onclick = async () => {
+    check.disabled = true;
+    try {
+      const r = await api('ai/ollama?' + qs({ host: host.value }));
+      showModels(r.models, model.value, r);
+      toast(tn(r.models.length, 'Ollama at {host}: {n} model', 'Ollama at {host}: {n} models', { host: r.host }));
+    } catch (e) {
+      showModels([], '', {});
+      note.textContent = e.message;
+    }
+    check.disabled = false;
+  };
   const v = await dialog({
     title: t('AI settings'),
     body: el('div', { class: 'opts' },
       el('label', { class: 'field' }, el('span', { text: t('Use') }), source),
+      el('label', { class: 'field' }, el('span', { text: t('Ollama address') }), el('span', { class: 'ai-host' }, host, check)),
       el('label', { class: 'field' }, el('span', { text: t('Ollama model') }), model),
-      el('p', { class: 'muted', text: status.ollamaModels.length
-        ? t('Automatic uses VS Code\'s model in VS Code, then Ollama, then Claude.')
-        : t('Ollama is not running. Install it from ollama.com, then e.g.: ollama pull llama3.2') })),
+      note),
     ok: t('Save'),
   });
   if (!v) return;
   try {
-    await api('ai/settings', { source: source.value, ollama: model.value || '' });
+    await api('ai/settings', { source: source.value, ollamaHost: host.value, ollama: model.value || '' });
     toast(t('AI settings saved'));
   } catch (e) { toastError(e); }
 }

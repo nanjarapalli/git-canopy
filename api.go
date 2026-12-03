@@ -69,6 +69,7 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.post("/api/templates", s.saveTemplate)
 	s.get("/api/ai", s.aiStatus)
 	s.post("/api/ai/settings", s.aiSettingsSave)
+	s.get("/api/ai/ollama", s.aiOllamaCheck)
 	s.post("/api/ai/prompt", s.aiCommitPrompt)
 	s.post("/api/ai/commit", s.aiCommitMessage)
 	s.get("/api/stashes", s.stashes)
