@@ -90,12 +90,50 @@ function editorAI(msg, timeout) {
   });
 }
 
-/** Where AI help comes from: { kind: 'editor'|'claude', name } or null. */
+const editorModels = async () => (await editorAI({ list: true }, 3000))?.models || [];
+
+/** Where AI help comes from: { kind: 'editor'|'canopy', name } or null. */
 export async function aiSource(status) {
-  const r = await editorAI({ list: true }, 3000);
-  if (r?.models?.length) return { kind: 'editor', name: t('{model} in VS Code', { model: r.models[0] }) };
-  if (status.claude) return { kind: 'claude', name: `Claude (${status.model})` };
+  if (status.source === '' || status.source === 'editor') {
+    const models = await editorModels();
+    if (models.length) return { kind: 'editor', id: 'editor', name: t('{model} in VS Code', { model: models[0] }) };
+    if (status.source === 'editor') return null;
+  }
+  if (status.use === 'ollama') return { kind: 'canopy', id: 'ollama', name: t('{model} in Ollama on this computer', { model: status.ollamaModel }) };
+  if (status.use === 'claude') return { kind: 'canopy', id: 'claude', name: `Claude (${status.model})` };
   return null;
+}
+
+/** Choose where AI help comes from, and the Ollama model. */
+export async function aiSettings() {
+  let status;
+  try { status = await api('ai'); } catch (e) { return toastError(e); }
+  const editor = embedded ? await editorModels() : [];
+  const opt = (value, text, ok) => el('option', { value, text: ok ? text : t('{name} (not available)', { name: text }) });
+  const source = el('select', null,
+    opt('', t('Automatic'), true),
+    embedded ? opt('editor', t('VS Code language model'), editor.length) : null,
+    opt('ollama', t('Ollama on this computer'), status.ollamaModels.length),
+    opt('claude', 'Claude', status.claude));
+  source.value = status.source || '';
+  const model = el('select', null, ...status.ollamaModels.map((m) => el('option', { value: m, text: m })));
+  model.value = status.ollamaModel;
+  model.disabled = !status.ollamaModels.length;
+  const v = await dialog({
+    title: t('AI settings'),
+    body: el('div', { class: 'opts' },
+      el('label', { class: 'field' }, el('span', { text: t('Use') }), source),
+      el('label', { class: 'field' }, el('span', { text: t('Ollama model') }), model),
+      el('p', { class: 'muted', text: status.ollamaModels.length
+        ? t('Automatic uses VS Code\'s model in VS Code, then Ollama, then Claude.')
+        : t('Ollama is not running. Install it from ollama.com, then e.g.: ollama pull llama3.2') })),
+    ok: t('Save'),
+  });
+  if (!v) return;
+  try {
+    await api('ai/settings', { source: source.value, ollama: model.value || '' });
+    toast(t('AI settings saved'));
+  } catch (e) { toastError(e); }
 }
 
 /** Menu items for AI help in the Message menu. */
@@ -105,7 +143,8 @@ export function aiItems(status, changes) {
   }
   return [{ header: t('AI') },
     { label: t('Suggest a message'), action: () => suggestMessage(changes) },
-    status.consent ? { label: t('Turn AI off for this repository'), action: () => api('ai/settings', { off: true }).then(() => toast(t('AI is off for this repository'))) } : null];
+    { label: t('AI settings…'), action: () => aiSettings() },
+    status.agreed?.length ? { label: t('Turn AI off for this repository'), action: () => api('ai/settings', { off: true }).then(() => toast(t('AI is off for this repository'))) } : null];
 }
 
 let busy = false;
@@ -122,18 +161,19 @@ export async function suggestMessage(changes) {
         el('p', { text: t('canopy uses an AI you already have and never stores a key. Any one of these works:') }),
         el('ul', null,
           el('li', { text: t('In VS Code: a language model such as GitHub Copilot.') }),
+          el('li', { text: t('Ollama: install it from ollama.com and pull a model, e.g. llama3.2.') }),
           el('li', { text: t('Claude: set ANTHROPIC_API_KEY, or run "ant auth login", then start canopy again.') }))),
       ok: t('Close'), cancel: null,
     });
   }
-  if (!status.consent) {
+  if (!(status.agreed || []).includes(src.id)) {
     const ok = await dialog({
       title: t('Turn on AI help?'),
       text: t('Only when you ask, canopy sends the diff to commit, the branch name and the last 10 commit summaries to {source}. You can turn it off per repository.', { source: src.name }),
       ok: t('Turn on'),
     });
     if (!ok) return;
-    try { await api('ai/settings', { consent: true }); } catch (e) { return toastError(e); }
+    try { await api('ai/settings', { consent: src.id }); } catch (e) { return toastError(e); }
   }
   const btn = $('#msg-btn');
   const label = btn.firstChild.textContent;

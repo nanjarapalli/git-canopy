@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -21,7 +23,7 @@ func TestAICommitPrompt(t *testing.T) {
 	if code := post(s, "/api/ai/prompt", `{}`); code == 200 {
 		t.Fatal("prompt without consent")
 	}
-	call(t, s, "POST", "/api/ai/settings", map[string]any{"consent": true})
+	call(t, s, "POST", "/api/ai/settings", map[string]any{"consent": "editor"})
 
 	// nothing staged: all changes, new files by name
 	p := call(t, s, "POST", "/api/ai/prompt", map[string]any{"draft": "fix({ticket}): "})
@@ -40,7 +42,7 @@ func TestAICommitPrompt(t *testing.T) {
 
 	// off for this repository
 	call(t, s, "POST", "/api/ai/settings", map[string]any{"off": true})
-	if st := call(t, s, "GET", "/api/ai", nil); st["off"] != true || st["consent"] != true {
+	if st := call(t, s, "GET", "/api/ai", nil); st["off"] != true || len(st["agreed"].([]any)) != 1 {
 		t.Fatalf("status: %v", st)
 	}
 	if code := post(s, "/api/ai/prompt", `{}`); code == 200 {
@@ -55,4 +57,47 @@ func post(s *server, url, body string) int {
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, req)
 	return w.Code
+}
+
+func TestOllama(t *testing.T) {
+	cfg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfg)
+	t.Setenv("HOME", cfg)
+	t.Setenv("AppData", cfg)
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	t.Setenv("ANTHROPIC_AUTH_TOKEN", "")
+	var got map[string]any
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/tags":
+			w.Write([]byte(`{"models":[{"name":"llama3.2:latest"},{"name":"qwen3:8b"}]}`))
+		case "/api/chat":
+			json.NewDecoder(r.Body).Decode(&got)
+			w.Write([]byte(`{"message":{"role":"assistant","content":"<think>hmm</think>\n` + "```" + `\nAdd the login form\n` + "```" + `"}}`))
+		}
+	}))
+	defer fake.Close()
+	t.Setenv("OLLAMA_HOST", fake.URL)
+	s, _ := testRepo(t)
+	os.WriteFile(filepath.Join(s.cur().root, "login.txt"), []byte("form\n"), 0o644)
+
+	st := call(t, s, "GET", "/api/ai", nil)
+	if st["use"] != "ollama" || st["ollamaModel"] != "llama3.2:latest" {
+		t.Fatalf("status: %v", st)
+	}
+	call(t, s, "POST", "/api/ai/settings", map[string]any{"ollama": "qwen3:8b"})
+	if code := post(s, "/api/ai/commit", `{}`); code == 200 {
+		t.Fatal("sent without consent")
+	}
+	call(t, s, "POST", "/api/ai/settings", map[string]any{"consent": "ollama"})
+	res := call(t, s, "POST", "/api/ai/commit", map[string]any{})
+	if res["message"] != "Add the login form" || got["model"] != "qwen3:8b" || got["stream"] != false {
+		t.Fatalf("message %q, request %v", res["message"], got)
+	}
+	// agreeing to Ollama doesn't cover Claude
+	t.Setenv("ANTHROPIC_API_KEY", "x")
+	call(t, s, "POST", "/api/ai/settings", map[string]any{"source": "claude"})
+	if code := post(s, "/api/ai/commit", `{}`); code == 200 {
+		t.Fatal("Claude used without consent")
+	}
 }

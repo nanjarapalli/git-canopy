@@ -29,7 +29,7 @@ canopy opens in an editor tab and follows your light or dark theme. It uses the 
 - Stage a whole file with **+**, a hunk with **Stage hunk**, or single lines: click, drag or Shift+click them, then **Stage lines**.
 - Unstage and discard work the same way. Discarding always asks first.
 - The commit button says what happens, e.g. *Commit 2 files to main*, or *Stage all & commit* when nothing is staged.
-- **Message ▾**: reuse an earlier message, use a template, or **Suggest a message** with VS Code's language model (e.g. GitHub Copilot). Off until you agree; canopy never stores a key.
+- **Message ▾**: reuse an earlier message, use a template, or **Suggest a message** with VS Code's language model (e.g. GitHub Copilot) or Ollama on your computer. Off until you agree; canopy never stores a key.
 - **Amend last commit** fills in the last message and warns when that commit is already pushed.
 
 ![Changes](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/changes.png)

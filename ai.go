@@ -28,8 +28,10 @@ const defaultAIModel = "claude-opus-5-5"
 const maxDiff = 200_000
 
 type aiSettings struct {
-	Consent bool     `json:"consent"` // agreed to send changes to the AI
+	Agreed  []string `json:"agreed"`  // sources the user agreed to send changes to
 	Off     []string `json:"off"`     // repositories with AI turned off
+	Source  string   `json:"source"`  // "" (automatic), editor, ollama, claude
+	Ollama  string   `json:"ollama"`  // Ollama model; "" = the first one
 }
 
 var aiMu sync.Mutex
@@ -78,21 +80,63 @@ func hasClaudeLogin() bool {
 }
 
 // aiStatus says whether AI help can be used here and whether it is on.
+// The editor's model is chosen in the page (only it can reach VS Code);
+// "use" is what canopy itself would call.
 func (s *server) aiStatus(r *http.Request) (any, error) {
 	st := loadAI()
+	models := ollamaModels(r.Context())
 	return map[string]any{
-		"consent": st.Consent,
-		"off":     slices.Contains(st.Off, s.cur().root),
-		"claude":  hasClaudeLogin(),
-		"model":   aiModel(),
+		"agreed":       st.Agreed,
+		"off":          slices.Contains(st.Off, s.cur().root),
+		"source":       st.Source,
+		"claude":       hasClaudeLogin(),
+		"model":        aiModel(),
+		"ollamaModels": models,
+		"ollamaModel":  pickOllama(st, models),
+		"use":          useSource(st, models),
 	}, nil
+}
+
+// useSource: the AI canopy calls itself. Automatic prefers Ollama, which
+// keeps the code on this computer.
+func useSource(st aiSettings, models []string) string {
+	switch st.Source {
+	case "ollama":
+		if len(models) > 0 {
+			return "ollama"
+		}
+	case "claude":
+		if hasClaudeLogin() {
+			return "claude"
+		}
+	case "", "editor":
+		if len(models) > 0 {
+			return "ollama"
+		}
+		if hasClaudeLogin() {
+			return "claude"
+		}
+	}
+	return ""
+}
+
+func pickOllama(st aiSettings, models []string) string {
+	if slices.Contains(models, st.Ollama) {
+		return st.Ollama
+	}
+	if len(models) > 0 {
+		return models[0]
+	}
+	return ""
 }
 
 // aiSettingsSave records consent, or turns AI off or on for this repository.
 func (s *server) aiSettingsSave(r *http.Request) (any, error) {
 	var req struct {
-		Consent *bool `json:"consent"`
-		Off     *bool `json:"off"`
+		Consent string  `json:"consent"` // a source the user agrees to
+		Off     *bool   `json:"off"`
+		Source  *string `json:"source"`
+		Ollama  *string `json:"ollama"`
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -100,8 +144,20 @@ func (s *server) aiSettingsSave(r *http.Request) (any, error) {
 	aiMu.Lock()
 	defer aiMu.Unlock()
 	st := loadAI()
-	if req.Consent != nil {
-		st.Consent = *req.Consent
+	if req.Consent != "" && !slices.Contains(st.Agreed, req.Consent) {
+		if !slices.Contains([]string{"editor", "ollama", "claude"}, req.Consent) {
+			return nil, fmt.Errorf("unknown AI source %q", req.Consent)
+		}
+		st.Agreed = append(st.Agreed, req.Consent)
+	}
+	if req.Source != nil {
+		if !slices.Contains([]string{"", "editor", "ollama", "claude"}, *req.Source) {
+			return nil, fmt.Errorf("unknown AI source %q", *req.Source)
+		}
+		st.Source = *req.Source
+	}
+	if req.Ollama != nil {
+		st.Ollama = *req.Ollama
 	}
 	if req.Off != nil {
 		root := s.cur().root
@@ -236,7 +292,7 @@ func newFileText(repo *Repo, files []string, room int) string {
 
 // aiCommitPrompt returns the prompt, for the editor's language model.
 func (s *server) aiCommitPrompt(r *http.Request) (any, error) {
-	if !loadAI().Consent {
+	if !slices.Contains(loadAI().Agreed, "editor") {
 		return nil, errors.New("AI help is not turned on")
 	}
 	return s.commitPrompt(r)
@@ -244,18 +300,29 @@ func (s *server) aiCommitPrompt(r *http.Request) (any, error) {
 
 // aiCommitMessage asks Claude for a commit message.
 func (s *server) aiCommitMessage(r *http.Request) (any, error) {
-	if !loadAI().Consent {
+	st := loadAI()
+	models := ollamaModels(r.Context())
+	use := useSource(st, models)
+	if use != "" && !slices.Contains(st.Agreed, use) {
 		return nil, errors.New("AI help is not turned on")
 	}
 	p, err := s.commitPrompt(r)
 	if err != nil {
 		return nil, err
 	}
-	text, err := askClaude(r.Context(), p.System, p.User)
+	var text string
+	switch use {
+	case "ollama":
+		text, err = askOllama(r.Context(), pickOllama(st, models), p.System, p.User)
+	case "claude":
+		text, err = askClaude(r.Context(), p.System, p.User)
+	default:
+		err = errors.New("no AI is available: start Ollama, or sign in to Claude")
+	}
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"message": text, "cut": p.Cut, "source": "Claude"}, nil
+	return map[string]any{"message": text, "cut": p.Cut}, nil
 }
 
 // supportsDefaultFallback: models whose refusals the API can re-serve

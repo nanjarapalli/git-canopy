@@ -57,7 +57,9 @@ Close the tab when you're done; canopy stops by itself.
 **Message ▾ → Suggest a message** writes a commit message from your changes. It is off until you agree, and can be turned off per repository.
 
 - **In VS Code** canopy uses the editor's language model, e.g. GitHub Copilot.
-- **Elsewhere** it uses Claude with your own login: set `ANTHROPIC_API_KEY` or run `ant auth login`. `CANOPY_AI_MODEL` picks the model (default `claude-opus-5-5`).
+- **Ollama** runs a model on your computer, so the code stays there: install it from [ollama.com](https://ollama.com) and pull a model, e.g. `ollama pull llama3.2`. `OLLAMA_HOST` points to another address.
+- **Claude** uses your own login: set `ANTHROPIC_API_KEY` or run `ant auth login`. `CANOPY_AI_MODEL` picks the model (default `claude-opus-5-5`).
+- **AI settings…** in the same menu chooses which one, and the Ollama model. Automatic tries them in this order.
 - canopy never stores a key. Only when you ask, it sends the diff to commit, the branch name and the last 10 commit summaries.
 
 ## Security
