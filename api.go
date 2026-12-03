@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -559,20 +560,89 @@ func (s *server) status(r *http.Request) (any, error) {
 		}
 		files = append(files, e)
 	}
+	if r.URL.Query().Get("amend") == "1" {
+		return s.amendStatus(files)
+	}
 	return files, nil
+}
+
+// amendBase is what the last commit is compared with while amending: its
+// parent, or an empty tree for the first commit. "" when there is no commit.
+func (r *Repo) amendBase() string {
+	if !r.hasHead() {
+		return ""
+	}
+	if _, err := r.read("rev-parse", "-q", "--verify", "HEAD^"); err == nil {
+		return "HEAD^"
+	}
+	out, _, err := runGitCtx(context.Background(), r.run, []byte{}, true, "hash-object", "-t", "tree", "--stdin")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// amendStatus shows the last commit's files as staged, together with what
+// is staged on top of it, so they can be unstaged out of the commit.
+func (s *server) amendStatus(files []statusEntry) ([]statusEntry, error) {
+	base := s.cur().amendBase()
+	if base == "" {
+		return files, nil
+	}
+	out, err := s.cur().read("diff", "--cached", "--name-status", "-z", "-M", "--no-ext-diff", base, "--")
+	if err != nil {
+		return nil, err
+	}
+	staged := map[string]statusEntry{}
+	tok := strings.Split(text(out), "\x00")
+	for i := 0; i+1 < len(tok); i += 2 {
+		if tok[i] == "" {
+			break
+		}
+		e := statusEntry{X: tok[i][:1], Y: " ", Path: tok[i+1]}
+		if (e.X == "R" || e.X == "C") && i+2 < len(tok) {
+			e.OldPath, e.Path = tok[i+1], tok[i+2]
+			i++
+		}
+		staged[e.Path] = e
+	}
+	res := []statusEntry{}
+	for _, f := range files {
+		if f.X == "?" || f.X == "!" || f.X == "U" || f.Y == "U" || f.X+f.Y == "AA" || f.X+f.Y == "DD" {
+			res = append(res, f)
+			continue
+		}
+		if e, ok := staged[f.Path]; ok {
+			f.X, f.OldPath = e.X, e.OldPath
+			delete(staged, f.Path)
+		} else {
+			f.X, f.OldPath = " ", ""
+		}
+		if f.X != " " || f.Y != " " {
+			res = append(res, f)
+		}
+	}
+	for _, e := range staged {
+		res = append(res, e)
+	}
+	return res, nil
 }
 
 var diffFlags = []string{"--no-ext-diff", "--no-textconv", "-M", "--src-prefix=a/", "--dst-prefix=b/"}
 
 // fileDiff returns the diff of one file: the index against HEAD when staged,
 // otherwise the work tree against the index. Untracked files are shown as new.
-func (s *server) fileDiff(path, oldPath string, staged, untracked bool) ([]byte, error) {
+// While amending, staged changes are compared with the commit's parent.
+func (s *server) fileDiff(path, oldPath string, staged, untracked, amend bool) ([]byte, error) {
 	if untracked {
 		return s.untrackedDiff(path)
 	}
 	args := append([]string{"diff"}, diffFlags...)
 	if staged {
 		args = append(args, "--cached")
+		if base := s.cur().amendBase(); amend && base != "" {
+			args = append(args, base)
+		}
 	}
 	args = append(args, "--", path)
 	if oldPath != "" {
@@ -648,7 +718,7 @@ func (s *server) diff(r *http.Request) (any, error) {
 	if path == "" {
 		return nil, errors.New("path is required")
 	}
-	out, err := s.fileDiff(path, q.Get("old"), q.Get("staged") == "1", q.Get("untracked") == "1")
+	out, err := s.fileDiff(path, q.Get("old"), q.Get("staged") == "1", q.Get("untracked") == "1", q.Get("amend") == "1")
 	if err != nil {
 		return nil, err
 	}
@@ -670,6 +740,7 @@ func (s *server) worktreeDiff(r *http.Request) (any, error) {
 type pathsReq struct {
 	Paths     []string `json:"paths"`
 	Untracked []string `json:"untracked"`
+	Amend     bool     `json:"amend"` // unstage takes files out of the last commit too
 }
 
 func (s *server) stage(r *http.Request) (any, error) {
@@ -694,7 +765,9 @@ func (s *server) unstage(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if s.cur().hasHead() {
+	if base := s.cur().amendBase(); req.Amend && base != "" {
+		_, err = s.cur().write(nil, append([]string{"reset", "-q", base, "--"}, paths...)...)
+	} else if s.cur().hasHead() {
 		_, err = s.cur().write(nil, append([]string{"restore", "--staged", "--"}, paths...)...)
 	} else {
 		_, err = s.cur().write(nil, append([]string{"rm", "--cached", "-r", "-q", "--"}, paths...)...)
@@ -736,6 +809,7 @@ type applyReq struct {
 	Hunk       int    `json:"hunk"`
 	HunkHeader string `json:"hunkHeader"`
 	Lines      []int  `json:"lines"` // nil: whole hunk
+	Amend      bool   `json:"amend"`
 }
 
 // apply stages, unstages or discards one hunk or some lines of it. The diff
@@ -753,7 +827,7 @@ func (s *server) apply(r *http.Request) (any, error) {
 	if req.Untracked && req.Mode != "stage" {
 		return nil, errors.New("only staging works on parts of an untracked file")
 	}
-	out, err := s.fileDiff(req.Path, req.OldPath, staged, req.Untracked)
+	out, err := s.fileDiff(req.Path, req.OldPath, staged, req.Untracked, req.Amend)
 	if err != nil {
 		return nil, err
 	}

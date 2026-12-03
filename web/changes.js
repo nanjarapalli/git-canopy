@@ -36,7 +36,7 @@ export class ChangesView {
     this.msg = $('#commit-msg');
 
     $('#stage-all').onclick = () => this.act(() => api('stage', { paths: ['.'] }));
-    $('#unstage-all').onclick = () => this.act(() => api('unstage', { paths: ['.'] }));
+    $('#unstage-all').onclick = () => this.act(() => api('unstage', { paths: ['.'], amend: this.amending() }));
     $('#commit-btn').onclick = () => this.commit();
     this.msg.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.commit(); }
@@ -53,8 +53,20 @@ export class ChangesView {
     }
   }
 
-  // Called by the app whenever the status was reloaded.
+  // Called by the app whenever the status was reloaded. While amending, the
+  // staged list also holds the last commit's files, so it is loaded here.
   update(status) {
+    if (!this.amending()) return this.show(status);
+    const token = (this.amendToken = {});
+    api('status?amend=1')
+      .then((st) => { if (token === this.amendToken && this.amending()) this.show(st); })
+      .catch(toastError);
+  }
+
+  amending() { return $('#amend').checked; }
+
+  show(status) {
+    this.amendToken = null;
     this.lists = splitStatus(status);
     this.renderList('unstaged');
     this.renderList('staged');
@@ -166,6 +178,7 @@ export class ChangesView {
         old: f.side === 'staged' ? f.oldPath : '',
         staged: f.side === 'staged' ? 1 : 0,
         untracked: f.untracked ? 1 : 0,
+        amend: this.amending() ? 1 : 0,
       }));
     } catch (e) {
       if (token === this.token) this.diffEl.replaceChildren(el('div', { class: 'empty', text: e.message }));
@@ -227,6 +240,7 @@ export class ChangesView {
       hunk,
       hunkHeader: file.hunks[hunk].header,
       lines,
+      amend: this.amending(),
     }));
   }
 
@@ -234,7 +248,7 @@ export class ChangesView {
 
   async toggleStage(f) {
     const paths = f.oldPath && f.side === 'staged' ? [f.path, f.oldPath] : [f.path];
-    if (f.side === 'staged') await this.act(() => api('unstage', { paths }));
+    if (f.side === 'staged') await this.act(() => api('unstage', { paths, amend: this.amending() }));
     else await this.act(() => api('stage', { paths }));
   }
 
@@ -306,7 +320,7 @@ export class ChangesView {
       if (this.amendFill !== undefined && this.msg.value === this.amendFill) this.setMessage('');
       this.amendFill = undefined;
       note.hidden = true;
-      this.updateCommitButton();
+      this.update(this.app.status);
       return;
     }
     let m;
@@ -318,7 +332,7 @@ export class ChangesView {
       el('span', { text: t('Amending {sha} {subject}', { sha: last.hash, subject: last.message.split('\n')[0] }) }),
       m.pushed ? el('span', { class: 'warn', text: ' · ' + t('Already pushed: you will need to force-push') }) : '');
     note.hidden = false;
-    this.updateCommitButton();
+    this.update(this.app.status);
   }
 
   async commit() {
