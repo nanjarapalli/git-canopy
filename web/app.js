@@ -15,6 +15,8 @@ import { openCleanup } from './cleanup.js';
 import { mergeDialog, rebasePlanner } from './merge.js';
 import { remotesDialog, webLinks, openWeb } from './remotes.js';
 
+// last part of a folder path, for Windows and Unix paths
+const folderName = (p) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
 const REMOTE_DEFAULTS = { remote: '', prune: true, pruneTags: false, tags: false, mode: '', autostash: false };
 
 const THEMES = ['system', 'light', 'dark'];
@@ -60,6 +62,7 @@ class App {
     $('#remote-opts').onclick = () => this.remoteOptions();
     $('#cleanup-btn').onclick = () => openCleanup(this);
     $('#stash-btn').onclick = () => this.stashMenu();
+    $('#go-head').onclick = () => this.goHead();
     document.querySelectorAll('[data-remote]').forEach((b) => (b.onclick = () => this.remote(b.dataset.remote)));
 
     addEventListener('keydown', (e) => {
@@ -76,6 +79,7 @@ class App {
       else if (e.altKey && e.key === '4') this.showTab('insights');
       else if (e.altKey && e.key === '5') this.showTab('inspect');
       else if (e.key === '?' && !typing && !mod) { e.preventDefault(); this.shortcuts(); }
+      else if (k === 'h' && !typing && !mod && !e.altKey && !document.querySelector('#dlg[open]')) { e.preventDefault(); this.goHead(); }
     });
     // pick up changes made outside canopy
     addEventListener('focus', () => this.refreshQuiet());
@@ -412,6 +416,7 @@ class App {
       act(t('New branch…'), 'branch', '', () => this.createBranch('HEAD')),
       act(t('Rebase current branch…'), 'branch', '', () => rebasePlanner(this, this.branches.base || 'main')),
       act(t('Switch branch…'), 'branch', keys('Ctrl+B'), () => this.branchPalette()),
+      act(t('Go to the current commit'), 'target', 'H', () => this.goHead()),
       act(t('Stash changes…'), 'stash', '', () => this.stashPush()),
       act(t('Show stashes'), 'stash', '', () => this.stashMenu()),
       act(t('Open repository…'), 'open', keys('Ctrl+O'), () => this.openRepoDialog()),
@@ -448,13 +453,22 @@ class App {
   branchPalette() {
     const branch = this.info.branch;
     const items = [{ group: t('Branches'), icon: 'plus', label: t('New branch…'), run: () => this.createBranch('HEAD') }];
-    for (const r of this.refs.filter((x) => x.type === 'head')) {
+    for (const r of this.refs.filter((x) => x.type === 'head' && !x.worktree)) {
       items.push({ group: t('Branches'), icon: r.short === branch ? 'check' : 'branch', label: r.short, hint: r.short === branch ? t('current') : r.track || '', run: () => r.short !== branch && this.checkout(r.short) });
+    }
+    for (const r of this.refs.filter((x) => x.type === 'head' && x.worktree)) {
+      items.push({ group: t('Worktrees'), icon: 'folder', label: r.short, hint: folderName(r.worktree), run: () => this.openWorktree(r) });
     }
     for (const r of this.refs.filter((x) => x.type === 'remote')) {
       items.push({ group: t('Remote branches'), icon: 'branch', label: r.short, run: () => this.checkoutRemote(r) });
     }
     openPalette(() => items, { placeholder: t('Switch to branch…') });
+  }
+
+  /** History, scrolled to the commit you are on. */
+  goHead() {
+    this.showTab('history');
+    this.history.goHead();
   }
 
   shortcuts() {
@@ -469,6 +483,7 @@ class App {
       ...row('?', t('This list')),
       el('h4', { text: t('History') }),
       ...row(t('↑ ↓  or  j k'), t('Previous / next commit')),
+      ...row('H', t('Go to the current commit')),
       ...row('/', t('Find a commit')),
       ...row('n / N', t('Next / previous match')),
       ...row(t('Right-click'), t('Commit or branch actions')),
@@ -483,7 +498,8 @@ class App {
 
   branchMenu() {
     const branch = this.info.branch;
-    const heads = this.refs.filter((r) => r.type === 'head');
+    const heads = this.refs.filter((r) => r.type === 'head' && !r.worktree);
+    const inWorktrees = this.refs.filter((r) => r.type === 'head' && r.worktree);
     const remotes = this.refs.filter((r) => r.type === 'remote');
     const items = [
       { label: t('New branch…'), action: () => this.createBranch('HEAD') },
@@ -496,11 +512,22 @@ class App {
         action: () => this.checkout(r.short),
       })),
     ];
+    if (inWorktrees.length) {
+      items.push('-', { header: t('In other worktrees') });
+      for (const r of inWorktrees) items.push({ label: '   ' + r.short, hint: folderName(r.worktree), action: () => this.openWorktree(r) });
+    }
     if (remotes.length) {
       items.push('-', { header: t('Remote branches') });
       for (const r of remotes) items.push({ label: '   ' + r.short, action: () => this.checkoutRemote(r) });
     }
     menuBelow($('#branch-btn'), items);
+  }
+
+  /** A branch checked out in another worktree: open that folder instead. */
+  async openWorktree(r) {
+    const ok = await confirm(t('{branch} is checked out in another worktree', { branch: r.short }),
+      t('Open the worktree in {path}?', { path: r.worktree }), t('Open worktree'), false);
+    if (ok) this.switchRepo(r.worktree);
   }
 
   async checkout(ref, { detach = false } = {}) {

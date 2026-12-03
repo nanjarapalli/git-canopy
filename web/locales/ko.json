@@ -851,5 +851,13 @@
  "◀ Use left": "◀ 왼쪽 사용",
  "Fetch from": "가져올 원격",
  "Ctrl": "Ctrl",
- "Shift": "Shift"
+ "Shift": "Shift",
+ "Go to the current commit": "현재 커밋으로 이동",
+ "Go to the current commit (H)": "현재 커밋으로 이동 (H)",
+ "No current commit yet.": "아직 현재 커밋이 없습니다.",
+ "In other worktrees": "다른 워크트리",
+ "Open the worktree in {path}?": "{path}의 워크트리를 여시겠습니까?",
+ "Open worktree": "워크트리 열기",
+ "Worktrees": "워크트리",
+ "{branch} is checked out in another worktree": "{branch}은(는) 다른 워크트리에서 체크아웃되어 있습니다"
 }

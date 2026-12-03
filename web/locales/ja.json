@@ -851,5 +851,13 @@
  "⋯ {n} unchanged line|⋯ {n} unchanged lines": {
   "other": "⋯ 変更のない {n} 行"
  },
- "◀ Use left": "◀ 左を使う"
+ "◀ Use left": "◀ 左を使う",
+ "Go to the current commit": "現在のコミットへ移動",
+ "Go to the current commit (H)": "現在のコミットへ移動 (H)",
+ "No current commit yet.": "現在のコミットはまだありません。",
+ "In other worktrees": "他のワークツリー",
+ "Open the worktree in {path}?": "{path} のワークツリーを開きますか?",
+ "Open worktree": "ワークツリーを開く",
+ "Worktrees": "ワークツリー",
+ "{branch} is checked out in another worktree": "{branch} は別のワークツリーでチェックアウトされています"
 }

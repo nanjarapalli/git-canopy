@@ -900,5 +900,13 @@
  "◀ Use left": "◀ Usar izquierda",
  "Ctrl": "Ctrl",
  "Shift": "Mayús",
- "Fetch from": "Hacer fetch de"
+ "Fetch from": "Hacer fetch de",
+ "Go to the current commit": "Ir al commit actual",
+ "Go to the current commit (H)": "Ir al commit actual (H)",
+ "No current commit yet.": "Aún no hay commit actual.",
+ "In other worktrees": "En otros worktrees",
+ "Open the worktree in {path}?": "¿Abrir el worktree en {path}?",
+ "Open worktree": "Abrir worktree",
+ "Worktrees": "Worktrees",
+ "{branch} is checked out in another worktree": "{branch} está en uso en otro worktree"
 }

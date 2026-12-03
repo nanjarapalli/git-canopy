@@ -851,5 +851,13 @@
  "◀ Use left": "◀ 使用左侧",
  "Fetch from": "获取来源",
  "Ctrl": "Ctrl",
- "Shift": "Shift"
+ "Shift": "Shift",
+ "Go to the current commit": "转到当前提交",
+ "Go to the current commit (H)": "转到当前提交 (H)",
+ "No current commit yet.": "尚无当前提交。",
+ "In other worktrees": "在其他工作树中",
+ "Open the worktree in {path}?": "打开 {path} 中的工作树？",
+ "Open worktree": "打开工作树",
+ "Worktrees": "工作树",
+ "{branch} is checked out in another worktree": "{branch} 已在另一个工作树中检出"
 }

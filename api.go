@@ -277,6 +277,7 @@ type refInfo struct {
 	Hash     string `json:"hash"`  // commit the ref points at (tags peeled)
 	Upstream string `json:"upstream,omitempty"`
 	Track    string `json:"track,omitempty"`
+	Worktree string `json:"worktree,omitempty"` // checked out in this other worktree
 }
 
 func (s *server) refs(r *http.Request) (any, error) {
@@ -285,6 +286,13 @@ func (s *server) refs(r *http.Request) (any, error) {
 		"refs/heads", "refs/remotes", "refs/tags")
 	if err != nil {
 		return nil, err
+	}
+	// branches checked out in another worktree can't be checked out here
+	elsewhere := map[string]string{}
+	for _, w := range s.worktreeList() {
+		if w.Branch != "" && !w.Current {
+			elsewhere[w.Branch] = w.Path
+		}
 	}
 	refs := []refInfo{}
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
@@ -299,6 +307,7 @@ func (s *server) refs(r *http.Request) (any, error) {
 		switch {
 		case strings.HasPrefix(f[0], "refs/heads/"):
 			ri.Type = "head"
+			ri.Worktree = elsewhere[f[1]]
 		case strings.HasPrefix(f[0], "refs/remotes/"):
 			if strings.HasSuffix(f[0], "/HEAD") {
 				continue

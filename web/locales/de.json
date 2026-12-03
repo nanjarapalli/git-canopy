@@ -900,5 +900,13 @@
  "◀ Use left": "◀ Links übernehmen",
  "Ctrl": "Strg",
  "Shift": "Umschalt",
- "Fetch from": "Fetchen von"
+ "Fetch from": "Fetchen von",
+ "Go to the current commit": "Zum aktuellen Commit",
+ "Go to the current commit (H)": "Zum aktuellen Commit (H)",
+ "No current commit yet.": "Noch kein aktueller Commit.",
+ "In other worktrees": "In anderen Worktrees",
+ "Open the worktree in {path}?": "Worktree in {path} öffnen?",
+ "Open worktree": "Worktree öffnen",
+ "Worktrees": "Worktrees",
+ "{branch} is checked out in another worktree": "{branch} ist in einem anderen Worktree ausgecheckt"
 }

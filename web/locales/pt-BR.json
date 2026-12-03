@@ -900,5 +900,13 @@
   "one": "⋯ {n} linha inalterada",
   "other": "⋯ {n} linhas inalteradas"
  },
- "◀ Use left": "◀ Usar esquerda"
+ "◀ Use left": "◀ Usar esquerda",
+ "Go to the current commit": "Ir para o commit atual",
+ "Go to the current commit (H)": "Ir para o commit atual (H)",
+ "No current commit yet.": "Ainda não há commit atual.",
+ "In other worktrees": "Em outros worktrees",
+ "Open the worktree in {path}?": "Abrir o worktree em {path}?",
+ "Open worktree": "Abrir worktree",
+ "Worktrees": "Worktrees",
+ "{branch} is checked out in another worktree": "{branch} está em checkout em outro worktree"
 }

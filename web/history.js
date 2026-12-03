@@ -1,5 +1,5 @@
 // History view: commit graph (virtual list), find, commit details and diff.
-import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, openExternal, showMenu, run, confirm, copy, toastError } from './util.js';
+import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, openExternal, showMenu, run, confirm, copy, toast, toastError } from './util.js';
 import { GraphLayout, rowSVG, ROW_H } from './graph.js';
 import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderTree, renderFile, renderBlame } from './browse.js';
@@ -211,6 +211,16 @@ export class HistoryView {
     if (changed) this.showDetail(h);
   }
 
+  /** Scroll to the current commit (HEAD) and select it. */
+  async goHead() {
+    const h = this.app.info.head;
+    if (!h) { toast(t('No current commit yet.')); return; }
+    await this.jump(h);
+    const c = this.byHash.get(h);
+    if (c) this.list.scrollTop = Math.max(0, c.i * ROW_H - this.list.clientHeight / 2 + ROW_H);
+    this.list.focus();
+  }
+
   async jump(h) {
     // a parent may not be loaded yet: keep loading pages until it is
     while (!this.byHash.has(h) && !this.done) {
@@ -233,6 +243,7 @@ export class HistoryView {
       case 'PageUp': return go(i - page);
       case 'Home': return go(0);
       case 'End': return go(this.commits.length - 1);
+      case 'h': case 'H': e.preventDefault(); e.stopPropagation(); return this.goHead();
       case '/': e.preventDefault(); $('#find').focus(); return;
       case 'n': return this.findStep(1);
       case 'N': return this.findStep(-1);
