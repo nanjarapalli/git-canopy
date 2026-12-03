@@ -44,6 +44,7 @@ Close the tab when you're done; canopy stops by itself.
 - **Inspect** a file: who changed it, when, in which commit, branch and tag. Blame any version, compare versions, find when a text was added, trace chosen lines.
 - **Insights**: charts of commits over time, contributors, busy hours and the most changed files.
 - **Merge and rebase** with a preview: fast-forward, clean or conflicts. Plan a rebase commit by commit.
+- **Packages**: newer versions for npm, Go and Python packages, with the command to update each one. The badge turns red when a major version is behind.
 - **Resolve conflicts** side by side, block by block.
 - **Remotes**: open any GitHub, GitLab or git URL, manage remotes, open commits and branches online.
 - **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more.
@@ -66,7 +67,7 @@ Close the tab when you're done; canopy stops by itself.
 
 - canopy runs only on your computer. It listens on `127.0.0.1`, so other machines can't connect.
 - Each start creates a secret key in the link it opens. Other websites in your browser can't use canopy without it.
-- Nothing is sent anywhere unless you ask for an AI suggestion (see [AI](#ai)). canopy runs your own `git`, which only contacts a server when you fetch, pull, push or open a URL.
+- Nothing is sent anywhere unless you ask for an AI suggestion (see [AI](#ai)) or turn on **Packages**, which sends only package names to npm, the Go module proxy and PyPI. Private and local packages are never looked up. canopy runs your own `git`, which only contacts a server when you fetch, pull, push or open a URL.
 - A repository opened from a URL is cloned into canopy's cache on your computer. Delete it from the repository menu.
 - Actions that throw work away (discard, delete, reset, clean up) always ask first.
 - When the browser tab closes, canopy stops.

@@ -28,6 +28,7 @@
  "Add worktree…": "ワークツリーを追加…",
  "Added {remote}": "{remote} を追加しました",
  "Against {base}, newest on the right. Longer line = more commits not in {base}. Flags are tags and merged branches.": "{base} との比較で、右ほど新しい。線が長いほど {base} にないコミットが多い。旗はタグとマージ済みブランチです。",
+ "All": "すべて",
  "All ({n})": "すべて ({n})",
  "All branches": "すべてのブランチ",
  "All branches and tags": "すべてのブランチとタグ",
@@ -92,6 +93,7 @@
  "Changes that added or removed this text": "このテキストを追加または削除した変更",
  "Chart": "グラフ",
  "Check": "確認",
+ "Check again": "再確認",
  "Check automatically: off": "自動確認: オフ",
  "Check automatically: on": "自動確認: オン",
  "Check for updates": "更新を確認",
@@ -102,8 +104,10 @@
  "Check out as local branch": "ローカルブランチとしてチェックアウト",
  "Check out this commit (detached)": "このコミットをチェックアウト (デタッチ)",
  "Check out {branch}": "{branch} をチェックアウト",
+ "Check your packages for newer versions": "パッケージの新しいバージョンを確認",
  "Checked out in {path}": "{path} でチェックアウト中",
  "Checked out {ref}": "{ref} をチェックアウトしました",
+ "Checking {n} package files…": "{n} 個のパッケージファイルを確認中…",
  "Checking…": "確認しています…",
  "Cherry-pick": "チェリーピック",
  "Cherry-pick in progress": "チェリーピック中",
@@ -132,6 +136,7 @@
  "Close this tab and open canopy again from the canopy icon in the Activity Bar.": "このタブを閉じ、アクティビティ バーの canopy アイコンから canopy を開き直してください。",
  "Code change": "コードの変更",
  "Commands": "コマンド",
+ "Commands for all patch and minor updates": "パッチとマイナーの更新すべてのコマンド",
  "Commit": "コミット",
  "Commit activity": "コミットのアクティビティ",
  "Commit merge": "マージをコミット",
@@ -164,12 +169,14 @@
  "Copied {text}": "{text} をコピーしました",
  "Copy URL": "URL をコピー",
  "Copy an earlier message or use a template": "以前のメッセージをコピー、またはテンプレートを使用",
+ "Copy command": "コマンドをコピー",
  "Copy commit hash": "コミットハッシュをコピー",
  "Copy folder path": "フォルダーのパスをコピー",
  "Copy name": "名前をコピー",
  "Copy path": "パスをコピー",
  "Copy permalink": "パーマリンクをコピー",
  "Copy reference": "参照をコピー",
+ "Copy safe updates": "安全な更新をコピー",
  "Copy subject": "件名をコピー",
  "Copy the full hash": "完全なハッシュをコピー",
  "Could not copy to the clipboard": "クリップボードにコピーできませんでした",
@@ -277,6 +284,7 @@
  "Empty file": "空のファイル",
  "Empty file.": "空のファイルです。",
  "Enter / double-click": "Enter / ダブルクリック",
+ "Everything is up to date.": "すべて最新です。",
  "Everything on {name} is already in {base}.": "{name} の内容はすべて {base} に含まれています。",
  "Everywhere": "すべての場所",
  "Fast-forward": "早送り",
@@ -306,6 +314,7 @@
  "Folder": "フォルダー",
  "Folders marked ◆ are git repositories.": "◆ の付いたフォルダーは git リポジトリです。",
  "Follow renames": "名前の変更を追跡",
+ "Found: {files}": "検出: {files}",
  "From": "開始日",
  "From a URL": "URL から",
  "Git default (pull.rebase setting)": "git の既定 (pull.rebase の設定)",
@@ -315,6 +324,7 @@
  "Go to Changes": "変更に移動",
  "Go to History": "履歴に移動",
  "Go to Insights: repository metrics": "インサイトに移動: リポジトリの指標",
+ "Go to Packages: newer versions": "パッケージ: 新しいバージョンへ移動",
  "Go to the current commit": "現在のコミットへ移動",
  "Go to the current commit (H)": "現在のコミットへ移動 (H)",
  "Hard": "Hard",
@@ -382,8 +392,10 @@
  "Locked": "ロック済み",
  "Locked worktrees are never pruned, e.g. on a removable drive.": "ロックされたワークツリーはプルーンされません (リムーバブルドライブ上のものなど)。",
  "Lock…": "ロック…",
+ "Look up the newest versions again": "最新バージョンを再取得",
  "Looking for things to clean up…": "クリーンアップ対象を探しています…",
  "Looking up branches and tags…": "ブランチとタグを調べています…",
+ "Looking up the newest versions…": "最新バージョンを取得中…",
  "Mark as resolved": "解決済みにする",
  "Mark resolved": "解決済みにする",
  "Markers left": "マーカーが残っています",
@@ -445,6 +457,7 @@
  "No matches": "一致なし",
  "No matching file": "一致するファイルがありません",
  "No merged branches.": "マージ済みブランチはありません。",
+ "No packages match.": "一致するパッケージはありません。",
  "No release notes.": "リリースノートはありません。",
  "No remotes yet.": "リモートはまだありません。",
  "No stale worktrees.": "古いワークツリーはありません。",
@@ -457,6 +470,8 @@
  "No upstream branch": "上流ブランチなし",
  "None.": "なし。",
  "Not a git repository": "git リポジトリではありません",
+ "Not changed for over a year": "1 年以上変更されていません",
+ "Not checked yet.": "まだ確認していません。",
  "Not committed yet": "まだコミットされていません",
  "Not in any tag yet": "まだどのタグにも含まれていません",
  "Not on any local branch": "どのローカルブランチ上にもありません",
@@ -503,6 +518,9 @@
  "Optimize repository": "リポジトリを最適化",
  "Optimized": "最適化しました",
  "Optimizing…": "最適化しています…",
+ "Outdated": "古い",
+ "Packages": "パッケージ",
+ "Packages: newer versions (Alt+6)": "パッケージ: 新しいバージョン (Alt+6)",
  "Packs objects and removes garbage (git gc). Safe.": "オブジェクトをパックし、不要なデータを削除します (git gc)。安全です。",
  "Parent": "親",
  "Parents": "親",
@@ -723,6 +741,7 @@
  "Update to canopy {version}": "canopy {version} に更新",
  "Update to {version}": "{version} に更新",
  "Updated to canopy {version}. Close this tab and open canopy again to continue.": "canopy {version} に更新しました。続けるには、このタブを閉じて canopy を開き直してください。",
+ "Updates available": "更新あり",
  "Use": "使用",
  "Use it": "使う",
  "Use one side": "片方を使う",
@@ -749,11 +768,13 @@
  "You have {version}. The download is checked against its SHA256 checksum before anything changes.": "現在のバージョンは {version} です。変更を加える前に、ダウンロードを SHA256 チェックサムで検証します。",
  "Your editor keeps canopy up to date.": "canopy はエディターによって最新に保たれます。",
  "added or removed text": "追加または削除されたテキスト",
+ "alias": "エイリアス",
  "all branches": "すべてのブランチ",
  "and {n} more": "他 {n} 件",
  "and {n} more|and {n} more": {
   "other": "他 {n} 件"
  },
+ "any version": "任意のバージョン",
  "author “{name}”": "作成者「{name}」",
  "author|authors": {
   "other": "作成者"
@@ -766,11 +787,13 @@
  "canopy checks for updates when it starts.": "canopy は起動時に更新を確認します。",
  "canopy didn’t come back. Start it again; the update is installed.": "canopy が再起動しませんでした。もう一度起動してください。更新はインストール済みです。",
  "canopy has stopped.": "canopy は停止しました。",
+ "canopy sends only package names to npm, the Go module proxy and PyPI. Private and local packages are never looked up.": "canopy が npm、Go モジュールプロキシ、PyPI に送るのはパッケージ名だけです。プライベートやローカルのパッケージは照会しません。",
  "canopy uses an AI you already have and never stores a key. Any one of these works:": "canopy は既にお使いの AI を使い、キーを保存しません。次のいずれかで使えます:",
  "canopy {latest} is available (you have {current})": "canopy {latest} が利用可能です (現在 {current})",
  "canopy {version} is the newest version.": "canopy {version} は最新バージョンです。",
  "canopy {version}, built {date}": "canopy {version} ({date} ビルド)",
  "changed": "変更",
+ "changed {time}": "{time}に変更",
  "change|changes": {
   "other": "変更"
  },
@@ -793,8 +816,10 @@
  "current": "現在",
  "deleted": "削除",
  "detached at {hash}": "{hash} でデタッチ",
+ "dev": "dev",
  "e.g. Bug fix": "例: バグ修正",
  "first {date}": "最初: {date}",
+ "from git": "git から",
  "from {path}": "{path} から",
  "git {op} is still running. A sign-in window may be waiting behind the browser.": "git {op} はまだ実行中です。サインイン画面がブラウザーの後ろで待機している可能性があります。",
  "gone": "削除済み",
@@ -803,12 +828,15 @@
  "last change": "最終変更",
  "last changed {when}": "最終変更 {when}",
  "lines": "行",
+ "local": "ローカル",
  "local branches, all tags": "ローカルブランチ、すべてのタグ",
  "local only": "ローカルのみ",
  "locked": "ロック済み",
  "main folder": "メインフォルダー",
+ "major": "メジャー",
  "merge request": "マージリクエスト",
  "message “{text}”": "メッセージ「{text}」",
+ "minor": "マイナー",
  "missing": "見つかりません",
  "move": "移動",
  "name or email": "名前またはメール",
@@ -816,12 +844,15 @@
  "no match": "一致なし",
  "no merges": "マージを除く",
  "not committed": "未コミット",
+ "not found": "見つかりません",
  "one person": "1 人",
  "open": "未解決",
  "open here": "ここで開いています",
  "over {n} day|over {n} days": {
   "other": "{n} 日間"
  },
+ "patch": "パッチ",
+ "private, not looked up": "プライベート、照会しません",
  "pull request": "プルリクエスト",
  "push: {url}": "プッシュ: {url}",
  "renamed": "名前変更",
@@ -834,7 +865,9 @@
  "text in the message": "メッセージ内のテキスト",
  "top: {name}": "トップ: {name}",
  "type changed": "種類の変更",
+ "unknown": "不明",
  "until {date}": "{date} まで",
+ "up to date": "最新",
  "upstream gone": "上流なし",
  "with merges": "マージを含む",
  "{base} · newest": "{base} · 最新",
@@ -909,11 +942,26 @@
  "{n} merge|{n} merges": {
   "other": "{n} 件のマージ"
  },
+ "{n} outdated|{n} outdated": {
+  "other": "{n} 件が古い"
+ },
+ "{n} package checked|{n} packages checked": {
+  "other": "{n} 個のパッケージを確認"
+ },
+ "{n} package file|{n} package files": {
+  "other": "{n} 個のパッケージファイル"
+ },
+ "{n} package has a newer version|{n} packages have a newer version": {
+  "other": "{n} 個のパッケージに新しいバージョンがあります"
+ },
  "{n} person|{n} people": {
   "other": "{n} 人"
  },
  "{n} reworded|{n} reworded": {
   "other": "{n} 件メッセージ変更"
+ },
+ "{n} skipped|{n} skipped": {
+  "other": "{n} 件をスキップ"
  },
  "{n} squashed|{n} squashed": {
   "other": "{n} 件スカッシュ"

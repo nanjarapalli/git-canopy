@@ -62,6 +62,10 @@ Who changed a file, when, and why: useful for debugging and reviews.
 - **Rebase planner**: pick the branch to rebase onto, then keep, reword, squash, fold or drop each commit, and reorder them.
 - **Conflicts** open in Changes: each block side by side, with **Use left**, **Use right**, both, or edit by hand. Then **Save & mark resolved**, and **Continue** in the banner.
 
+## Packages
+
+If the repository has `package.json`, `go.mod`, `requirements.txt` or `pyproject.toml`, a **Packages** tab lists packages with newer versions (patch, minor or major) and copies the command that updates each one, e.g. `npm install react@19.3.1`. **Copy safe updates** copies all patch and minor updates of a file.
+
 ## Insights
 
 Commits over time, who contributes, the busiest days and hours, the most changed files, and file types.
@@ -88,7 +92,7 @@ Commits over time, who contributes, the busiest days and hours, the most changed
 |---|---|
 | `Ctrl+K` | Search actions, branches, files and commits |
 | `Ctrl+B` | Switch branch |
-| `Alt+1` … `Alt+5` | History, Changes, Branches, Insights, Inspect |
+| `Alt+1` … `Alt+6` | History, Changes, Branches, Insights, Inspect, Packages |
 | `Ctrl+Enter` | Commit |
 | `?` | All shortcuts |
 
@@ -116,7 +120,7 @@ canopy runs where your repository is, so it works in WSL, SSH and container wind
 ## Privacy and security
 
 - canopy runs only on your computer, on `127.0.0.1`, with a new secret key each time it starts.
-- Nothing is sent anywhere unless you ask for an AI suggestion. Your `git` only contacts a server when you fetch, pull, push or open a URL.
+- Nothing is sent anywhere unless you ask for an AI suggestion or turn on Packages, which sends only package names to npm, the Go module proxy and PyPI. Your `git` only contacts a server when you fetch, pull, push or open a URL.
 - Anything that throws work away asks first.
 
 ## Troubleshooting

@@ -23,6 +23,7 @@
     <button role="tab" data-tab="branches" title="Branches and worktrees (Alt+3)"><i data-icon="branch"></i><span class="tl" data-t>Branches</span></button>
     <button role="tab" data-tab="inspect" title="Inspect a file (Alt+5)"><i data-icon="inspect"></i><span class="tl" data-t>Inspect</span></button>
     <button role="tab" data-tab="insights" title="Insights (Alt+4)"><i data-icon="chart"></i><span class="tl" data-t>Insights</span></button>
+    <button role="tab" data-tab="packages" title="Packages: newer versions (Alt+6)" hidden><i data-icon="package"></i><span class="tl" data-t>Packages</span> <span id="pk-count" class="badge" hidden></span></button>
     <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i><span class="tl" data-t>Changes</span> <span id="changes-count" class="badge" hidden></span></button>
   </nav>
   <div class="spacer"></div>
@@ -129,6 +130,17 @@
       <span class="muted ins-hint" data-t>Metrics of this repository</span>
     </div>
     <div id="ins-body"></div>
+  </section>
+
+  <section id="view-packages" class="view">
+    <div class="toolbar">
+      <div id="pk-summary" class="pk-summary"></div>
+      <div class="spacer"></div>
+      <div id="pk-show" class="seg"><button data-show="outdated" class="small" data-t>Outdated</button><button data-show="all" class="small" data-t>All</button></div>
+      <input id="pk-filter" type="search" placeholder="Filter by name…" spellcheck="false">
+      <button id="pk-refresh" class="small" title="Look up the newest versions again"><i data-icon="refresh" data-size="14"></i><span data-t>Check again</span></button>
+    </div>
+    <div id="pk-body"></div>
   </section>
 
   <section id="view-changes" class="view">

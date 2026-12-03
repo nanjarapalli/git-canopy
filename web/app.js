@@ -14,6 +14,7 @@ import { t, tn, lang, LANGUAGES, setLanguage, chosenLanguage, keys } from './i18
 import { openCleanup } from './cleanup.js';
 import { mergeDialog, rebasePlanner, rebaseBranchDialog } from './merge.js';
 import { suggestMessage } from './commitmsg.js';
+import { PackagesView } from './packages.js';
 import { remotesDialog, webLinks, openWeb } from './remotes.js';
 
 // last part of a folder path, for Windows and Unix paths
@@ -39,6 +40,7 @@ class App {
     this.changes = new ChangesView(this);
     this.branches = new BranchesView(this);
     this.insights = new InsightsView(this);
+    this.packages = new PackagesView(this);
     this.inspector = new InspectView(this);
     this.updater = new Updater(this);
     setTimeout(() => { if (this.updater.auto) this.updater.check(); }, 1500);
@@ -79,6 +81,7 @@ class App {
       else if (e.altKey && e.key === '3') this.showTab('branches');
       else if (e.altKey && e.key === '4') this.showTab('insights');
       else if (e.altKey && e.key === '5') this.showTab('inspect');
+      else if (e.altKey && e.key === '6' && !$('[data-tab=packages]').hidden) this.showTab('packages');
       else if (e.key === '?' && !typing && !mod) { e.preventDefault(); this.shortcuts(); }
       else if (k === 'h' && !typing && !mod && !e.altKey && !document.querySelector('#dlg[open]')) { e.preventDefault(); this.goHead(); }
     });
@@ -118,6 +121,7 @@ class App {
     if (name === 'branches') this.branches.load();
     if (name === 'insights') this.insights.load();
     if (name === 'inspect') this.inspector.show();
+    if (name === 'packages') this.packages.show();
     this.tab = name;
   }
 
@@ -208,6 +212,7 @@ class App {
     document.title = `${i.name} — canopy`;
     $('#repo-name').textContent = i.name;
     $('#repo-name').title = i.root;
+    if (i.root !== this.pkgRoot) { this.pkgRoot = i.root; this.packages.probe(); }
     $('#repo-btn').title = `${i.path || i.root}\n${t('Switch repository (Ctrl+O)')}`;
     $('.brand').title = versionText(i);
     this.renderTracking();
@@ -406,6 +411,7 @@ class App {
       act(t('Go to Changes'), 'changes', 'Alt+2', () => this.showTab('changes')),
       act(t('Go to Branches and worktrees'), 'branch', 'Alt+3', () => this.showTab('branches')),
       act(t('Go to Insights: repository metrics'), 'chart', 'Alt+4', () => this.showTab('insights')),
+      ...($('[data-tab=packages]').hidden ? [] : [act(t('Go to Packages: newer versions'), 'package', 'Alt+6', () => this.showTab('packages'))]),
       act(t('Inspect a file: who changed it, when and why'), 'inspect', 'Alt+5', () => { this.showTab('inspect'); setTimeout(() => $('#in-file').focus(), 50); }),
       act(t('Add worktree…'), 'folder', '', () => { this.showTab('branches'); this.branches.addWorktree(); }),
       act(t('Commit staged changes'), 'commit', keys('Ctrl+Enter'), () => { this.showTab('changes'); $('#commit-msg').focus(); }),

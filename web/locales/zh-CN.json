@@ -28,6 +28,7 @@
  "Add worktree…": "添加工作树…",
  "Added {remote}": "已添加 {remote}",
  "Against {base}, newest on the right. Longer line = more commits not in {base}. Flags are tags and merged branches.": "以 {base} 为基准，最新的在右侧。线越长，表示不在 {base} 中的提交越多。旗标表示标签和已合并的分支。",
+ "All": "全部",
  "All ({n})": "全部 ({n})",
  "All branches": "所有分支",
  "All branches and tags": "所有分支和标签",
@@ -92,6 +93,7 @@
  "Changes that added or removed this text": "添加或删除此文本的更改",
  "Chart": "图表",
  "Check": "检查",
+ "Check again": "重新检查",
  "Check automatically: off": "自动检查：关",
  "Check automatically: on": "自动检查：开",
  "Check for updates": "检查更新",
@@ -102,8 +104,10 @@
  "Check out as local branch": "检出为本地分支",
  "Check out this commit (detached)": "检出此提交（分离）",
  "Check out {branch}": "检出 {branch}",
+ "Check your packages for newer versions": "检查你的包是否有更新版本",
  "Checked out in {path}": "已在 {path} 中检出",
  "Checked out {ref}": "已检出 {ref}",
+ "Checking {n} package files…": "正在检查 {n} 个包文件…",
  "Checking…": "正在检查…",
  "Cherry-pick": "拣选",
  "Cherry-pick in progress": "拣选进行中",
@@ -132,6 +136,7 @@
  "Close this tab and open canopy again from the canopy icon in the Activity Bar.": "关闭此标签页，然后从活动栏中的 canopy 图标重新打开 canopy。",
  "Code change": "代码更改",
  "Commands": "命令",
+ "Commands for all patch and minor updates": "所有补丁和次要更新的命令",
  "Commit": "提交",
  "Commit activity": "提交活动",
  "Commit merge": "提交合并",
@@ -164,12 +169,14 @@
  "Copied {text}": "已复制 {text}",
  "Copy URL": "复制 URL",
  "Copy an earlier message or use a template": "复制之前的消息或使用模板",
+ "Copy command": "复制命令",
  "Copy commit hash": "复制提交哈希",
  "Copy folder path": "复制文件夹路径",
  "Copy name": "复制名称",
  "Copy path": "复制路径",
  "Copy permalink": "复制永久链接",
  "Copy reference": "复制引用",
+ "Copy safe updates": "复制安全更新",
  "Copy subject": "复制标题",
  "Copy the full hash": "复制完整哈希",
  "Could not copy to the clipboard": "无法复制到剪贴板",
@@ -277,6 +284,7 @@
  "Empty file": "空文件",
  "Empty file.": "空文件。",
  "Enter / double-click": "Enter / 双击",
+ "Everything is up to date.": "全部都是最新的。",
  "Everything on {name} is already in {base}.": "{name} 上的所有内容都已在 {base} 中。",
  "Everywhere": "全局",
  "Fast-forward": "快进",
@@ -306,6 +314,7 @@
  "Folder": "文件夹",
  "Folders marked ◆ are git repositories.": "标有 ◆ 的文件夹是 git 仓库。",
  "Follow renames": "跟踪重命名",
+ "Found: {files}": "找到：{files}",
  "From": "从",
  "From a URL": "从 URL",
  "Git default (pull.rebase setting)": "git 默认（pull.rebase 设置）",
@@ -315,6 +324,7 @@
  "Go to Changes": "转到更改",
  "Go to History": "转到历史",
  "Go to Insights: repository metrics": "转到洞察：仓库指标",
+ "Go to Packages: newer versions": "前往 包：更新版本",
  "Go to the current commit": "转到当前提交",
  "Go to the current commit (H)": "转到当前提交 (H)",
  "Hard": "硬",
@@ -382,8 +392,10 @@
  "Locked": "已锁定",
  "Locked worktrees are never pruned, e.g. on a removable drive.": "已锁定的工作树永远不会被修剪，例如位于可移动驱动器上时。",
  "Lock…": "锁定…",
+ "Look up the newest versions again": "重新查询最新版本",
  "Looking for things to clean up…": "正在查找可清理的内容…",
  "Looking up branches and tags…": "正在查找分支和标签…",
+ "Looking up the newest versions…": "正在查询最新版本…",
  "Mark as resolved": "标记为已解决",
  "Mark resolved": "标记为已解决",
  "Markers left": "仍有标记",
@@ -445,6 +457,7 @@
  "No matches": "无匹配项",
  "No matching file": "无匹配文件",
  "No merged branches.": "没有已合并的分支。",
+ "No packages match.": "没有匹配的包。",
  "No release notes.": "没有发行说明。",
  "No remotes yet.": "还没有远程。",
  "No stale worktrees.": "没有过时的工作树。",
@@ -457,6 +470,8 @@
  "No upstream branch": "无上游分支",
  "None.": "无。",
  "Not a git repository": "不是 git 仓库",
+ "Not changed for over a year": "超过一年未更改",
+ "Not checked yet.": "尚未检查。",
  "Not committed yet": "尚未提交",
  "Not in any tag yet": "尚未包含在任何标签中",
  "Not on any local branch": "不在任何本地分支上",
@@ -503,6 +518,9 @@
  "Optimize repository": "优化仓库",
  "Optimized": "已优化",
  "Optimizing…": "正在优化…",
+ "Outdated": "过时",
+ "Packages": "包",
+ "Packages: newer versions (Alt+6)": "包：更新版本 (Alt+6)",
  "Packs objects and removes garbage (git gc). Safe.": "打包对象并删除垃圾数据 (git gc)。安全。",
  "Parent": "父提交",
  "Parents": "父提交",
@@ -723,6 +741,7 @@
  "Update to canopy {version}": "更新到 canopy {version}",
  "Update to {version}": "更新到 {version}",
  "Updated to canopy {version}. Close this tab and open canopy again to continue.": "已更新到 canopy {version}。关闭此标签页并重新打开 canopy 以继续。",
+ "Updates available": "有可用更新",
  "Use": "使用",
  "Use it": "使用",
  "Use one side": "使用一方",
@@ -749,11 +768,13 @@
  "You have {version}. The download is checked against its SHA256 checksum before anything changes.": "当前版本为 {version}。在做任何更改之前，会使用 SHA256 校验和检查下载的文件。",
  "Your editor keeps canopy up to date.": "编辑器会让 canopy 保持最新。",
  "added or removed text": "添加或删除的文本",
+ "alias": "别名",
  "all branches": "所有分支",
  "and {n} more": "另外 {n} 个",
  "and {n} more|and {n} more": {
   "other": "另外 {n} 个"
  },
+ "any version": "任意版本",
  "author “{name}”": "作者“{name}”",
  "author|authors": {
   "other": "作者"
@@ -766,11 +787,13 @@
  "canopy checks for updates when it starts.": "canopy 会在启动时检查更新。",
  "canopy didn’t come back. Start it again; the update is installed.": "canopy 未能重新启动。请再次启动它；更新已安装。",
  "canopy has stopped.": "canopy 已停止。",
+ "canopy sends only package names to npm, the Go module proxy and PyPI. Private and local packages are never looked up.": "canopy 只会将包名发送到 npm、Go 模块代理和 PyPI。私有包和本地包从不查询。",
  "canopy uses an AI you already have and never stores a key. Any one of these works:": "canopy 使用你已有的 AI，从不保存密钥。以下任一即可：",
  "canopy {latest} is available (you have {current})": "canopy {latest} 可用（当前为 {current}）",
  "canopy {version} is the newest version.": "canopy {version} 已是最新版本。",
  "canopy {version}, built {date}": "canopy {version}，构建于 {date}",
  "changed": "已更改",
+ "changed {time}": "{time}更改",
  "change|changes": {
   "other": "次更改"
  },
@@ -793,8 +816,10 @@
  "current": "当前",
  "deleted": "已删除",
  "detached at {hash}": "分离于 {hash}",
+ "dev": "dev",
  "e.g. Bug fix": "例如：修复缺陷",
  "first {date}": "首次 {date}",
+ "from git": "来自 git",
  "from {path}": "来自 {path}",
  "git {op} is still running. A sign-in window may be waiting behind the browser.": "git {op} 仍在运行。登录窗口可能在浏览器后面等待。",
  "gone": "已不存在",
@@ -803,12 +828,15 @@
  "last change": "最后更改",
  "last changed {when}": "最后更改于 {when}",
  "lines": "行",
+ "local": "本地",
  "local branches, all tags": "本地分支，所有标签",
  "local only": "仅本地",
  "locked": "已锁定",
  "main folder": "主文件夹",
+ "major": "主版本",
  "merge request": "合并请求",
  "message “{text}”": "消息“{text}”",
+ "minor": "次版本",
  "missing": "缺失",
  "move": "移动",
  "name or email": "名称或邮箱",
@@ -816,12 +844,15 @@
  "no match": "无匹配",
  "no merges": "不含合并",
  "not committed": "未提交",
+ "not found": "未找到",
  "one person": "一人",
  "open": "打开",
  "open here": "在此打开",
  "over {n} day|over {n} days": {
   "other": "共 {n} 天"
  },
+ "patch": "补丁",
+ "private, not looked up": "私有，不查询",
  "pull request": "拉取请求",
  "push: {url}": "推送：{url}",
  "renamed": "已重命名",
@@ -834,7 +865,9 @@
  "text in the message": "消息中的文本",
  "top: {name}": "最多：{name}",
  "type changed": "类型已更改",
+ "unknown": "未知",
  "until {date}": "截至 {date}",
+ "up to date": "最新",
  "upstream gone": "上游已不存在",
  "with merges": "包含合并",
  "{base} · newest": "{base} · 最新",
@@ -909,11 +942,26 @@
  "{n} merge|{n} merges": {
   "other": "{n} 次合并"
  },
+ "{n} outdated|{n} outdated": {
+  "other": "{n} 个过时"
+ },
+ "{n} package checked|{n} packages checked": {
+  "other": "已检查 {n} 个包"
+ },
+ "{n} package file|{n} package files": {
+  "other": "{n} 个包文件"
+ },
+ "{n} package has a newer version|{n} packages have a newer version": {
+  "other": "{n} 个包有更新版本"
+ },
  "{n} person|{n} people": {
   "other": "{n} 人"
  },
  "{n} reworded|{n} reworded": {
   "other": "已改写 {n} 个"
+ },
+ "{n} skipped|{n} skipped": {
+  "other": "跳过 {n} 个"
  },
  "{n} squashed|{n} squashed": {
   "other": "已压缩 {n} 个"
