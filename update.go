@@ -196,6 +196,9 @@ func (s *server) updateCheck(r *http.Request) (any, error) {
 	case s.managed:
 		res["canUpdate"] = false
 		res["reason"] = "Updated by the editor extension."
+	case installedWith() != "":
+		res["canUpdate"] = false
+		res["reason"] = "Update it with " + installedWith() + "."
 	case url == "":
 		res["canUpdate"] = false
 		res["reason"] = "The release has no program for " + runtime.GOOS + "/" + runtime.GOARCH + "."
@@ -208,6 +211,32 @@ func (s *server) updateCheck(r *http.Request) (any, error) {
 		}
 	}
 	return res, nil
+}
+
+// installedWith returns the update command when a package manager
+// installed this program, so canopy leaves updates to it.
+func installedWith() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return packageManager(exe)
+}
+
+func packageManager(exe string) string {
+	p := strings.ToLower(strings.ReplaceAll(exe, `\`, "/"))
+	switch {
+	case strings.Contains(p, "/cellar/git-canopy/"):
+		return "brew upgrade git-canopy"
+	case strings.Contains(p, "/scoop/apps/git-canopy/"):
+		return "scoop update git-canopy"
+	case strings.Contains(p, "/winget/packages/nanjarapalli.gitcanopy"):
+		return "winget upgrade nanjarapalli.gitcanopy"
+	}
+	return ""
 }
 
 func writable() error {
@@ -230,6 +259,9 @@ func writable() error {
 func (s *server) updateApply(r *http.Request) (any, error) {
 	if s.managed {
 		return nil, errors.New("the editor extension updates canopy")
+	}
+	if cmd := installedWith(); cmd != "" {
+		return nil, errors.New("update canopy with " + cmd)
 	}
 	u := &s.upd
 	u.mu.Lock()

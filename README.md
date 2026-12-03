@@ -24,6 +24,7 @@ chmod +x git-canopy-linux-amd64
 ```
 
 **VS Code:** install **gitcanopy** from the Extensions view (VS Code Marketplace or Open VSX), or the `.vsix` for your system via Extensions → `…` → **Install from VSIX**. Open it from the **canopy** icon in the Activity Bar on the left.
+Cursor, Windsurf, VSCodium and other editors built on VS Code get it from Open VSX.
 
 **With Go:**
 

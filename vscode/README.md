@@ -15,6 +15,8 @@ Git in one VS Code tab: a clear history, a branch map with worktrees, staging do
 
 canopy opens in an editor tab and follows your light or dark theme. It uses the `git` already installed where your repository is.
 
+Works in VS Code, Cursor, Windsurf and VSCodium.
+
 ## History
 
 ![History](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/history.png)

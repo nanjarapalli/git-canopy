@@ -24,3 +24,17 @@ func TestNewer(t *testing.T) {
 		t.Error("checksum lookup")
 	}
 }
+
+func TestPackageManager(t *testing.T) {
+	for exe, want := range map[string]string{
+		"/opt/homebrew/Cellar/git-canopy/0.9.8/bin/git-canopy":                                                                            "brew upgrade git-canopy",
+		"/home/linuxbrew/.linuxbrew/Cellar/git-canopy/0.9.8/bin/git-canopy":                                                               "brew upgrade git-canopy",
+		`C:\Users\me\scoop\apps\git-canopy\0.9.8\git-canopy.exe`:                                                                          "scoop update git-canopy",
+		`C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\nanjarapalli.gitcanopy_Microsoft.Winget.Source_8wekyb3d8bbwe\git-canopy.exe`: "winget upgrade nanjarapalli.gitcanopy",
+		"/home/me/bin/git-canopy": "",
+	} {
+		if got := packageManager(exe); got != want {
+			t.Errorf("%s: %q", exe, got)
+		}
+	}
+}
