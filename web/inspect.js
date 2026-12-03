@@ -326,7 +326,7 @@ export class InspectView {
         const blob = await api('blob?' + qs({ h: c.h, path }));
         if (token !== this.detailToken) return;
         body.replaceChildren(el('div', { class: 'in-hint muted', text: t('Click a line number, then Shift+click another, to see the history of those lines.') }));
-        renderFile(body, blob, { path, onLink: (p) => this.open(p, c.h) });
+        renderFile(body, blob, { path, rev: c.h, onLink: (p) => this.open(p, c.h) });
         this.lineSelect(body, c, path);
       } else if (this.view === 'blame') {
         const data = await api('blame?' + qs({ h: c.h, path }));

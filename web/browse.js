@@ -2,6 +2,7 @@
 import { el, api, fmtDate } from './util.js';
 import { isMarkdown, renderMarkdown } from './markdown.js';
 import { looksLikeSpec, isDataFile, renderSpec } from './openapi.js';
+import { isImage, isSVG, imageView } from './image.js';
 import { t } from './i18n.js';
 
 const ZERO = /^0+$/;
@@ -61,7 +62,20 @@ export function renderTree(container, paths, { onFile, selected, open = new Set(
 const mdView = () => { try { return localStorage.getItem('canopy-md-view') || 'preview'; } catch { return 'preview'; } };
 
 /** File content with line numbers; Markdown can also be shown rendered. */
-export function renderFile(container, blob, { path, onLink } = {}) {
+export function renderFile(container, blob, { path, onLink, rev } = {}) {
+  if (rev !== undefined && isImage(path)) {
+    if (!isSVG(path)) { container.append(imageView(rev, path)); return; }
+    const wrap = el('div');
+    const draw = (mode) => {
+      const btn = (m, label) => el('button', { class: 'small' + (mode === m ? ' on' : ''), onclick: () => draw(m) }, label);
+      wrap.replaceChildren(el('div', { class: 'md-switch' }, el('span', { class: 'seg' }, btn('picture', t('Picture')), btn('source', t('Source')))));
+      if (mode === 'picture') wrap.append(imageView(rev, path));
+      else renderFile(wrap, blob);
+    };
+    draw('picture');
+    container.append(wrap);
+    return;
+  }
   if (isMarkdown(path) && blob.content !== undefined) {
     const wrap = el('div');
     const draw = (mode) => {

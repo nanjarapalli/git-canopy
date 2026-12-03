@@ -1491,3 +1491,18 @@ body { letter-spacing: -0.006em; }
 .lint-err { padding: 6px 12px; background: color-mix(in srgb, var(--danger) 10%, var(--bg)); color: var(--danger); border-bottom: 1px solid var(--border); font-family: var(--sans); font-size: 12.5px; }
 .lint-line { box-shadow: inset 3px 0 0 var(--danger); }
 .ed-lint { border: 0; background: transparent; box-shadow: none; color: var(--danger); padding: 0; font: inherit; cursor: pointer; }
+
+/* ---------- pictures ---------- */
+.img-cmp { display: flex; flex-wrap: wrap; gap: 16px; padding: 14px; justify-content: center; font-family: var(--sans); }
+.img-fig { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(50% - 8px); min-width: 160px; }
+.img-cmp.single .img-fig { max-width: 100%; }
+.img-box {
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; align-items: center; justify-content: center; min-height: 80px; min-width: 120px;
+  background-color: var(--bg);
+  background-image: linear-gradient(45deg, var(--bg-3) 25%, transparent 25%, transparent 75%, var(--bg-3) 75%), linear-gradient(45deg, var(--bg-3) 25%, transparent 25%, transparent 75%, var(--bg-3) 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px;
+}
+.img-box img { max-width: 100%; max-height: 60vh; image-rendering: auto; display: block; }
+.img-fig figcaption { font-size: 12px; color: var(--fg-2); }
+.img-fig figcaption b { color: var(--fg); margin-right: 4px; }
+.img-fig.none .img-box { opacity: .6; }

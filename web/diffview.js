@@ -4,6 +4,7 @@
 import { el } from './util.js';
 import { isMarkdown, previewDialog } from './markdown.js';
 import { maybeSpec, specDialog, isDataFile, lintFile } from './openapi.js';
+import { isImage, imageDiff } from './image.js';
 import { t, tn } from './i18n.js';
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/;
@@ -231,6 +232,10 @@ export function renderDiff(container, files, opts = {}) {
         revs && f.status !== 'D' && maybeSpec(f)
           ? el('button', { class: 'small', title: t('Endpoints and API changes of this spec'), onclick: () => specDialog({ path: f.path, oldPath: f.oldPath, oldRev: f.status === 'A' ? null : revs.old, newRev: revs.new }) }, t('API')) : null,
         ...(opts.fileHeader ? opts.fileHeader(f, fi) : [])));
+    }
+    if (revs && isImage(f.path)) {
+      fileEl.append(imageDiff(f, revs));
+      if (f.binary || !f.hunks.length) { root.append(fileEl); return; }
     }
     for (const n of f.notes) fileEl.append(el('div', { class: 'dfile-meta', text: n }));
     if (!f.hunks.length && !f.notes.length) {

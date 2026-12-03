@@ -1,7 +1,11 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -80,5 +84,24 @@ func TestLintText(t *testing.T) {
 		if (msg == "") != (c.line == 0) || line != c.line {
 			t.Errorf("%s %q: %q line %d, want line %d", c.path, c.text, msg, line, c.line)
 		}
+	}
+}
+
+func TestImage(t *testing.T) {
+	s, git := testRepo(t)
+	root := git("rev-parse", "--show-toplevel")
+	png := []byte("\x89PNG\r\n\x1a\nfake")
+	os.WriteFile(filepath.Join(root, "a.png"), png, 0o644)
+	git("add", "a.png")
+	git("commit", "-q", "-m", "img")
+	r := call(t, s, "GET", "/api/image?rev=HEAD&path=a.png", nil)
+	if r["url"] != "data:image/png;base64,"+base64.StdEncoding.EncodeToString(png) {
+		t.Fatal(r)
+	}
+	if r := call(t, s, "GET", "/api/image?rev=HEAD%5E&path=a.png", nil); r["missing"] != true {
+		t.Fatal("old version:", r)
+	}
+	if _, err := s.image(httptest.NewRequest("GET", "/api/image?path=f.txt", nil)); err == nil {
+		t.Fatal("served a text file")
 	}
 }

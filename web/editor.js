@@ -7,6 +7,7 @@ import { icon } from './icons.js';
 import { langOf, langName, commentOf, highlight, escapeHTML } from './highlight.js';
 import { isMarkdown, renderMarkdown } from './markdown.js';
 import { isDataFile, looksLikeSpec, renderSpec } from './openapi.js';
+import { isImage, isSVG, imageDialog, svgFromText } from './image.js';
 
 const LINE_H = 19;
 const TAB = 4;
@@ -194,6 +195,7 @@ export class EditorView {
     if (!b) {
       let r;
       try { r = await api('file?' + qs({ path })); } catch (e) { return toastError(e); }
+      if (r.binary && isImage(path)) return imageDialog('', path);
       if (r.binary) return toast(t('{path} is a binary file and can\'t be edited here.', { path }), 'error');
       if (r.tooLarge) return toast(t('{path} is too large to edit here.', { path }), 'error');
       if (r.missing) return toast(t('{path} is not in the working tree.', { path }), 'error');
@@ -320,8 +322,9 @@ export class EditorView {
     const b = this.cur;
     const md = !!b && isMarkdown(b.path);
     const spec = !!b && isDataFile(b.path) && looksLikeSpec(this.ta.value);
-    const on = (md || spec) && this.preview;
-    $('#ed-preview-btn').hidden = !md && !spec;
+    const svg = !!b && isSVG(b.path);
+    const on = (md || spec || svg) && this.preview;
+    $('#ed-preview-btn').hidden = !md && !spec && !svg;
     $('#ed-preview-btn').classList.toggle('on', on);
     $('#ed-preview').hidden = !on;
     if (b && isDataFile(b.path)) this.lint(b);
@@ -331,6 +334,7 @@ export class EditorView {
     const draw = async () => {
       const top = pv.scrollTop;
       if (md) pv.replaceChildren(renderMarkdown(this.ta.value, { base: b.path, onLink: (p) => this.openFile(p) }));
+      else if (svg) pv.replaceChildren(svgFromText(this.ta.value));
       else {
         let r;
         try { r = await api('spec', { text: this.ta.value }); } catch { return; }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -314,4 +315,34 @@ func lineCol(b []byte, off int) (int, int) {
 	off = min(max(off, 0), len(b))
 	line := 1 + bytes.Count(b[:off], []byte("\n"))
 	return line, off - bytes.LastIndexByte(b[:off], '\n')
+}
+
+// image returns a picture at rev as a data URL for an <img>: PNG, JPEG,
+// GIF, WebP, BMP, ICO, AVIF or SVG (SVG in an <img> runs no scripts).
+func (s *server) image(r *http.Request) (any, error) {
+	q := r.URL.Query()
+	p := q.Get("path")
+	mime := imageType(p)
+	if mime == "" {
+		return nil, errors.New("not an image")
+	}
+	b, missing, err := s.cur().readAt(q.Get("rev"), p)
+	if err != nil {
+		if strings.Contains(err.Error(), "too large") {
+			return map[string]any{"tooLarge": true}, nil
+		}
+		return nil, err
+	}
+	if missing {
+		return map[string]any{"missing": true}, nil
+	}
+	return map[string]any{"url": "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(b), "size": len(b)}, nil
+}
+
+func imageType(p string) string {
+	return map[string]string{
+		".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+		".webp": "image/webp", ".bmp": "image/bmp", ".ico": "image/x-icon", ".avif": "image/avif",
+		".svg": "image/svg+xml",
+	}[strings.ToLower(path.Ext(p))]
 }

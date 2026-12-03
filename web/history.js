@@ -480,7 +480,7 @@ export class HistoryView {
         const blob = await api('blob?' + qs({ h, path }));
         if (token !== this.detailToken) return;
         body.replaceChildren();
-        renderFile(body, blob, { path, onLink: (p) => this.showFile(h, p, 'file') });
+        renderFile(body, blob, { path, rev: h, onLink: (p) => this.showFile(h, p, 'file') });
       }
     } catch (e) {
       if (token === this.detailToken) body.replaceChildren(el('div', { class: 'empty', text: e.message }));

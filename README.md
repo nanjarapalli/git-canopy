@@ -66,6 +66,7 @@ Close the tab when you're done; canopy stops by itself.
 - **Compare** two branches in their own tab: the files first, each diff when you pick it.
 - **OpenAPI / Swagger:** the endpoints of a spec, and its API changes in any diff, with breaking ones marked.
 - **YAML and JSON problems** show on the diff and in the editor, with the line.
+- **Pictures:** before and after in diffs, and shown in file views and the editor.
 - **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more. Push asks for the remote and branch.
 - **Clean up** old branches and files.
 - **Ctrl+K** finds any action, branch or commit. Press **?** for all shortcuts.
