@@ -24,6 +24,7 @@
     <button role="tab" data-tab="inspect" title="Inspect a file (Alt+5)"><i data-icon="inspect"></i><span class="tl" data-t>Inspect</span></button>
     <button role="tab" data-tab="insights" title="Insights (Alt+4)"><i data-icon="chart"></i><span class="tl" data-t>Insights</span></button>
     <button role="tab" data-tab="packages" title="Packages: newer versions (Alt+6)" hidden><i data-icon="package"></i><span class="tl" data-t>Packages</span> <span id="pk-count" class="badge" hidden></span></button>
+    <button role="tab" data-tab="editor" title="Edit files (Alt+7)"><i data-icon="edit"></i><span class="tl" data-t>Editor</span></button>
     <button role="tab" data-tab="changes" title="Changes (Alt+2)"><i data-icon="changes"></i><span class="tl" data-t>Changes</span> <span id="changes-count" class="badge" hidden></span></button>
   </nav>
   <div class="spacer"></div>
@@ -141,6 +142,57 @@
       <button id="pk-refresh" class="small" title="Look up the newest versions again"><i data-icon="refresh" data-size="14"></i><span data-t>Check again</span></button>
     </div>
     <div id="pk-body"></div>
+  </section>
+
+  <section id="view-editor" class="view">
+    <aside id="ed-side">
+      <div class="ed-side-head">
+        <input id="ed-filter" type="search" placeholder="Go to file… (Ctrl+P)" spellcheck="false" autocomplete="off">
+        <button id="ed-new" class="icon" title="New file"><i data-icon="plus" data-size="14"></i></button>
+        <button id="ed-reload" class="icon" title="Reload the file list"><i data-icon="refresh" data-size="14"></i></button>
+      </div>
+      <ul id="ed-tree" class="ed-tree"></ul>
+    </aside>
+    <div class="splitter" data-dir="h" data-var="--ed-side" data-min="180"></div>
+    <div id="ed-main">
+      <div id="ed-tabs" class="ed-tabs"></div>
+      <div class="toolbar ed-bar">
+        <div id="ed-path" class="ed-path"></div>
+        <div class="spacer"></div>
+        <span id="ed-state" class="muted"></span>
+        <button id="ed-save" class="small primary" title="Save (Ctrl+S)" disabled><span data-t>Save</span></button>
+        <button id="ed-more" class="icon" title="More" disabled><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+      </div>
+      <div id="ed-stale" class="ed-stale" hidden><span data-t>This file changed on disk. Saving asks before it overwrites.</span></div>
+      <div id="ed-find" class="ed-find" hidden>
+        <div class="ed-find-row">
+          <input id="ed-find-input" type="search" placeholder="Find" spellcheck="false">
+          <span id="ed-find-count" class="muted"></span>
+          <label class="check" title="Match case"><input id="ed-case" type="checkbox"> Aa</label>
+          <button id="ed-find-prev" class="icon" title="Previous match (Shift+Enter)">↑</button>
+          <button id="ed-find-next" class="icon" title="Next match (Enter)">↓</button>
+          <button id="ed-find-close" class="icon" title="Close (Esc)"><i data-icon="close" data-size="14"></i></button>
+        </div>
+        <div id="ed-repl-row" class="ed-find-row" hidden>
+          <input id="ed-repl-input" type="text" placeholder="Replace with" spellcheck="false">
+          <button id="ed-repl" class="small" data-t>Replace</button>
+          <button id="ed-repl-all" class="small" data-t>Replace all</button>
+        </div>
+      </div>
+      <div id="ed-empty" class="empty"><strong data-t>Open a file to edit it</strong><span class="muted" data-t>Pick a file on the left, or press Ctrl+P and type part of its name.</span></div>
+      <div id="ed-doc" hidden>
+        <div id="ed-scroll">
+          <pre id="ed-gutter" aria-hidden="true"></pre>
+          <div id="ed-code">
+            <div id="ed-line"></div>
+            <pre id="ed-marks" aria-hidden="true"></pre>
+            <pre id="ed-hl" aria-hidden="true"></pre>
+            <textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="File content"></textarea>
+          </div>
+        </div>
+        <div id="ed-status" class="ed-status"></div>
+      </div>
+    </div>
   </section>
 
   <section id="view-changes" class="view">

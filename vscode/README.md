@@ -66,6 +66,10 @@ Who changed a file, when, and why: useful for debugging and reviews.
 
 If the repository has `package.json`, `go.mod`, `requirements.txt` or `pyproject.toml`, a **Packages** tab lists packages with newer versions (patch, minor or major) and copies the command that updates each one, e.g. `npm install react@19.3.1`. **Copy safe updates** copies all patch and minor updates of a file.
 
+## Editor
+
+The **Editor** tab (`Alt+7`) opens any file in the repository: `Ctrl+P` finds a file, `Ctrl+S` saves, `Ctrl+F` / `Ctrl+H` find and replace. Changed files are marked in the tree. If a file changes on disk while you edit it, canopy asks before it overwrites. Line endings and indentation stay as they are.
+
 ## Insights
 
 Commits over time, who contributes, the busiest days and hours, the most changed files, and file types.
@@ -92,7 +96,8 @@ Commits over time, who contributes, the busiest days and hours, the most changed
 |---|---|
 | `Ctrl+K` | Search actions, branches, files and commits |
 | `Ctrl+B` | Switch branch |
-| `Alt+1` … `Alt+6` | History, Changes, Branches, Insights, Inspect, Packages |
+| `Alt+1` … `Alt+7` | History, Changes, Branches, Insights, Inspect, Packages, Editor |
+| `Ctrl+S` | Save in the Editor |
 | `Ctrl+Enter` | Commit |
 | `?` | All shortcuts |
 

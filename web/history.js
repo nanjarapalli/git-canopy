@@ -410,6 +410,7 @@ export class HistoryView {
           e.preventDefault();
           showMenu(e.clientX, e.clientY, [
             { label: t('Inspect file'), action: () => this.app.inspect(f.path, real ? h : undefined) },
+            { label: t('Edit file'), action: () => this.app.edit(f.path) },
             real ? { label: t('View file at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'file') } : null,
             real ? { label: t('Blame at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'blame') } : null,
             { label: t('Show history of this file'), action: () => { $('#path-filter').value = f.path; this.reload(); } },

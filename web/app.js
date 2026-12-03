@@ -15,6 +15,7 @@ import { openCleanup } from './cleanup.js';
 import { mergeDialog, rebasePlanner, rebaseBranchDialog } from './merge.js';
 import { suggestMessage } from './commitmsg.js';
 import { PackagesView } from './packages.js';
+import { EditorView } from './editor.js';
 import { remotesDialog, webLinks, openWeb } from './remotes.js';
 
 // last part of a folder path, for Windows and Unix paths
@@ -41,6 +42,7 @@ class App {
     this.branches = new BranchesView(this);
     this.insights = new InsightsView(this);
     this.packages = new PackagesView(this);
+    this.editor = new EditorView(this);
     this.inspector = new InspectView(this);
     this.updater = new Updater(this);
     setTimeout(() => { if (this.updater.auto) this.updater.check(); }, 1500);
@@ -82,6 +84,8 @@ class App {
       else if (e.altKey && e.key === '4') this.showTab('insights');
       else if (e.altKey && e.key === '5') this.showTab('inspect');
       else if (e.altKey && e.key === '6' && !$('[data-tab=packages]').hidden) this.showTab('packages');
+      else if (e.altKey && e.key === '7') this.showTab('editor');
+      else if (mod && k === 's' && this.tab === 'editor' && !e.defaultPrevented) { e.preventDefault(); this.editor.save(); }
       else if (e.key === '?' && !typing && !mod) { e.preventDefault(); this.shortcuts(); }
       else if (k === 'h' && !typing && !mod && !e.altKey && !document.querySelector('#dlg[open]')) { e.preventDefault(); this.goHead(); }
     });
@@ -123,6 +127,7 @@ class App {
     if (name === 'inspect') this.inspector.show();
     if (name === 'packages') this.packages.show();
     this.tab = name;
+    if (name === 'editor') this.editor.show();
   }
 
   /** Open the file inspector on a file, optionally at one commit. */
@@ -130,6 +135,16 @@ class App {
     this.showTab('inspect');
     this.inspector.open(path, h);
   }
+
+  /** Changes with this file selected. */
+  showChanges(path) {
+    this.showTab('changes');
+    const f = this.changes.find('unstaged', path) || this.changes.find('staged', path);
+    if (f) this.changes.select(f);
+  }
+
+  /** The editor on a file, optionally at a line. */
+  edit(path, line) { this.editor.openFile(path, line); }
 
   fileHistory(path) {
     $('#path-filter').value = path;
@@ -176,6 +191,8 @@ class App {
       this.changes.update(this.status);
       if (this.tab === 'branches') this.branches.load();
       this.insights.invalidate();
+      this.editor.paths = null;
+      if (this.tab === 'editor') this.editor.show();
       if (this.tab === 'insights') this.insights.load();
       await this.history.reload();
     } catch (e) { toastError(e); }
@@ -198,7 +215,10 @@ class App {
       const before = JSON.stringify(this.status);
       const changed = await this.loadMeta();
       if (changed === null) return;
-      if (JSON.stringify(this.status) !== before) this.changes.update(this.status);
+      if (JSON.stringify(this.status) !== before) {
+        this.changes.update(this.status);
+        if (this.tab === 'editor') { this.editor.renderTree(); this.editor.checkDisk(); }
+      }
       if (changed) {
         if (this.tab === 'branches') this.branches.load();
         await this.history.reload();
@@ -212,7 +232,7 @@ class App {
     document.title = `${i.name} — canopy`;
     $('#repo-name').textContent = i.name;
     $('#repo-name').title = i.root;
-    if (i.root !== this.pkgRoot) { this.pkgRoot = i.root; this.packages.probe(); }
+    if (i.root !== this.pkgRoot) { this.pkgRoot = i.root; this.packages.probe(); this.editor.paths = null; }
     $('#repo-btn').title = `${i.path || i.root}\n${t('Switch repository (Ctrl+O)')}`;
     $('.brand').title = versionText(i);
     this.renderTracking();
@@ -291,7 +311,8 @@ class App {
   }
 
   async switchRepo(path) {
-    try { await api('open', { path }); location.reload(); } catch (e) { toastError(e); }
+    if (!(await this.editor.leave())) return;
+    try { await api('open', { path }); this.editor.open.clear(); location.reload(); } catch (e) { toastError(e); }
   }
 
   // Ahead/behind of the current branch, from "[ahead 1, behind 2]".
@@ -412,6 +433,7 @@ class App {
       act(t('Go to Branches and worktrees'), 'branch', 'Alt+3', () => this.showTab('branches')),
       act(t('Go to Insights: repository metrics'), 'chart', 'Alt+4', () => this.showTab('insights')),
       ...($('[data-tab=packages]').hidden ? [] : [act(t('Go to Packages: newer versions'), 'package', 'Alt+6', () => this.showTab('packages'))]),
+      act(t('Edit a file'), 'edit', 'Alt+7', () => { this.showTab('editor'); setTimeout(() => $('#ed-filter').focus(), 50); }),
       act(t('Inspect a file: who changed it, when and why'), 'inspect', 'Alt+5', () => { this.showTab('inspect'); setTimeout(() => $('#in-file').focus(), 50); }),
       act(t('Add worktree…'), 'folder', '', () => { this.showTab('branches'); this.branches.addWorktree(); }),
       act(t('Commit staged changes'), 'commit', keys('Ctrl+Enter'), () => { this.showTab('changes'); $('#commit-msg').focus(); }),
@@ -489,7 +511,7 @@ class App {
       ...row(keys('Ctrl K'), t('Search actions, branches, repositories and commits')),
       ...row(keys('Ctrl O'), t('Open another repository')),
       ...row(keys('Ctrl B'), t('Switch branch')),
-      ...row('Alt 1 – 5', t('History · Changes · Branches · Insights · Inspect')),
+      ...row('Alt 1 – 7', t('History · Changes · Branches · Insights · Inspect · Packages · Editor')),
       ...row('F5', t('Refresh')),
       ...row('?', t('This list')),
       el('h4', { text: t('History') }),
@@ -501,7 +523,16 @@ class App {
       el('h4', { text: t('Changes') }),
       ...row(t('Enter / double-click'), t('Stage or unstage the file')),
       ...row(t('Click, drag, Shift+click'), t('Pick lines in the diff')),
-      ...row(keys('Ctrl Enter'), t('Commit')));
+      ...row(keys('Ctrl Enter'), t('Commit')),
+      el('h4', { text: t('Editor') }),
+      ...row(keys('Ctrl S'), t('Save')),
+      ...row(keys('Ctrl P'), t('Go to file')),
+      ...row(keys('Ctrl F') + ' / ' + keys('Ctrl H'), t('Find / replace')),
+      ...row(keys('Ctrl G'), t('Go to line')),
+      ...row(keys('Ctrl /'), t('Comment lines')),
+      ...row(t('Alt ↑ ↓'), t('Move lines')),
+      ...row(keys('Ctrl Shift D'), t('Duplicate lines')),
+      ...row(t('Tab / Shift+Tab'), t('Indent / outdent')));
     dialog({ title: t('Keyboard shortcuts'), body, ok: t('Close'), cancel: null });
   }
 

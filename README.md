@@ -45,6 +45,7 @@ Close the tab when you're done; canopy stops by itself.
 - **Insights**: charts of commits over time, contributors, busy hours and the most changed files.
 - **Merge and rebase** with a preview: fast-forward, clean or conflicts. Plan a rebase commit by commit.
 - **Packages**: newer versions for npm, Go and Python packages, with the command to update each one. The badge turns red when a major version is behind.
+- **Editor**: open, edit and save any file in the repository, with colours for common languages, find and replace, and a warning when the file changed on disk.
 - **Resolve conflicts** side by side, block by block.
 - **Remotes**: open any GitHub, GitLab or git URL, manage remotes, open commits and branches online.
 - **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more.
