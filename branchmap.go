@@ -238,6 +238,9 @@ func (s *server) rangeLog(r *http.Request) (any, error) {
 
 // compare is the diff of ref against the point where it left base
 // (base...ref), which is what a merge would bring in.
+// compare shows what ref would bring into base (base...ref): with files=1
+// the changed files and commit counts, with path one file's diff, else the
+// whole diff.
 func (s *server) compare(r *http.Request) (any, error) {
 	q := r.URL.Query()
 	base, err := rev(q.Get("base"))
@@ -248,11 +251,85 @@ func (s *server) compare(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, err := s.cur().read(append(append([]string{"diff"}, diffFlags...), base+"..."+ref, "--")...)
+	repo := s.cur()
+	if q.Get("files") == "1" {
+		return compareFiles(repo, base, ref)
+	}
+	args := append(append([]string{"diff"}, diffFlags...), base+"..."+ref, "--")
+	if p := q.Get("path"); p != "" {
+		args = append(args, p)
+		if old := q.Get("old"); old != "" {
+			args = append(args, old)
+		}
+	}
+	out, err := repo.read(args...)
 	if err != nil {
 		return nil, err
 	}
 	return diffResult(out), nil
+}
+
+type compareFile struct {
+	Path    string `json:"path"`
+	OldPath string `json:"oldPath,omitempty"`
+	Status  string `json:"status"`
+	Add     int    `json:"add"` // -1 for binary files
+	Del     int    `json:"del"`
+}
+
+func compareFiles(repo *Repo, base, ref string) (any, error) {
+	out, err := repo.read("diff", "--no-ext-diff", "--no-textconv", "-M", "--name-status", "-z", base+"..."+ref, "--")
+	if err != nil {
+		return nil, err
+	}
+	files := []compareFile{}
+	tok := strings.Split(text(out), "\x00")
+	for i := 0; i+1 < len(tok); i += 2 {
+		if tok[i] == "" {
+			break
+		}
+		f := compareFile{Status: tok[i][:1], Path: tok[i+1]}
+		if (f.Status == "R" || f.Status == "C") && i+2 < len(tok) {
+			f.OldPath, f.Path = tok[i+1], tok[i+2]
+			i++
+		}
+		files = append(files, f)
+	}
+	// line counts; renames print "add del \0old\0new"
+	if out, err := repo.read("diff", "--no-ext-diff", "--no-textconv", "-M", "--numstat", "-z", base+"..."+ref, "--"); err == nil {
+		counts := map[string][2]int{}
+		tok := strings.Split(text(out), "\x00")
+		for i := 0; i < len(tok); i++ {
+			f := strings.SplitN(tok[i], "\t", 3)
+			if len(f) < 3 {
+				continue
+			}
+			path := f[2]
+			if path == "" && i+2 < len(tok) {
+				path = tok[i+2]
+				i += 2
+			}
+			a, errA := strconv.Atoi(f[0])
+			d, _ := strconv.Atoi(f[1])
+			if errA != nil {
+				a, d = -1, 0
+			}
+			counts[path] = [2]int{a, d}
+		}
+		for i, f := range files {
+			if c, ok := counts[f.Path]; ok {
+				files[i].Add, files[i].Del = c[0], c[1]
+			}
+		}
+	}
+	res := map[string]any{"files": files}
+	if out, err := repo.read("rev-list", "--left-right", "--count", base+"..."+ref, "--"); err == nil {
+		if f := strings.Fields(string(out)); len(f) == 2 {
+			res["behind"], _ = strconv.Atoi(f[0])
+			res["ahead"], _ = strconv.Atoi(f[1])
+		}
+	}
+	return res, nil
 }
 
 var unsafePathChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)

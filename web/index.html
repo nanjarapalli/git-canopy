@@ -21,6 +21,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="history" class="active" title="History (Alt+1)"><i data-icon="history"></i><span class="tl" data-t>History</span></button>
     <button role="tab" data-tab="branches" title="Branches and worktrees (Alt+3)"><i data-icon="branch"></i><span class="tl" data-t>Branches</span></button>
+    <button role="tab" data-tab="compare" title="Compare two branches (Alt+8)" hidden><i data-icon="compare"></i><span class="tl" data-t>Compare</span></button>
     <button role="tab" data-tab="inspect" title="Inspect a file (Alt+5)"><i data-icon="inspect"></i><span class="tl" data-t>Inspect</span></button>
     <button role="tab" data-tab="insights" title="Insights (Alt+4)"><i data-icon="chart"></i><span class="tl" data-t>Insights</span></button>
     <button role="tab" data-tab="packages" title="Packages: newer versions (Alt+6)" hidden><i data-icon="package"></i><span class="tl" data-t>Packages</span> <span id="pk-count" class="badge" hidden></span></button>
@@ -81,6 +82,12 @@
       <select id="bm-base" title="Branches are drawn against this branch"></select>
       <div id="bm-chips" class="chips"></div>
       <input id="bm-filter" type="search" placeholder="Filter by name…" spellcheck="false">
+      <select id="bm-sort" title="Order of the branches">
+        <option value="date" data-t>Newest first</option>
+        <option value="name" data-t>Name</option>
+        <option value="ahead" data-t>Most ahead</option>
+        <option value="behind" data-t>Most behind</option>
+      </select>
       <div class="spacer"></div>
       <button id="bm-add-wt" class="small"><i data-icon="plus" data-size="14"></i><span data-t>Add worktree</span></button>
     </div>
@@ -199,6 +206,20 @@
     </div>
   </section>
 
+  <section id="view-compare" class="view">
+    <aside id="cmp-side">
+      <div class="cmp-pick">
+        <label class="field"><span data-t>Bring in</span><select id="cmp-ref"></select></label>
+        <button id="cmp-swap" class="small" title="Swap the two branches">⇅</button>
+        <label class="field"><span data-t>into</span><select id="cmp-base"></select></label>
+        <button id="cmp-reload" class="small" title="Compare again"><i data-icon="refresh" data-size="14"></i></button>
+      </div>
+      <div id="cmp-summary" class="muted"></div>
+      <ul id="cmp-files" class="flist file-list" tabindex="0"></ul>
+    </aside>
+    <div class="splitter" data-dir="h" data-var="--cmp-w" data-min="200"></div>
+    <div id="cmp-diff" class="scroll"></div>
+  </section>
   <section id="view-changes" class="view">
     <aside id="wt-lists">
       <div class="list-head">

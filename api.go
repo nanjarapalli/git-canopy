@@ -295,11 +295,12 @@ type refInfo struct {
 	Upstream string `json:"upstream,omitempty"`
 	Track    string `json:"track,omitempty"`
 	Worktree string `json:"worktree,omitempty"` // checked out in this other worktree
+	Date     int64  `json:"date,omitempty"`     // committer date of a branch tip
 }
 
 func (s *server) refs(r *http.Request) (any, error) {
 	out, err := s.cur().read("for-each-ref",
-		"--format=%(refname)%1f%(refname:short)%1f%(objectname)%1f%(*objectname)%1f%(upstream:short)%1f%(upstream:track)",
+		"--format=%(refname)%1f%(refname:short)%1f%(objectname)%1f%(*objectname)%1f%(upstream:short)%1f%(upstream:track)%1f%(committerdate:unix)",
 		"refs/heads", "refs/remotes", "refs/tags")
 	if err != nil {
 		return nil, err
@@ -318,6 +319,9 @@ func (s *server) refs(r *http.Request) (any, error) {
 			continue
 		}
 		ri := refInfo{Name: f[0], Short: f[1], Hash: f[2], Upstream: f[4], Track: f[5]}
+		if len(f) > 6 {
+			ri.Date, _ = strconv.ParseInt(f[6], 10, 64)
+		}
 		if f[3] != "" {
 			ri.Hash = f[3]
 		}
@@ -1187,6 +1191,9 @@ func (s *server) remote(r *http.Request) (any, error) {
 		Tags      bool   `json:"tags"`      // fetch --tags
 		Mode      string `json:"mode"`      // pull: "", rebase, ff-only, merge
 		Autostash bool   `json:"autostash"` // pull --autostash
+		To        string `json:"to"`        // push: branch on Remote; empty pushes as git would
+		Track     bool   `json:"track"`     // push -u
+		Force     bool   `json:"force"`     // push --force-with-lease
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -1236,7 +1243,21 @@ func (s *server) remote(r *http.Request) (any, error) {
 		}
 	case "push":
 		args = []string{"push"}
-		if _, err := repo.read("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"); err != nil {
+		if req.To != "" {
+			if !slices.Contains(remotes, req.Remote) {
+				return nil, fmt.Errorf("unknown remote %q", req.Remote)
+			}
+			if _, err := repo.read("check-ref-format", "refs/heads/"+req.To); err != nil || strings.HasPrefix(req.To, "-") {
+				return nil, fmt.Errorf("%q is not a valid branch name", req.To)
+			}
+			if req.Track {
+				args = append(args, "-u")
+			}
+			if req.Force {
+				args = append(args, "--force-with-lease")
+			}
+			args = append(args, req.Remote, "HEAD:refs/heads/"+req.To)
+		} else if _, err := repo.read("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"); err != nil {
 			remote := remotes[0]
 			if slices.Contains(remotes, "origin") {
 				remote = "origin"

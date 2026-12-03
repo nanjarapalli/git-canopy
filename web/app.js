@@ -1,5 +1,5 @@
 // App shell: top bar, tabs, branches, stash, remotes and refresh.
-import { api, qs, el, $, run, dialog, confirm, menuBelow, toast, toastError, initSplitters, fmtDate, eventsURL, versionText, embedded, hostTheme } from './util.js';
+import { api, qs, el, $, run, dialog, confirm, menuBelow, popoverBelow, hideMenu, fmtRelative, toast, toastError, initSplitters, fmtDate, eventsURL, versionText, embedded, hostTheme } from './util.js';
 import { HistoryView } from './history.js';
 import { ChangesView } from './changes.js';
 import { BranchesView } from './branches.js';
@@ -16,6 +16,7 @@ import { mergeDialog, rebasePlanner, rebaseBranchDialog } from './merge.js';
 import { suggestMessage } from './commitmsg.js';
 import { PackagesView } from './packages.js';
 import { EditorView } from './editor.js';
+import { CompareView } from './compare.js';
 import { remotesDialog, webLinks, openWeb } from './remotes.js';
 
 // last part of a folder path, for Windows and Unix paths
@@ -42,6 +43,7 @@ class App {
     this.branches = new BranchesView(this);
     this.insights = new InsightsView(this);
     this.packages = new PackagesView(this);
+    this.compare = new CompareView(this);
     this.editor = new EditorView(this);
     this.inspector = new InspectView(this);
     this.updater = new Updater(this);
@@ -84,6 +86,7 @@ class App {
       else if (e.altKey && e.key === '4') this.showTab('insights');
       else if (e.altKey && e.key === '5') this.showTab('inspect');
       else if (e.altKey && e.key === '6' && !$('[data-tab=packages]').hidden) this.showTab('packages');
+      else if (e.altKey && e.key === '8' && !$('[data-tab=compare]').hidden) this.showTab('compare');
       else if (e.altKey && e.key === '7') this.showTab('editor');
       else if (mod && k === 's' && this.tab === 'editor' && !e.defaultPrevented) { e.preventDefault(); this.editor.save(); }
       else if (e.key === '?' && !typing && !mod) { e.preventDefault(); this.shortcuts(); }
@@ -400,6 +403,44 @@ class App {
     else toast(t('Saved. Fetch now runs: {command}', { command: this.fetchLabel() }));
   }
 
+  // Push asks where to: the remote and the branch there, filled in from
+  // the upstream (or the same name), so Enter pushes as usual.
+  async pushDialog() {
+    const branch = this.info.branch || '';
+    const head = this.refs.find((r) => r.type === 'head' && r.short === branch);
+    const remotes = this.info.remotes || [];
+    if (!remotes.length) return {};
+    let remote = remotes.includes('origin') ? 'origin' : remotes[0];
+    let to = branch;
+    const up = head?.upstream || '';
+    const upRemote = remotes.find((r) => up.startsWith(r + '/'));
+    if (upRemote) { remote = upRemote; to = up.slice(upRemote.length + 1); }
+
+    const select = el('select', null, ...remotes.map((r) => el('option', { value: r, text: r })));
+    select.value = remote;
+    const list = el('datalist', { id: 'push-branches' });
+    const input = el('input', { type: 'text', value: to, list: 'push-branches', spellcheck: 'false', required: true });
+    const box = (checked, label) => { const i = el('input', { type: 'checkbox', checked }); return [i, el('label', { class: 'check opt' }, i, el('span', { text: label }))]; };
+    const [track, trackEl] = box(!up, t('Track it (-u): later pushes and pulls use this branch'));
+    const [force, forceEl] = box(false, t('Overwrite if it moved (--force-with-lease)'));
+    const preview = el('code', { class: 'cmd-preview' });
+    const update = () => {
+      const r = select.value;
+      list.replaceChildren(...this.refs.filter((x) => x.type === 'remote' && x.short.startsWith(r + '/'))
+        .map((x) => el('option', { value: x.short.slice(r.length + 1) })));
+      preview.textContent = ['git push', track.checked && '-u', force.checked && '--force-with-lease', r, 'HEAD:' + (input.value.trim() || '…')].filter(Boolean).join(' ');
+    };
+    const body = el('div', { class: 'opts', oninput: update, onchange: update },
+      el('label', { class: 'field' }, el('span', { text: t('Remote') }), select),
+      el('label', { class: 'field' }, el('span', { text: t('Branch there') }), input, list),
+      trackEl, forceEl, preview);
+    update();
+    setTimeout(() => { input.focus(); input.select(); });
+    const v = await dialog({ title: branch ? t('Push {branch}', { branch }) : t('Push'), body, ok: t('Push') });
+    if (!v || !input.value.trim()) return null;
+    return { remote: select.value, to: input.value.trim(), track: track.checked, force: force.checked };
+  }
+
   // ---------- theme ----------
 
   savedTheme() {
@@ -511,7 +552,7 @@ class App {
       ...row(keys('Ctrl K'), t('Search actions, branches, repositories and commits')),
       ...row(keys('Ctrl O'), t('Open another repository')),
       ...row(keys('Ctrl B'), t('Switch branch')),
-      ...row('Alt 1 – 7', t('History · Changes · Branches · Insights · Inspect · Packages · Editor')),
+      ...row('Alt 1 – 8', t('History · Changes · Branches · Insights · Inspect · Packages · Editor · Compare')),
       ...row('F5', t('Refresh')),
       ...row('?', t('This list')),
       el('h4', { text: t('History') }),
@@ -538,31 +579,77 @@ class App {
 
   // ---------- branches ----------
 
+  // The branch button: find a branch by name, sorted by newest commit or
+  // by name, then check it out (Enter or click).
   branchMenu() {
     const branch = this.info.branch;
-    const heads = this.refs.filter((r) => r.type === 'head' && !r.worktree);
-    const inWorktrees = this.refs.filter((r) => r.type === 'head' && r.worktree);
-    const remotes = this.refs.filter((r) => r.type === 'remote');
-    const items = [
-      { label: t('New branch…'), action: () => this.createBranch('HEAD') },
-      '-',
-      { header: t('Local branches') },
-      ...heads.map((r) => ({
-        label: (r.short === branch ? '✓ ' : '   ') + r.short,
-        hint: r.track || '',
-        disabled: r.short === branch,
-        action: () => this.checkout(r.short),
-      })),
-    ];
-    if (inWorktrees.length) {
-      items.push('-', { header: t('In other worktrees') });
-      for (const r of inWorktrees) items.push({ label: '   ' + r.short, hint: folderName(r.worktree), action: () => this.openWorktree(r) });
+    let sort = 'recent';
+    try { sort = localStorage.getItem('canopy-branch-sort') || 'recent'; } catch { /* ignore */ }
+    const find = el('input', { type: 'search', class: 'bp-find', placeholder: t('Find a branch…'), spellcheck: 'false' });
+    const seg = el('span', { class: 'seg-ctl mini' });
+    const list = el('div', { class: 'bp-list' });
+    let rows = [];
+    let active = 0;
+    const setActive = (i) => {
+      rows[active]?.el.classList.remove('on');
+      active = Math.max(0, Math.min(rows.length - 1, i));
+      rows[active]?.el.classList.add('on');
+      rows[active]?.el.scrollIntoView({ block: 'nearest' });
+    };
+    const pick = (r) => { hideMenu(); r.run(); };
+    const draw = () => {
+      const q = find.value.trim().toLowerCase();
+      const order = sort === 'name'
+        ? (a, b) => a.short.localeCompare(b.short, undefined, { numeric: true })
+        : (a, b) => (b.date || 0) - (a.date || 0) || a.short.localeCompare(b.short);
+      const match = (r) => !q || r.short.toLowerCase().includes(q);
+      const groups = [
+        [t('Local branches'), this.refs.filter((r) => r.type === 'head' && !r.worktree), (r) => () => r.short !== branch && this.checkout(r.short)],
+        [t('In other worktrees'), this.refs.filter((r) => r.type === 'head' && r.worktree), (r) => () => this.openWorktree(r)],
+        [t('Remote branches'), this.refs.filter((r) => r.type === 'remote'), (r) => () => this.checkoutRemote(r)],
+      ];
+      list.replaceChildren();
+      rows = [];
+      for (const [title, refs, run] of groups) {
+        const shown = refs.filter(match).sort(order);
+        if (!shown.length) continue;
+        list.append(el('div', { class: 'mh', text: `${title} (${shown.length})` }));
+        for (const r of shown) {
+          const row = { run: run(r) };
+          const hint = r.worktree ? folderName(r.worktree) : sort === 'recent' && r.date ? fmtRelative(r.date) : r.track || '';
+          row.el = el('div', { class: 'mi' + (r.short === branch && r.type === 'head' ? ' current' : ''), onclick: () => pick(row), onmousemove: () => setActive(rows.indexOf(row)) },
+            el('span', { text: (r.short === branch && r.type === 'head' ? '✓ ' : '') + r.short }),
+            hint ? el('span', { class: 'hint', text: hint }) : null);
+          rows.push(row);
+          list.append(row.el);
+        }
+      }
+      if (!rows.length) list.append(el('div', { class: 'mh', text: t('No branch matches') }));
+      active = 0;
+      setActive(0);
+    };
+    for (const [k, label] of [['recent', t('Recent')], ['name', t('Name')]]) {
+      seg.append(el('button', { class: sort === k ? 'on' : '', onclick: (e) => {
+        sort = k;
+        try { localStorage.setItem('canopy-branch-sort', k); } catch { /* ignore */ }
+        seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
+        draw();
+        find.focus();
+      } }, label));
     }
-    if (remotes.length) {
-      items.push('-', { header: t('Remote branches') });
-      for (const r of remotes) items.push({ label: '   ' + r.short, action: () => this.checkoutRemote(r) });
-    }
-    menuBelow($('#branch-btn'), items);
+    find.addEventListener('input', draw);
+    find.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setActive(active + (e.key === 'ArrowDown' ? 1 : -1)); }
+      else if (e.key === 'Enter' && rows[active]) { e.preventDefault(); pick(rows[active]); }
+    });
+    const box = el('div', { class: 'bp' },
+      el('div', { class: 'bp-top' }, find, seg),
+      el('div', { class: 'mi', onclick: () => { hideMenu(); this.createBranch('HEAD'); } }, el('span', { text: t('New branch…') })),
+      el('div', { class: 'sep' }),
+      list);
+    draw();
+    popoverBelow($('#branch-btn'), box);
+    find.focus();
   }
 
   /** A branch checked out in another worktree: open that folder instead. */
@@ -728,12 +815,17 @@ class App {
   async remote(op) {
     const btn = document.querySelector(`[data-remote=${op}]`);
     if (btn.disabled) return;
+    let extra = {};
+    if (op === 'push') {
+      extra = await this.pushDialog();
+      if (!extra) return;
+    }
     btn.disabled = true;
     btn.classList.add('running');
     const slow = setTimeout(() => toast(t('git {op} is still running. A sign-in window may be waiting behind the browser.', { op }), 'info', 8000), 8000);
     try {
       const o = this.remoteOpts();
-      const res = await run(() => api('remote', { op, ...o }), { quiet: true });
+      const res = await run(() => api('remote', { op, ...o, ...extra }), { quiet: true });
       if (res) toast({ fetch: t('Fetched: {command}'), pull: t('Pulled: {command}'), push: t('Pushed: {command}') }[op].replace('{command}', res.command) + (res.output ? '\n\n' + res.output : ''));
     } finally {
       clearTimeout(slow);

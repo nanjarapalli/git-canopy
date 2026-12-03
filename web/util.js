@@ -174,6 +174,17 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideMenu()
 addEventListener('blur', hideMenu);
 addEventListener('resize', hideMenu);
 
+/** The menu box below a button, with any content (a list with a find box). */
+export function popoverBelow(button, content) {
+  const m = menu();
+  m.replaceChildren(content);
+  m.hidden = false;
+  const r = button.getBoundingClientRect();
+  const w = m.getBoundingClientRect().width;
+  m.style.left = Math.max(4, Math.min(r.left, innerWidth - w - 4)) + 'px';
+  m.style.top = r.bottom + 4 + 'px';
+}
+
 export function menuBelow(button, items) {
   const r = button.getBoundingClientRect();
   showMenu(r.left, r.bottom + 4, items);

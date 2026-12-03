@@ -31,6 +31,7 @@
   --hist-top: 45%;
   --files-w: 300px;
   --lists-w: 320px;
+  --cmp-w: 340px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -1403,3 +1404,26 @@ body { letter-spacing: -0.006em; }
 #ed-code { flex: 1 0 auto; }
 #ed-hl .hc, #ed-hl .hb { font-style: normal; font-weight: normal; }
 #ed-code #ed-hl, #ed-code #ed-marks { padding: 0 12px; }
+
+/* ---------- compare ---------- */
+#view-compare { display: none; grid-template-columns: var(--cmp-w) 1px 1fr; }
+#view-compare.active { display: grid; }
+#cmp-side { display: flex; flex-direction: column; min-height: 0; background: var(--bg-2); }
+.cmp-pick { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px 10px; align-items: end; }
+.cmp-pick .field { margin: 0; }
+.cmp-pick select { width: 100%; }
+#cmp-summary { padding: 0 10px 8px; font-size: 12px; border-bottom: 1px solid var(--border); }
+#cmp-diff { min-width: 0; min-height: 0; }
+.cmp-n { font-family: var(--mono); font-size: 11px; white-space: nowrap; color: var(--fg-2); }
+.cmp-n .add { color: var(--add-fg); }
+.cmp-n .del { color: var(--del-fg); }
+
+/* ---------- branch picker ---------- */
+.bp { width: min(420px, 90vw); }
+.bp-top { display: flex; gap: 6px; align-items: center; padding: 2px 2px 6px; }
+.bp-find { flex: 1; min-width: 0; }
+.bp-list { max-height: min(60vh, 520px); overflow: auto; }
+.bp .mi > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.bp .mi.on { background: var(--sel); }
+.bp .mi.current { font-weight: 600; }
+.bm-more { display: flex; gap: 8px; align-items: center; padding: 10px 14px 16px; }

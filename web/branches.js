@@ -3,12 +3,12 @@
 import { api, qs, el, $, run, confirm, dialog, toast, toastError, fmtRelative, avatar, showMenu, copy, openExternal } from './util.js';
 import { icon } from './icons.js';
 import { laneColor } from './graph.js';
-import { parseDiff, renderDiff } from './diffview.js';
 import { predict, predictionChip } from './merge.js';
 import { t, tn } from './i18n.js';
 
 const ROW = 82;        // px per lane; a card is about 70px tall
 const CARD_W = 340;
+const PAGE = 40;       // lanes drawn at first; "Show more" adds this many
 
 function iconEl(name, size = 14) {
   const s = el('span', { class: 'ic' });
@@ -48,7 +48,15 @@ export class BranchesView {
       } }, label);
       chips.append(b);
     }
-    $('#bm-filter').addEventListener('input', () => this.draw());
+    this.limit = PAGE;
+    $('#bm-filter').addEventListener('input', () => { this.limit = PAGE; this.draw(); });
+    const sort = $('#bm-sort');
+    try { sort.value = localStorage.getItem('canopy-bm-sort') || 'date'; } catch { /* ignore */ }
+    sort.addEventListener('change', () => {
+      try { localStorage.setItem('canopy-bm-sort', sort.value); } catch { /* ignore */ }
+      this.limit = PAGE;
+      this.draw();
+    });
     $('#bm-base').addEventListener('change', (e) => { this.base = e.target.value; this.load(); });
     $('#bm-add-wt').onclick = () => this.addWorktree();
     new ResizeObserver(() => { if (this.root.classList.contains('active')) this.draw(); }).observe(this.mapEl);
@@ -196,7 +204,15 @@ export class BranchesView {
   draw() {
     if (!this.data) return;
     const all = this.visible();
-    const lanes = all.filter((i) => i.ahead > 0 || (!i.known && i.type !== 'tag')).sort((a, b) => b.date - a.date);
+    const order = {
+      date: (a, b) => b.date - a.date,
+      name: (a, b) => a.short.localeCompare(b.short, undefined, { numeric: true }),
+      ahead: (a, b) => b.ahead - a.ahead || b.date - a.date,
+      behind: (a, b) => b.behind - a.behind || b.date - a.date,
+    }[$('#bm-sort').value] || ((a, b) => b.date - a.date);
+    const allLanes = all.filter((i) => i.ahead > 0 || (!i.known && i.type !== 'tag')).sort(order);
+    const lanes = allLanes.slice(0, this.limit);
+    const more = allLanes.length - lanes.length;
     const onTrunk = all.filter((i) => i.ahead === 0 && i.known).sort((a, b) => a.behind - b.behind);
     const hiddenMerged = this.filters.merged ? 0
       : this.data.items.filter((i) => i.type === 'head' && i.ahead === 0 && i.short !== this.base).length;
@@ -279,7 +295,11 @@ export class BranchesView {
       el('div', { class: 'bm-legend muted' },
         t('Against {base}, newest on the right. Longer line = more commits not in {base}. Flags are tags and merged branches.', { base: this.base }),
         notes.length ? el('div', { class: 'bm-note', text: notes.join(' · ') }) : null),
-      el('div', { class: 'bm-rows' }, cards, graph));
+      el('div', { class: 'bm-rows' }, cards, graph),
+      more > 0 ? el('div', { class: 'bm-more' },
+        el('span', { class: 'muted', text: t('Showing {n} of {total} branches.', { n: lanes.length, total: allLanes.length }) + ' ' }),
+        el('button', { class: 'small', onclick: () => { this.limit += PAGE; this.draw(); } }, tn(Math.min(more, PAGE), 'Show {n} more', 'Show {n} more')),
+        more > PAGE ? el('button', { class: 'small', onclick: () => { this.limit = Infinity; this.draw(); } }, t('Show all')) : null) : null);
 
     const find = (e) => e.target.closest('[data-name]');
     this.mapEl.onclick = (e) => { const hit = find(e); if (hit?.dataset.name) this.selectByName(hit.dataset.name); };
@@ -502,14 +522,7 @@ export class BranchesView {
     this.app.refreshAll();
   }
 
-  async compareDialog(it) {
-    let d;
-    try { d = await api('compare?' + qs({ base: this.base, ref: it.hash })); } catch (e) { return toastError(e); }
-    const body = el('div', { style: 'min-width:min(860px,85vw)' });
-    renderDiff(body, parseDiff(d.diff), { emptyText: t('No differences: {name} adds nothing to {base}.', { name: it.short, base: this.base }) });
-    if (d.truncated) body.append(el('div', { class: 'diff-note', text: t('The diff is too large and was cut off.') }));
-    dialog({ title: t('{name} compared with {base}', { name: it.short, base: this.base }), text: t('What {name} would bring into {base}.', { name: it.short, base: this.base }), body, ok: t('Close'), cancel: null });
-  }
+  compareDialog(it) { this.app.compare.open(it.short, this.base); }
 }
 
 function escapeXML(s) {

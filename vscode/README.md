@@ -82,7 +82,7 @@ Commits over time, who contributes, the busiest days and hours, the most changed
 
 ## Remotes
 
-- **Fetch**, **Pull** and **Push**, with the number of commits to pull or push. The ▾ next to Push sets prune, tags and pull mode.
+- **Fetch**, **Pull** and **Push**, with the number of commits to pull or push. The ▾ next to Push sets prune, tags and pull mode. Push asks where to: remote and branch, filled in from the upstream.
 - **Open on GitHub / GitLab / Bitbucket** for commits and branches, and **Create pull request** or **merge request**.
 - Open any repository from a URL, and add, rename or remove remotes.
 
@@ -100,7 +100,7 @@ Commits over time, who contributes, the busiest days and hours, the most changed
 |---|---|
 | `Ctrl+K` | Search actions, branches, files and commits |
 | `Ctrl+B` | Switch branch |
-| `Alt+1` … `Alt+7` | History, Changes, Branches, Insights, Inspect, Packages, Editor |
+| `Alt+1` … `Alt+8` | History, Changes, Branches, Insights, Inspect, Packages, Editor, Compare |
 | `Ctrl+S` | Save in the Editor |
 | `Ctrl+Enter` | Commit |
 | `?` | All shortcuts |

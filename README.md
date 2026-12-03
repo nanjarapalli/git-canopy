@@ -63,7 +63,8 @@ Close the tab when you're done; canopy stops by itself.
 - **Markdown** shows rendered: in the Editor beside the text, in file views (**Preview** / **Source**), from a diff with **Preview**, and in update notes. Images from the web are not loaded; they show as links.
 - **Resolve conflicts** side by side, block by block.
 - **Remotes**: open any GitHub, GitLab or git URL, manage remotes, open commits and branches online.
-- **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more.
+- **Compare** two branches in their own tab: the files first, each diff when you pick it.
+- **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more. Push asks for the remote and branch.
 - **Clean up** old branches and files.
 - **Ctrl+K** finds any action, branch or commit. Press **?** for all shortcuts.
 - **Languages**: English, Deutsch, Italiano, Español, Français, Português, 日本語, 한국어, 简体中文. canopy follows your browser or VS Code; change it under the repository menu → **Language**.
