@@ -84,6 +84,7 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.get("/api/files", s.files)
 	s.get("/api/file", s.readFile)
 	s.post("/api/file", s.saveFile)
+	s.post("/api/openfile", s.openInBrowser)
 	s.mux.HandleFunc("GET /api/events", s.events)
 
 	s.post("/api/stage", s.stage)

@@ -56,3 +56,15 @@ func TestEditFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenInBrowserRefuses(t *testing.T) {
+	s, git := testRepo(t)
+	root := git("rev-parse", "--show-toplevel")
+	os.WriteFile(filepath.Join(root, "run.sh"), []byte("echo hi\n"), 0o755)
+	os.Symlink(filepath.Join(os.TempDir(), "x.html"), filepath.Join(root, "link.html"))
+	for _, p := range []string{"run.sh", "f.txt", "../x.html", "/etc/x.html", ".git/x.html", "link.html", "missing.html"} {
+		if code := post(s, "/api/openfile", `{"path":"`+p+`"}`); code == 200 {
+			t.Fatalf("opened %s", p)
+		}
+	}
+}

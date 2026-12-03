@@ -112,6 +112,26 @@ func isWSL() bool {
 }
 
 func openBrowser(url string) {
+	if !openWith(url, url) {
+		fmt.Println("Could not open a browser; open the URL above yourself.")
+	}
+}
+
+// openFile opens a local file with the system's default program.
+func openFile(full string) bool {
+	win := full
+	if runtime.GOOS == "linux" && isWSL() {
+		if out, err := exec.Command("wslpath", "-w", full).Output(); err == nil {
+			win = strings.TrimSpace(string(out))
+		}
+	}
+	return openWith(full, win)
+}
+
+// openWith runs the first opener that exists; WSL's explorer.exe gets the
+// Windows form of the target.
+func openWith(target, winTarget string) bool {
+	url := target
 	var candidates [][]string
 	switch runtime.GOOS {
 	case "windows":
@@ -120,7 +140,7 @@ func openBrowser(url string) {
 		candidates = [][]string{{"open", url}}
 	default:
 		if isWSL() {
-			candidates = append(candidates, []string{"wslview", url}, []string{"explorer.exe", url})
+			candidates = append(candidates, []string{"wslview", url}, []string{"explorer.exe", winTarget})
 		}
 		candidates = append(candidates, []string{"xdg-open", url})
 	}
@@ -132,8 +152,8 @@ func openBrowser(url string) {
 		hideWindow(cmd)
 		if cmd.Start() == nil {
 			go cmd.Wait()
-			return
+			return true
 		}
 	}
-	fmt.Println("Could not open a browser; open the URL above yourself.")
+	return false
 }

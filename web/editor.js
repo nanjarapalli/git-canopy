@@ -1,7 +1,7 @@
 // Editor: open, edit and save files in the work tree. A textarea sits on
 // top of a highlighted copy of the same text; both use the same font and
 // size, so the caret and selection line up with the colours.
-import { api, qs, el, $, dialog, confirm, toast, toastError, showMenu, copy } from './util.js';
+import { api, qs, el, $, dialog, confirm, toast, toastError, showMenu, copy, isHTML, openInBrowser } from './util.js';
 import { t, tn } from './i18n.js';
 import { icon } from './icons.js';
 import { langOf, langName, commentOf, highlight, escapeHTML } from './highlight.js';
@@ -728,6 +728,10 @@ export class EditorView {
       { label: t('Revert to the saved file'), disabled: !b.dirty && !b.stale, action: () => this.reload(b) },
       this.marksOf().has(b.path) ? { label: t('Show changes'), action: () => this.app.showChanges(b.path) } : null,
       { label: t('Inspect file'), action: () => this.app.inspect(b.path) },
+      isHTML(b.path) ? { label: t('Open in browser'), hint: b.dirty ? t('saves first') : '', action: async () => {
+        if (b.dirty) { await this.save(); if (b.dirty) return; }
+        openInBrowser(b.path);
+      } } : null,
       { label: t('Copy path'), action: () => copy(b.path) },
       '-',
       { label: b.crlf ? t('Use LF line endings') : t('Use CRLF line endings'), action: () => { b.crlf = !b.crlf; b.dirty = true; this.render(); this.caret(); this.renderTabs(); } },

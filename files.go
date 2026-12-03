@@ -174,3 +174,34 @@ func (s *server) saveFile(r *http.Request) (any, error) {
 	}
 	return map[string]any{"version": fileVersion([]byte(req.Content))}, nil
 }
+
+// openInBrowser opens an HTML file of the work tree in the default browser,
+// from disk, so the page loads its own styles and images. Only .html and
+// .htm: the system opener would run other kinds of files.
+func (s *server) openInBrowser(r *http.Request) (any, error) {
+	var req struct {
+		Path string `json:"path"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if !isHTML(req.Path) {
+		return nil, errors.New("only .html and .htm files open in the browser")
+	}
+	full, err := s.cur().editPath(req.Path)
+	if err != nil {
+		return nil, err
+	}
+	if fi, err := os.Lstat(full); err != nil || !fi.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a file in the work tree", req.Path)
+	}
+	if !openFile(full) {
+		return nil, errors.New("could not open a browser")
+	}
+	return nil, nil
+}
+
+func isHTML(p string) bool {
+	ext := strings.ToLower(filepath.Ext(p))
+	return ext == ".html" || ext == ".htm"
+}

@@ -28,6 +28,13 @@ export function openExternal(url) {
   else window.open(url, '_blank', 'noopener');
 }
 
+export const isHTML = (p) => /\.html?$/i.test(p || '');
+
+/** An HTML file of the work tree in the default browser, from disk. */
+export function openInBrowser(path) {
+  return run(() => api('openfile', { path }), { quiet: true });
+}
+
 /** URL of the event stream that keeps the server alive while the page is open. */
 export const eventsURL = () => '/api/events?t=' + encodeURIComponent(token || '');
 

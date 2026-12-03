@@ -1,5 +1,5 @@
 // History view: commit graph (virtual list), find, commit details and diff.
-import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, openExternal, showMenu, run, confirm, copy, toast, toastError } from './util.js';
+import { api, qs, el, $, fmtDate, fmtDateLong, fmtRelative, avatar, openExternal, showMenu, run, confirm, copy, toast, toastError, isHTML, openInBrowser } from './util.js';
 import { GraphLayout, rowSVG, ROW_H } from './graph.js';
 import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderTree, renderFile, renderBlame } from './browse.js';
@@ -412,6 +412,7 @@ export class HistoryView {
           showMenu(e.clientX, e.clientY, [
             { label: t('Inspect file'), action: () => this.app.inspect(f.path, real ? h : undefined) },
             { label: t('Edit file'), action: () => this.app.edit(f.path) },
+            isHTML(f.path) ? { label: t('Open in browser'), hint: t('file on disk'), action: () => openInBrowser(f.path) } : null,
             real ? { label: t('View file at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'file') } : null,
             real ? { label: t('Blame at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'blame') } : null,
             { label: t('Show history of this file'), action: () => { $('#path-filter').value = f.path; this.reload(); } },

@@ -1,6 +1,6 @@
 // Changes view: unstaged and staged files, a diff where hunks or single
 // lines can be staged, unstaged or discarded, and the commit box.
-import { api, qs, el, $, showMenu, run, confirm, copy, toastError, toast } from './util.js';
+import { api, qs, el, $, showMenu, run, confirm, copy, toastError, toast, isHTML, openInBrowser } from './util.js';
 import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderBlame } from './browse.js';
 import { renderResolver } from './resolver.js';
@@ -378,6 +378,7 @@ export class ChangesView {
       !staged ? { label: f.untracked ? t('Delete file…') : t('Discard changes…'), danger: true, action: () => this.discardFile(f) } : null,
       '-',
       f.code !== 'D' ? { label: t('Edit file'), action: () => this.app.edit(f.path) } : null,
+      f.code !== 'D' && isHTML(f.path) ? { label: t('Open in browser'), action: () => openInBrowser(f.path) } : null,
       !f.untracked && f.code !== 'A' ? { label: t('Inspect file'), action: () => this.app.inspect(f.path) } : null,
       !f.untracked && f.code !== 'A' ? { label: t('Blame'), action: () => this.blame(f) } : null,
       !f.untracked ? { label: t('Show history of this file'), action: () => this.app.fileHistory(f.path) } : null,
