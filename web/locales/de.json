@@ -187,6 +187,7 @@
  "Copy folder path": "Ordnerpfad kopieren",
  "Copy name": "Namen kopieren",
  "Copy path": "Pfad kopieren",
+ "Copy paths": "Pfade kopieren",
  "Copy permalink": "Permalink kopieren",
  "Copy reference": "Referenz kopieren",
  "Copy safe updates": "Sichere Updates kopieren",
@@ -205,6 +206,7 @@
  "Created {path}.": "{path} erstellt.",
  "Created {when} by {name} in {hash}": "Erstellt {when} von {name} in {hash}",
  "Ctrl": "Strg",
+ "Ctrl+click adds or removes a file, Shift+click picks a range, Ctrl+A picks all.": "Strg+Klick fügt eine Datei hinzu oder entfernt sie, Umschalt+Klick wählt einen Bereich, Strg+A wählt alle.",
  "Current branch": "Aktueller Branch",
  "Current branch ({branch})": "Aktueller Branch ({branch})",
  "Dark": "Dunkel",
@@ -256,6 +258,10 @@
   "one": "{n} Stash löschen? Dies kann nicht rückgängig gemacht werden.",
   "other": "Alle {n} Stashes löschen? Dies kann nicht rückgängig gemacht werden."
  },
+ "Delete {n} untracked file.|Delete {n} untracked files.": {
+  "one": "{n} nicht verfolgte Datei löschen.",
+  "other": "{n} nicht verfolgte Dateien löschen."
+ },
  "Delete {n} untracked item from disk? This can't be undone.|Delete {n} untracked items from disk? This can't be undone.": {
   "one": "{n} nicht versioniertes Element von der Festplatte löschen? Dies kann nicht rückgängig gemacht werden.",
   "other": "{n} nicht versionierte Elemente von der Festplatte löschen? Dies kann nicht rückgängig gemacht werden."
@@ -283,6 +289,11 @@
  "Discard changes…": "Änderungen verwerfen…",
  "Discard file": "Datei verwerfen",
  "Discard hunk": "Block verwerfen",
+ "Discard or delete…": "Verwerfen oder löschen…",
+ "Discard the changes in {n} file.|Discard the changes in {n} files.": {
+  "one": "Änderungen in {n} Datei verwerfen.",
+  "other": "Änderungen in {n} Dateien verwerfen."
+ },
  "Discard the selected line in {path}? This can't be undone.|Discard the {n} selected lines in {path}? This can't be undone.": {
   "one": "Die ausgewählte Zeile in {path} verwerfen? Dies kann nicht rückgängig gemacht werden.",
   "other": "Die {n} ausgewählten Zeilen in {path} verwerfen? Dies kann nicht rückgängig gemacht werden."
@@ -795,6 +806,7 @@
  "Theme": "Design",
  "Theme: {name} (click to change)": "Design: {name} (zum Wechseln klicken)",
  "Then force-push to {upstream} (with lease)": "Danach Force-Push nach {upstream} (mit Lease)",
+ "This can't be undone.": "Das lässt sich nicht rückgängig machen.",
  "This computer (127.0.0.1:11434)": "Dieser Computer (127.0.0.1:11434)",
  "This conflict covers the whole file. Keep one side:": "Dieser Konflikt umfasst die ganze Datei. Eine Seite behalten:",
  "This file changed on disk. Saving asks before it overwrites.": "Diese Datei wurde auf der Festplatte geändert. Beim Speichern wird vor dem Überschreiben gefragt.",
@@ -1058,6 +1070,10 @@
  "{n} file in the editor is not saved.|{n} files in the editor are not saved.": {
   "one": "{n} Datei im Editor ist nicht gespeichert.",
   "other": "{n} Dateien im Editor sind nicht gespeichert."
+ },
+ "{n} file selected|{n} files selected": {
+  "one": "{n} Datei ausgewählt",
+  "other": "{n} Dateien ausgewählt"
  },
  "{n} file · {size} at HEAD|{n} files · {size} at HEAD": {
   "one": "{n} Datei · {size} in HEAD",

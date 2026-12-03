@@ -184,6 +184,7 @@
  "Copy folder path": "复制文件夹路径",
  "Copy name": "复制名称",
  "Copy path": "复制路径",
+ "Copy paths": "复制路径",
  "Copy permalink": "复制永久链接",
  "Copy reference": "复制引用",
  "Copy safe updates": "复制安全更新",
@@ -202,6 +203,7 @@
  "Created {path}.": "已创建 {path}。",
  "Created {when} by {name} in {hash}": "由 {name} 于 {when} 在 {hash} 中创建",
  "Ctrl": "Ctrl",
+ "Ctrl+click adds or removes a file, Shift+click picks a range, Ctrl+A picks all.": "Ctrl+单击添加或移除文件，Shift+单击选择范围，Ctrl+A 全选。",
  "Current branch": "当前分支",
  "Current branch ({branch})": "当前分支 ({branch})",
  "Dark": "深色",
@@ -249,6 +251,9 @@
  "Delete {n} stash? This can't be undone.|Delete all {n} stashes? This can't be undone.": {
   "other": "删除全部 {n} 个储藏？此操作无法撤销。"
  },
+ "Delete {n} untracked file.|Delete {n} untracked files.": {
+  "other": "删除 {n} 个未跟踪的文件。"
+ },
  "Delete {n} untracked item from disk? This can't be undone.|Delete {n} untracked items from disk? This can't be undone.": {
   "other": "从磁盘删除 {n} 个未跟踪的项？此操作无法撤销。"
  },
@@ -273,6 +278,10 @@
  "Discard changes…": "放弃更改…",
  "Discard file": "放弃文件",
  "Discard hunk": "放弃代码块",
+ "Discard or delete…": "丢弃或删除…",
+ "Discard the changes in {n} file.|Discard the changes in {n} files.": {
+  "other": "丢弃 {n} 个文件中的更改。"
+ },
  "Discard the selected line in {path}? This can't be undone.|Discard the {n} selected lines in {path}? This can't be undone.": {
   "other": "放弃 {path} 中所选的 {n} 行？此操作无法撤销。"
  },
@@ -775,6 +784,7 @@
  "Theme": "主题",
  "Theme: {name} (click to change)": "主题：{name}（点击切换）",
  "Then force-push to {upstream} (with lease)": "然后强制推送到 {upstream}（带 lease）",
+ "This can't be undone.": "此操作无法撤销。",
  "This computer (127.0.0.1:11434)": "本机 (127.0.0.1:11434)",
  "This conflict covers the whole file. Keep one side:": "此冲突涵盖整个文件。请保留一方：",
  "This file changed on disk. Saving asks before it overwrites.": "此文件已在磁盘上更改。保存时会先询问是否覆盖。",
@@ -1015,6 +1025,9 @@
  },
  "{n} file in the editor is not saved.|{n} files in the editor are not saved.": {
   "other": "编辑器中有 {n} 个文件未保存。"
+ },
+ "{n} file selected|{n} files selected": {
+  "other": "已选择 {n} 个文件"
  },
  "{n} file · {size} at HEAD|{n} files · {size} at HEAD": {
   "other": "{n} 个文件 · HEAD 处 {size}"

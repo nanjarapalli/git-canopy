@@ -187,6 +187,7 @@
  "Copy folder path": "Copiar caminho da pasta",
  "Copy name": "Copiar nome",
  "Copy path": "Copiar caminho",
+ "Copy paths": "Copiar caminhos",
  "Copy permalink": "Copiar link permanente",
  "Copy reference": "Copiar referência",
  "Copy safe updates": "Copiar atualizações seguras",
@@ -205,6 +206,7 @@
  "Created {path}.": "{path} criado.",
  "Created {when} by {name} in {hash}": "Criado {when} por {name} em {hash}",
  "Ctrl": "Ctrl",
+ "Ctrl+click adds or removes a file, Shift+click picks a range, Ctrl+A picks all.": "Ctrl+clique adiciona ou remove um arquivo, Shift+clique escolhe um intervalo, Ctrl+A escolhe todos.",
  "Current branch": "Branch atual",
  "Current branch ({branch})": "Branch atual ({branch})",
  "Dark": "Escuro",
@@ -256,6 +258,10 @@
   "one": "Excluir {n} stash? Isso não pode ser desfeito.",
   "other": "Excluir todos os {n} stashes? Isso não pode ser desfeito."
  },
+ "Delete {n} untracked file.|Delete {n} untracked files.": {
+  "one": "Excluir {n} arquivo não rastreado.",
+  "other": "Excluir {n} arquivos não rastreados."
+ },
  "Delete {n} untracked item from disk? This can't be undone.|Delete {n} untracked items from disk? This can't be undone.": {
   "one": "Excluir {n} item não rastreado do disco? Isso não pode ser desfeito.",
   "other": "Excluir {n} itens não rastreados do disco? Isso não pode ser desfeito."
@@ -283,6 +289,11 @@
  "Discard changes…": "Descartar alterações…",
  "Discard file": "Descartar arquivo",
  "Discard hunk": "Descartar bloco",
+ "Discard or delete…": "Descartar ou excluir…",
+ "Discard the changes in {n} file.|Discard the changes in {n} files.": {
+  "one": "Descartar as alterações em {n} arquivo.",
+  "other": "Descartar as alterações em {n} arquivos."
+ },
  "Discard the selected line in {path}? This can't be undone.|Discard the {n} selected lines in {path}? This can't be undone.": {
   "one": "Descartar a linha selecionada em {path}? Isso não pode ser desfeito.",
   "other": "Descartar as {n} linhas selecionadas em {path}? Isso não pode ser desfeito."
@@ -795,6 +806,7 @@
  "Theme": "Tema",
  "Theme: {name} (click to change)": "Tema: {name} (clique para alterar)",
  "Then force-push to {upstream} (with lease)": "Depois force-push para {upstream} (com lease)",
+ "This can't be undone.": "Isso não pode ser desfeito.",
  "This computer (127.0.0.1:11434)": "Este computador (127.0.0.1:11434)",
  "This conflict covers the whole file. Keep one side:": "Este conflito abrange o arquivo inteiro. Mantenha um lado:",
  "This file changed on disk. Saving asks before it overwrites.": "Este arquivo mudou no disco. Ao salvar, o canopy pergunta antes de sobrescrever.",
@@ -1058,6 +1070,10 @@
  "{n} file in the editor is not saved.|{n} files in the editor are not saved.": {
   "one": "{n} arquivo no editor não está salvo.",
   "other": "{n} arquivos no editor não estão salvos."
+ },
+ "{n} file selected|{n} files selected": {
+  "one": "{n} arquivo selecionado",
+  "other": "{n} arquivos selecionados"
  },
  "{n} file · {size} at HEAD|{n} files · {size} at HEAD": {
   "one": "{n} arquivo · {size} no HEAD",

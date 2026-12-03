@@ -184,6 +184,7 @@
  "Copy folder path": "폴더 경로 복사",
  "Copy name": "이름 복사",
  "Copy path": "경로 복사",
+ "Copy paths": "경로 복사",
  "Copy permalink": "고유 링크 복사",
  "Copy reference": "참조 복사",
  "Copy safe updates": "안전한 업데이트 복사",
@@ -202,6 +203,7 @@
  "Created {path}.": "{path}을(를) 만들었습니다.",
  "Created {when} by {name} in {hash}": "{when} {name}이(가) {hash}에서 만듦",
  "Ctrl": "Ctrl",
+ "Ctrl+click adds or removes a file, Shift+click picks a range, Ctrl+A picks all.": "Ctrl+클릭으로 파일 추가·제거, Shift+클릭으로 범위 선택, Ctrl+A로 모두 선택.",
  "Current branch": "현재 브랜치",
  "Current branch ({branch})": "현재 브랜치 ({branch})",
  "Dark": "어둡게",
@@ -249,6 +251,9 @@
  "Delete {n} stash? This can't be undone.|Delete all {n} stashes? This can't be undone.": {
   "other": "스태시 {n}개를 모두 삭제할까요? 되돌릴 수 없습니다."
  },
+ "Delete {n} untracked file.|Delete {n} untracked files.": {
+  "other": "추적되지 않는 파일 {n}개를 삭제합니다."
+ },
  "Delete {n} untracked item from disk? This can't be undone.|Delete {n} untracked items from disk? This can't be undone.": {
   "other": "추적하지 않는 항목 {n}개를 디스크에서 삭제할까요? 되돌릴 수 없습니다."
  },
@@ -273,6 +278,10 @@
  "Discard changes…": "변경 사항 폐기…",
  "Discard file": "파일 폐기",
  "Discard hunk": "헌크 폐기",
+ "Discard or delete…": "버리기 또는 삭제…",
+ "Discard the changes in {n} file.|Discard the changes in {n} files.": {
+  "other": "파일 {n}개의 변경을 버립니다."
+ },
  "Discard the selected line in {path}? This can't be undone.|Discard the {n} selected lines in {path}? This can't be undone.": {
   "other": "{path}에서 선택한 줄 {n}개를 폐기할까요? 되돌릴 수 없습니다."
  },
@@ -775,6 +784,7 @@
  "Theme": "테마",
  "Theme: {name} (click to change)": "테마: {name} (클릭하여 변경)",
  "Then force-push to {upstream} (with lease)": "이후 {upstream}에 force-push (lease 사용)",
+ "This can't be undone.": "되돌릴 수 없습니다.",
  "This computer (127.0.0.1:11434)": "이 컴퓨터 (127.0.0.1:11434)",
  "This conflict covers the whole file. Keep one side:": "이 충돌은 파일 전체에 걸쳐 있습니다. 한쪽을 유지하세요:",
  "This file changed on disk. Saving asks before it overwrites.": "이 파일이 디스크에서 변경되었습니다. 저장할 때 덮어쓸지 묻습니다.",
@@ -1015,6 +1025,9 @@
  },
  "{n} file in the editor is not saved.|{n} files in the editor are not saved.": {
   "other": "편집기의 파일 {n}개가 저장되지 않았습니다."
+ },
+ "{n} file selected|{n} files selected": {
+  "other": "파일 {n}개 선택됨"
  },
  "{n} file · {size} at HEAD|{n} files · {size} at HEAD": {
   "other": "파일 {n}개 · HEAD 기준 {size}"

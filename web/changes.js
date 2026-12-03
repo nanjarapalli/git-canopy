@@ -76,7 +76,12 @@ export class ChangesView {
     $('#unstage-all').disabled = !this.lists.staged.length;
     this.updateCommitButton();
 
-    // keep the selection on the same file where possible
+    // keep the selection on the same files where possible
+    if (this.picked) {
+      const still = [...this.picked.paths].filter((p) => this.find(this.picked.side, p));
+      if (still.length > 1) return this.pick(this.picked.side, still);
+      this.picked = null;
+    }
     const s = this.sel;
     if (s) {
       const same = this.find(s.side, s.path);
@@ -102,13 +107,19 @@ export class ChangesView {
     for (const f of this.lists[side]) {
       const parts = f.path.split('/');
       const name = parts.pop();
-      const isSel = this.sel && this.sel.side === side && this.sel.path === f.path;
+      const isSel = this.picked ? this.picked.side === side && this.picked.paths.has(f.path)
+        : this.sel && this.sel.side === side && this.sel.path === f.path;
       const li = el('li', {
         class: isSel ? 'selected' : '',
         title: f.oldPath ? `${f.oldPath} → ${f.path}` : f.path,
-        onclick: () => this.select(f),
-        ondblclick: () => this.toggleStage(f),
-        oncontextmenu: (e) => { e.preventDefault(); this.select(f); this.fileMenu(e, f); },
+        onclick: (e) => this.click(f, e),
+        ondblclick: (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) this.toggleStage(f); },
+        oncontextmenu: (e) => {
+          e.preventDefault();
+          if (this.picked?.side === side && this.picked.paths.has(f.path)) return this.pickedMenu(e);
+          this.select(f);
+          this.fileMenu(e, f);
+        },
       },
       el('span', { class: 'st st-' + (f.code === '?' ? '\\?' : f.code), text: f.code }),
       el('span', { class: 'fname' }, el('bdi', null, parts.length ? el('span', { class: 'muted', text: parts.join('/') + '/' }) : '', name)),
@@ -116,7 +127,7 @@ export class ChangesView {
       el('button', {
         class: 'act small',
         title: side === 'staged' ? t('Unstage') : f.conflict ? t('Mark as resolved') : t('Stage'),
-        onclick: (e) => { e.stopPropagation(); this.toggleStage(f); },
+        onclick: (e) => { e.stopPropagation(); if (this.picked?.side === side && this.picked.paths.has(f.path)) this.stagePicked(); else this.toggleStage(f); },
       }, side === 'staged' ? '−' : '+'));
       ul.append(li);
     }
@@ -127,14 +138,112 @@ export class ChangesView {
     const list = this.lists[side];
     if (!list.length) return;
     const i = this.sel && this.sel.side === side ? list.findIndex((f) => f.path === this.sel.path) : -1;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (e.key === 'a' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      this.pick(side, list.map((f) => f.path));
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const j = Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
-      this.select(list[j]);
-    } else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) {
+      if (e.shiftKey) this.click(list[j], { shiftKey: true }, list[this.anchorIndex(side, i)]);
+      else this.select(list[j]);
+    } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      this.toggleStage(list[i]);
+      if (this.picked?.side === side) this.stagePicked();
+      else if (i >= 0) this.toggleStage(list[i]);
     }
+  }
+
+  // ---------- several files ----------
+
+  // Ctrl/Cmd+click adds or removes a file, Shift+click picks a range;
+  // a plain click selects one file again.
+  click(f, e, from) {
+    const list = this.lists[f.side];
+    if (e.shiftKey) {
+      const a = from || list.find((x) => x.path === this.anchor?.path && f.side === this.anchor?.side) || list.find((x) => x.path === this.sel?.path && f.side === this.sel?.side) || f;
+      const [i, j] = [list.indexOf(a), list.indexOf(f)].sort((x, y) => x - y);
+      this.anchor = { side: f.side, path: a.path };
+      this.sel = { side: f.side, path: f.path };
+      return this.pick(f.side, list.slice(i, j + 1).map((x) => x.path));
+    }
+    if (e.ctrlKey || e.metaKey) {
+      const paths = this.picked?.side === f.side ? new Set(this.picked.paths)
+        : new Set(this.sel?.side === f.side ? [this.sel.path] : []);
+      if (paths.has(f.path)) paths.delete(f.path); else paths.add(f.path);
+      this.anchor = { side: f.side, path: f.path };
+      return this.pick(f.side, [...paths]);
+    }
+    this.anchor = { side: f.side, path: f.path };
+    this.select(f);
+  }
+
+  anchorIndex(side, i) {
+    const list = this.lists[side];
+    const a = this.anchor?.side === side ? list.findIndex((x) => x.path === this.anchor.path) : -1;
+    return a >= 0 ? a : Math.max(0, i);
+  }
+
+  pick(side, paths) {
+    const files = this.lists[side].filter((f) => paths.includes(f.path));
+    if (files.length < 2) {
+      this.picked = null;
+      if (files[0]) return this.select(files[0]);
+      return;
+    }
+    this.picked = { side, paths: new Set(files.map((f) => f.path)) };
+    this.token = {};
+    this.renderList('unstaged');
+    this.renderList('staged');
+    const staged = side === 'staged';
+    const tracked = files.filter((f) => !f.untracked);
+    this.diffEl.replaceChildren(el('div', { class: 'picked' },
+      el('h3', { text: tn(files.length, '{n} file selected', '{n} files selected') }),
+      el('div', { class: 'row' },
+        el('button', { class: 'primary', onclick: () => this.stagePicked() }, staged ? t('Unstage') : t('Stage')),
+        staged ? null : el('button', { class: 'danger', onclick: () => this.discardPicked() }, tracked.length === files.length ? t('Discard changes…') : t('Discard or delete…'))),
+      el('p', { class: 'muted', text: t('Ctrl+click adds or removes a file, Shift+click picks a range, Ctrl+A picks all.') }),
+      el('ul', { class: 'picked-list' }, ...files.map((f) => el('li', null, el('span', { class: 'st st-' + (f.code === '?' ? '\\?' : f.code), text: f.code }), ' ', f.path)))));
+  }
+
+  pickedFiles() {
+    const p = this.picked;
+    return p ? this.lists[p.side].filter((f) => p.paths.has(f.path)) : [];
+  }
+
+  pickedMenu(e) {
+    const staged = this.picked.side === 'staged';
+    const n = this.picked.paths.size;
+    showMenu(e.clientX, e.clientY, [
+      { header: tn(n, '{n} file selected', '{n} files selected') },
+      { label: staged ? t('Unstage') : t('Stage'), action: () => this.stagePicked() },
+      staged ? null : { label: t('Discard or delete…'), danger: true, action: () => this.discardPicked() },
+      { label: t('Copy paths'), action: () => copy(this.pickedFiles().map((f) => f.path).join('\n')) },
+    ]);
+  }
+
+  async stagePicked() {
+    const files = this.pickedFiles();
+    if (!files.length) return;
+    const staged = this.picked.side === 'staged';
+    const paths = files.flatMap((f) => (f.oldPath && staged ? [f.path, f.oldPath] : [f.path]));
+    this.picked = null;
+    if (staged) await this.act(() => api('unstage', { paths, amend: this.amending() }));
+    else await this.act(() => api('stage', { paths }));
+  }
+
+  async discardPicked() {
+    const files = this.pickedFiles();
+    if (!files.length || this.picked.side !== 'unstaged') return;
+    const untracked = files.filter((f) => f.untracked).map((f) => f.path);
+    const paths = files.filter((f) => !f.untracked && !f.conflict).map((f) => f.path);
+    const text = [
+      paths.length ? tn(paths.length, 'Discard the changes in {n} file.', 'Discard the changes in {n} files.') : '',
+      untracked.length ? tn(untracked.length, 'Delete {n} untracked file.', 'Delete {n} untracked files.') : '',
+      t("This can't be undone."),
+    ].filter(Boolean).join(' ');
+    if (!(await confirm(t('Discard changes'), text, t('Discard')))) return;
+    this.picked = null;
+    await this.act(() => api('discard', { paths, untracked }));
   }
 
   // The button says what will happen: how many files, which branch, and
@@ -162,6 +271,7 @@ export class ChangesView {
   // ---------- diff ----------
 
   async select(f, { keepScroll = false } = {}) {
+    this.picked = null;
     this.sel = { side: f.side, path: f.path };
     this.renderList('unstaged');
     this.renderList('staged');

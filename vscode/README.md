@@ -30,9 +30,10 @@ Works in VS Code, Cursor, Windsurf and VSCodium.
 
 - Stage a whole file with **+**, a hunk with **Stage hunk**, or single lines: click, drag or Shift+click them, then **Stage lines**.
 - Unstage and discard work the same way. Discarding always asks first.
+- Several files at once: Ctrl+click, Shift+click or Ctrl+A in a list, then **Stage**, **Unstage** or **Discard**.
 - The commit button says what happens, e.g. *Commit 2 files to main*, or *Stage all & commit* when nothing is staged.
 - **Message ▾**: reuse an earlier message, use a template, or **Suggest a message** with VS Code's language model (e.g. GitHub Copilot) or Ollama on your computer. Off until you agree; canopy never stores a key.
-- **Amend last commit** fills in the last message and warns when that commit is already pushed.
+- **Amend last commit** fills in the last message, shows the commit's files as staged so you can take some out, and warns when it is already pushed.
 
 ![Changes](https://raw.githubusercontent.com/nanjarapalli/gitcanopy/main/docs/images/changes.png)
 
