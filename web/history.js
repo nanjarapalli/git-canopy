@@ -496,6 +496,7 @@ export class HistoryView {
       { label: t('Create branch here…'), action: () => this.app.createBranch(h) },
       { label: t('Create tag here…'), action: () => this.app.createTag(h) },
       { label: t('Check out this commit (detached)'), disabled: isHead, action: () => this.app.checkout(h, { detach: true }) },
+      isHead ? { label: t('Amend this commit…'), action: () => this.app.amendLast() } : null,
       '-',
       { label: t('Cherry-pick onto {branch}', { branch: branch || 'HEAD' }), disabled: isHead, action: async () => {
         if (await confirm(t('Cherry-pick'), t('Apply {hash} "{subject}" on top of {branch}?', { hash: short, subject: c.s, branch: branch || 'HEAD' }), t('Cherry-pick'), false)) op('cherry-pick', {}, t('Cherry-picked {hash}', { hash: short }));

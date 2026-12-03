@@ -151,7 +151,9 @@
       <div id="wt-diff" class="scroll"><div class="empty" data-t>Select a file to see its changes.</div></div>
       <div id="commit-box">
         <textarea id="commit-msg" placeholder="Summary of the change&#10;&#10;More details (optional). Ctrl+Enter commits." spellcheck="true"></textarea>
+        <div id="amend-note" class="amend-note" hidden></div>
         <div class="row">
+          <button id="msg-btn" class="small" title="Copy an earlier message or use a template"><span data-t>Message</span><i data-icon="chevron" data-size="14"></i></button>
           <span id="msg-meta" class="msg-meta"></span>
           <label class="check"><input type="checkbox" id="amend"> <span data-t>Amend last commit</span></label>
           <label class="check"><input type="checkbox" id="signoff"> <span data-t>Sign off</span></label>

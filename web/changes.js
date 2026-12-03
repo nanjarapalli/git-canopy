@@ -6,6 +6,7 @@ import { renderBlame } from './browse.js';
 import { renderResolver } from './resolver.js';
 import { icon } from './icons.js';
 import { t, tn } from './i18n.js';
+import { messageMenu } from './commitmsg.js';
 
 const CONFLICT = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
 
@@ -45,12 +46,8 @@ export class ChangesView {
       try { sessionStorage.setItem(DRAFT_KEY, this.msg.value); } catch { /* ignore */ }
       this.updateCommitButton();
     });
-    $('#amend').addEventListener('change', async (e) => {
-      if (e.target.checked && !this.msg.value.trim()) {
-        try { this.msg.value = (await api('lastmessage')).message; } catch (err) { toastError(err); }
-      }
-      this.updateCommitButton();
-    });
+    $('#amend').addEventListener('change', (e) => this.onAmend(e.target.checked));
+    $('#msg-btn').onclick = () => messageMenu($('#msg-btn'), this);
     for (const side of ['unstaged', 'staged']) {
       $(`#${side}-list`).addEventListener('keydown', (e) => this.onKey(e, side));
     }
@@ -285,6 +282,39 @@ export class ChangesView {
     await this.app.refreshStatus();
   }
 
+  /** Put a message in the box, as if typed. */
+  setMessage(text) {
+    this.msg.value = text;
+    this.msg.dispatchEvent(new Event('input'));
+    this.msg.focus();
+    const end = text.indexOf('\n');
+    this.msg.setSelectionRange(end < 0 ? text.length : end, end < 0 ? text.length : end);
+  }
+
+  // Amend: fill in the last message (an empty box only), say which commit
+  // changes and warn when it is already pushed. Unticking puts back what
+  // was there if the message wasn't edited.
+  async onAmend(on) {
+    const note = $('#amend-note');
+    if (!on) {
+      if (this.amendFill !== undefined && this.msg.value === this.amendFill) this.setMessage('');
+      this.amendFill = undefined;
+      note.hidden = true;
+      this.updateCommitButton();
+      return;
+    }
+    let m;
+    try { m = await api('messages'); } catch (err) { return toastError(err); }
+    const last = m.messages[0];
+    if (!last) { $('#amend').checked = false; return toast(t('No commits yet'), 'error'); }
+    if (!this.msg.value.trim()) { this.setMessage(last.message); this.amendFill = last.message; }
+    note.replaceChildren(
+      el('span', { text: t('Amending {sha} {subject}', { sha: last.hash, subject: last.message.split('\n')[0] }) }),
+      m.pushed ? el('span', { class: 'warn', text: ' · ' + t('Already pushed: you will need to force-push') }) : '');
+    note.hidden = false;
+    this.updateCommitButton();
+  }
+
   async commit() {
     const btn = $('#commit-btn');
     if (btn.disabled) return;
@@ -296,6 +326,8 @@ export class ChangesView {
     this.msg.value = '';
     try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
     $('#amend').checked = false;
+    this.amendFill = undefined;
+    $('#amend-note').hidden = true;
     await this.app.refreshAll();
   }
 }

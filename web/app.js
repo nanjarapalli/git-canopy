@@ -408,6 +408,8 @@ class App {
       act(t('Inspect a file: who changed it, when and why'), 'inspect', 'Alt+5', () => { this.showTab('inspect'); setTimeout(() => $('#in-file').focus(), 50); }),
       act(t('Add worktree…'), 'folder', '', () => { this.showTab('branches'); this.branches.addWorktree(); }),
       act(t('Commit staged changes'), 'commit', keys('Ctrl+Enter'), () => { this.showTab('changes'); $('#commit-msg').focus(); }),
+      act(t('Amend last commit'), 'commit', '', () => this.amendLast()),
+      act(t('Commit message templates…'), 'commit', '', () => { this.showTab('changes'); $('#msg-btn').click(); }),
       act(t('Fetch'), 'fetch', this.fetchLabel(), () => this.remote('fetch')),
       act(t('Fetch and pull options…'), 'sliders', '', () => this.remoteOptions()),
       act(t('Clean up: prune, delete merged branches, purge…'), 'broom', '', () => openCleanup(this)),
@@ -611,6 +613,14 @@ class App {
     const mode = { soft: t('Soft'), mixed: t('Mixed'), hard: t('Hard') }[v._action];
     const res = await run(() => api('commitop', { op: 'reset', rev: h, mode: v._action }), { ok: t('Reset ({mode}) to {hash}', { mode, hash: h.slice(0, 8) }), quiet: true });
     if (res) this.refreshAll();
+  }
+
+  /** Open Changes with Amend ticked. */
+  amendLast() {
+    this.showTab('changes');
+    const box = $('#amend');
+    if (!box.checked) { box.checked = true; box.dispatchEvent(new Event('change')); }
+    $('#commit-msg').focus();
   }
 
   /** Rebase a branch, checked out or not, only when nothing conflicts. */
