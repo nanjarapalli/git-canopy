@@ -70,6 +70,8 @@ If the repository has `package.json`, `go.mod`, `requirements.txt` or `pyproject
 
 The **Editor** tab (`Alt+7`) opens any file in the repository: `Ctrl+P` finds a file, `Ctrl+S` saves, `Ctrl+F` / `Ctrl+H` find and replace. Changed files are marked in the tree. If a file changes on disk while you edit it, canopy asks before it overwrites. Line endings and indentation stay as they are.
 
+Markdown files show rendered beside the text (**Preview**, `Ctrl+Shift+V`). File views and diffs of Markdown have a **Preview** too.
+
 ## Insights
 
 Commits over time, who contributes, the busiest days and hours, the most changed files, and file types.

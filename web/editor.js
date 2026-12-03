@@ -5,6 +5,7 @@ import { api, qs, el, $, dialog, confirm, toast, toastError, showMenu, copy } fr
 import { t, tn } from './i18n.js';
 import { icon } from './icons.js';
 import { langOf, langName, commentOf, highlight, escapeHTML } from './highlight.js';
+import { isMarkdown, renderMarkdown } from './markdown.js';
 
 const LINE_H = 19;
 const TAB = 4;
@@ -32,6 +33,8 @@ export class EditorView {
     $('#ed-reload').onclick = () => this.loadPaths(true);
     $('#ed-save').onclick = () => this.save();
     $('#ed-more').onclick = (e) => this.moreMenu(e.currentTarget);
+    $('#ed-preview-btn').onclick = () => this.togglePreview();
+    try { this.preview = localStorage.getItem('canopy-ed-preview') !== '0'; } catch { this.preview = true; }
     $('#ed-find-close').onclick = () => this.closeFind();
     $('#ed-find-input').addEventListener('input', () => this.find(0));
     $('#ed-find-input').addEventListener('keydown', (e) => this.findKeys(e));
@@ -52,6 +55,7 @@ export class EditorView {
       else if (mod && k === 'f' && this.cur) { e.preventDefault(); this.openFind(false); }
       else if (mod && k === 'h' && this.cur) { e.preventDefault(); this.openFind(true); }
       else if (mod && k === 'g' && this.cur) { e.preventDefault(); this.goToLine(); }
+      else if (mod && e.shiftKey && k === 'v' && this.cur && isMarkdown(this.cur.path)) { e.preventDefault(); this.togglePreview(); }
       else if (mod && k === 'p' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); $('#ed-filter').focus(); $('#ed-filter').select(); }
     }, true);
     addEventListener('beforeunload', (e) => { if (this.dirty().length) e.preventDefault(); });
@@ -299,6 +303,33 @@ export class EditorView {
     $('#ed-save').disabled = !b.dirty;
     $('#ed-more').disabled = false;
     $('#ed-stale').hidden = !b.stale;
+    this.drawPreview();
+  }
+
+  /** Markdown files: the rendered page beside the text. */
+  togglePreview() {
+    this.preview = !this.preview;
+    try { localStorage.setItem('canopy-ed-preview', this.preview ? '1' : '0'); } catch { /* ignore */ }
+    this.drawPreview(true);
+  }
+
+  drawPreview(now) {
+    const b = this.cur;
+    const md = !!b && isMarkdown(b.path);
+    const on = md && this.preview;
+    $('#ed-preview-btn').hidden = !md;
+    $('#ed-preview-btn').classList.toggle('on', on);
+    $('#ed-preview').hidden = !on;
+    if (!on) return;
+    clearTimeout(this.previewTimer);
+    const draw = () => {
+      const pv = $('#ed-preview');
+      const top = pv.scrollTop;
+      pv.replaceChildren(renderMarkdown(this.ta.value, { base: b.path, onLink: (p) => this.openFile(p) }));
+      pv.scrollTop = top;
+    };
+    if (now || !$('#ed-preview').childElementCount) draw();
+    else this.previewTimer = setTimeout(draw, 200);
   }
 
   changed() {

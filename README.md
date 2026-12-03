@@ -46,6 +46,7 @@ Close the tab when you're done; canopy stops by itself.
 - **Merge and rebase** with a preview: fast-forward, clean or conflicts. Plan a rebase commit by commit.
 - **Packages**: newer versions for npm, Go and Python packages, with the command to update each one. The badge turns red when a major version is behind.
 - **Editor**: open, edit and save any file in the repository, with colours for common languages, find and replace, and a warning when the file changed on disk.
+- **Markdown** shows rendered: in the Editor beside the text, in file views (**Preview** / **Source**), from a diff with **Preview**, and in update notes. Images from the web are not loaded; they show as links.
 - **Resolve conflicts** side by side, block by block.
 - **Remotes**: open any GitHub, GitLab or git URL, manage remotes, open commits and branches online.
 - **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more.

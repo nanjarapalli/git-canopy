@@ -2,6 +2,7 @@
 // click downloads, verifies, swaps the program and reloads the page.
 import { api, el, $, dialog, toast, toastError, openExternal, embedded, hostUpdates } from './util.js';
 import { t } from './i18n.js';
+import { renderMarkdown } from './markdown.js';
 
 const KEY = 'canopy-autoupdate';
 
@@ -44,7 +45,7 @@ export class Updater {
     const r = this.info;
     if (!r?.newer) return this.check({ force: true, quiet: false });
     const can = r.canUpdate || r.managed;
-    const notes = el('pre', { class: 'upd-notes', text: (r.notes || t('No release notes.')).trim() });
+    const notes = el('div', { class: 'upd-notes' }, renderMarkdown((r.notes || t('No release notes.')).trim()));
     const v = await dialog({
       title: t('Update to canopy {version}', { version: r.latest }),
       text: can ? t('You have {version}. The download is checked against its SHA256 checksum before anything changes.', { version: r.current })

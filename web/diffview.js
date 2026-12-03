@@ -2,6 +2,7 @@
 // way as in patch.go, so a selection can be sent back to the server as
 // indices.
 import { el } from './util.js';
+import { isMarkdown, previewDialog } from './markdown.js';
 import { t } from './i18n.js';
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/;
@@ -211,6 +212,8 @@ export function renderDiff(container, files, opts = {}) {
       fileEl.append(el('div', { class: 'dfile-head' },
         el('span', { class: 'st st-' + f.status, text: f.status }),
         el('span', { class: 'path', title: label, text: label }),
+        opts.preview !== undefined && isMarkdown(f.path) && f.status !== 'D'
+          ? el('button', { class: 'small', title: t('Show the file rendered'), onclick: () => previewDialog(f.path, opts.preview, opts.onLink) }, t('Preview')) : null,
         ...(opts.fileHeader ? opts.fileHeader(f, fi) : [])));
     }
     for (const n of f.notes) fileEl.append(el('div', { class: 'dfile-meta', text: n }));

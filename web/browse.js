@@ -1,5 +1,6 @@
 // File tree of a commit, file content view and blame view.
 import { el, fmtDate } from './util.js';
+import { isMarkdown, renderMarkdown } from './markdown.js';
 import { t } from './i18n.js';
 
 const ZERO = /^0+$/;
@@ -56,8 +57,23 @@ export function renderTree(container, paths, { onFile, selected, open = new Set(
   return { open };
 }
 
-/** Plain file content with line numbers. */
-export function renderFile(container, blob) {
+const mdView = () => { try { return localStorage.getItem('canopy-md-view') || 'preview'; } catch { return 'preview'; } };
+
+/** File content with line numbers; Markdown can also be shown rendered. */
+export function renderFile(container, blob, { path, onLink } = {}) {
+  if (isMarkdown(path) && blob.content !== undefined) {
+    const wrap = el('div');
+    const draw = (mode) => {
+      try { localStorage.setItem('canopy-md-view', mode); } catch { /* ignore */ }
+      const btn = (m, label) => el('button', { class: 'small' + (mode === m ? ' on' : ''), onclick: () => draw(m) }, label);
+      wrap.replaceChildren(el('div', { class: 'md-switch' }, el('span', { class: 'seg' }, btn('preview', t('Preview')), btn('source', t('Source')))));
+      if (mode === 'preview') wrap.append(el('div', { class: 'md-page' }, renderMarkdown(blob.content, { base: path, onLink })));
+      else renderFile(wrap, blob);
+    };
+    draw(mdView());
+    container.append(wrap);
+    return;
+  }
   const box = el('div', { class: 'diff filev' });
   if (blob.tooLarge) box.append(el('div', { class: 'empty', text: t('File is too large to show ({size} bytes).', { size: blob.size }) }));
   else if (blob.binary) box.append(el('div', { class: 'empty', text: t('Binary file ({size} bytes).', { size: blob.size }) }));

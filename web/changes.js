@@ -178,6 +178,8 @@ export class ChangesView {
     renderDiff(this.diffEl, files, {
       emptyText: f.conflict ? t('Conflict without text changes. Resolve it, then mark it as resolved.') : t('No text changes (mode change or empty file).'),
       fileHeader: () => this.fileButtons(f),
+      preview: '',
+      onLink: (p) => this.app.edit(p),
       interactive: lineOps ? {
         actions: (file, hunk, lines) => {
           const n = lines?.length;

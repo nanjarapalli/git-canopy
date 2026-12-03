@@ -364,7 +364,8 @@ export class HistoryView {
     })));
     const wrap = el('div');
     main.append(wrap);
-    renderDiff(wrap, parsed, { emptyText: t('No file changes.') });
+    const h = this.cur.h;
+    renderDiff(wrap, parsed, { emptyText: t('No file changes.'), preview: h, onLink: (p) => this.showFile(h, p, 'file') });
     if (truncated) main.append(el('div', { class: 'diff-note', text: t('The diff is too large and was cut off.') }));
     main.scrollTop = 0;
     this.diffWrap = wrap;
@@ -473,7 +474,7 @@ export class HistoryView {
         const blob = await api('blob?' + qs({ h, path }));
         if (token !== this.detailToken) return;
         body.replaceChildren();
-        renderFile(body, blob);
+        renderFile(body, blob, { path, onLink: (p) => this.showFile(h, p, 'file') });
       }
     } catch (e) {
       if (token === this.detailToken) body.replaceChildren(el('div', { class: 'empty', text: e.message }));

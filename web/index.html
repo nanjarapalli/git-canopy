@@ -160,6 +160,7 @@
         <div id="ed-path" class="ed-path"></div>
         <div class="spacer"></div>
         <span id="ed-state" class="muted"></span>
+        <button id="ed-preview-btn" class="small" title="Show the Markdown rendered beside the text (Ctrl+Shift+V)" hidden><span data-t>Preview</span></button>
         <button id="ed-save" class="small primary" title="Save (Ctrl+S)" disabled><span data-t>Save</span></button>
         <button id="ed-more" class="icon" title="More" disabled><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       </div>
@@ -181,6 +182,7 @@
       </div>
       <div id="ed-empty" class="empty"><strong data-t>Open a file to edit it</strong><span class="muted" data-t>Pick a file on the left, or press Ctrl+P and type part of its name.</span></div>
       <div id="ed-doc" hidden>
+        <div id="ed-body">
         <div id="ed-scroll">
           <pre id="ed-gutter" aria-hidden="true"></pre>
           <div id="ed-code">
@@ -189,6 +191,8 @@
             <pre id="ed-hl" aria-hidden="true"></pre>
             <textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="File content"></textarea>
           </div>
+        </div>
+        <div id="ed-preview" class="md-page" hidden></div>
         </div>
         <div id="ed-status" class="ed-status"></div>
       </div>
