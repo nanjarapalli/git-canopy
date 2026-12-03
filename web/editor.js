@@ -46,6 +46,8 @@ export class EditorView {
     $('#ed-repl-all').onclick = () => this.replace(true);
 
     this.ta.addEventListener('input', () => this.changed());
+    // only the outer box scrolls; a scrolled text box would no longer sit on its colours
+    this.ta.addEventListener('scroll', () => { this.ta.scrollLeft = 0; this.ta.scrollTop = 0; });
     this.ta.addEventListener('keydown', (e) => this.keys(e));
     for (const ev of ['click', 'keyup', 'select', 'focus']) this.ta.addEventListener(ev, () => this.caret());
     $('#view-editor').addEventListener('keydown', (e) => {

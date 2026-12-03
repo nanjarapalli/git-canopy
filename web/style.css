@@ -1399,3 +1399,7 @@ body { letter-spacing: -0.006em; }
 #ed-body > #ed-scroll { flex: 1; min-width: 0; }
 #ed-preview { flex: 1; min-width: 0; overflow: auto; border-left: 1px solid var(--border); max-width: none; }
 #ed-preview-btn.on { background: var(--sel); }
+/* the text box is as wide as the longest line, so it never scrolls on its own */
+#ed-code { flex: 1 0 auto; }
+#ed-hl .hc, #ed-hl .hb { font-style: normal; font-weight: normal; }
+#ed-code #ed-hl, #ed-code #ed-marks { padding: 0 12px; }
