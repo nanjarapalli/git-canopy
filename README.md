@@ -23,6 +23,19 @@ chmod +x git-canopy-linux-amd64
 ./git-canopy-linux-amd64
 ```
 
+**Homebrew** (macOS, Linux) or **Scoop** (Windows):
+
+```bash
+brew install nanjarapalli/tap/git-canopy
+```
+
+```powershell
+scoop bucket add canopy https://github.com/nanjarapalli/scoop-bucket
+scoop install canopy/git-canopy
+```
+
+Then run `git-canopy`. These update with `brew upgrade` or `scoop update`.
+
 **VS Code:** install **gitcanopy** from the Extensions view (VS Code Marketplace or Open VSX), or the `.vsix` for your system via Extensions → `…` → **Install from VSIX**. Open it from the **canopy** icon in the Activity Bar on the left.
 Cursor, Windsurf, VSCodium and other editors built on VS Code get it from Open VSX.
 
