@@ -20,5 +20,7 @@
   "downloading…": "다운로드 중…",
   "installing…": "설치 중…",
   "no checksum for this package": "이 패키지의 체크섬이 없습니다",
-  "the download doesn't match its checksum": "다운로드한 파일이 체크섬과 일치하지 않습니다"
+  "the download doesn't match its checksum": "다운로드한 파일이 체크섬과 일치하지 않습니다",
+  "No AI model is available in VS Code.": "VS Code에서 사용할 수 있는 AI 모델이 없습니다.",
+  "canopy writes a commit message for your changes.": "canopy가 변경 사항의 커밋 메시지를 작성합니다."
 }

@@ -20,5 +20,7 @@
  "downloading…": "ダウンロードしています…",
  "installing…": "インストールしています…",
  "no checksum for this package": "このパッケージにはチェックサムがありません",
- "the download doesn't match its checksum": "ダウンロードがチェックサムと一致しません"
+ "the download doesn't match its checksum": "ダウンロードがチェックサムと一致しません",
+ "No AI model is available in VS Code.": "VS Code で使える AI モデルがありません。",
+ "canopy writes a commit message for your changes.": "canopy が変更内容のコミットメッセージを作成します。"
 }

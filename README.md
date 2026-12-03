@@ -40,6 +40,7 @@ Close the tab when you're done; canopy stops by itself.
 - **History**: the commit graph, details and diffs of every commit.
 - **Branches**: an easy map of all branches and tags, plus your worktrees.
 - **Changes**: stage files, parts of files or single lines, then commit.
+- **Commit messages**: reuse an earlier message, save templates with `{branch}` and `{ticket}`, or let AI suggest one (see [AI](#ai)).
 - **Inspect** a file: who changed it, when, in which commit, branch and tag. Blame any version, compare versions, find when a text was added, trace chosen lines.
 - **Insights**: charts of commits over time, contributors, busy hours and the most changed files.
 - **Merge and rebase** with a preview: fast-forward, clean or conflicts. Plan a rebase commit by commit.
@@ -51,11 +52,19 @@ Close the tab when you're done; canopy stops by itself.
 - **Languages**: English, Deutsch, Italiano, Español, Français, Português, 日本語, 한국어, 简体中文. canopy follows your browser or VS Code; change it under the repository menu → **Language**.
 - **Updates** with one click: an *Update* button appears when a new version is out.
 
+## AI
+
+**Message ▾ → Suggest a message** writes a commit message from your changes. It is off until you agree, and can be turned off per repository.
+
+- **In VS Code** canopy uses the editor's language model, e.g. GitHub Copilot.
+- **Elsewhere** it uses Claude with your own login: set `ANTHROPIC_API_KEY` or run `ant auth login`. `CANOPY_AI_MODEL` picks the model (default `claude-opus-5-5`).
+- canopy never stores a key. Only when you ask, it sends the diff to commit, the branch name and the last 10 commit summaries.
+
 ## Security
 
 - canopy runs only on your computer. It listens on `127.0.0.1`, so other machines can't connect.
 - Each start creates a secret key in the link it opens. Other websites in your browser can't use canopy without it.
-- Nothing is sent anywhere. canopy runs your own `git`, which only contacts a server when you fetch, pull, push or open a URL.
+- Nothing is sent anywhere unless you ask for an AI suggestion (see [AI](#ai)). canopy runs your own `git`, which only contacts a server when you fetch, pull, push or open a URL.
 - A repository opened from a URL is cloned into canopy's cache on your computer. Delete it from the repository menu.
 - Actions that throw work away (discard, delete, reset, clean up) always ask first.
 - When the browser tab closes, canopy stops.

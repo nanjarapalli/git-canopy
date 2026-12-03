@@ -20,5 +20,7 @@
 "downloading…": "descargando…",
 "installing…": "instalando…",
 "no checksum for this package": "no hay suma de comprobación para este paquete",
-"the download doesn't match its checksum": "la descarga no coincide con su suma de comprobación"
+"the download doesn't match its checksum": "la descarga no coincide con su suma de comprobación",
+"No AI model is available in VS Code.": "No hay ningún modelo de IA disponible en VS Code.",
+"canopy writes a commit message for your changes.": "canopy escribe un mensaje de commit para tus cambios."
 }

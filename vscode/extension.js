@@ -97,8 +97,8 @@ const vscode = acquireVsCodeApi();
 const f = document.getElementById('f');
 window.addEventListener('message', (e) => {
   const d = e.data || {};
-  if (e.source === f.contentWindow && (d.type === 'canopy-open' || d.type === 'canopy-update')) vscode.postMessage(d);
-  else if (e.source !== f.contentWindow && d.type === 'canopy-theme') f.contentWindow.postMessage(d, '*');
+  if (e.source === f.contentWindow && /^canopy-(open|update|ai)$/.test(d.type)) vscode.postMessage(d);
+  else if (e.source !== f.contentWindow && /^canopy-(theme|ai-result)$/.test(d.type)) f.contentWindow.postMessage(d, '*');
 });
 </script></body></html>`;
 }
@@ -129,6 +129,7 @@ async function openPanel(ctx, arg) {
     panel.webview.onDidReceiveMessage((m) => {
       if (m?.type === 'canopy-open' && /^https?:\/\//i.test(m.url)) vscode.env.openExternal(vscode.Uri.parse(m.url));
       if (m?.type === 'canopy-update') checkUpdate(ctx, { interactive: true, direct: true });
+      if (m?.type === 'canopy-ai') askModel(m).then((r) => panel.webview.postMessage({ type: 'canopy-ai-result', id: m.id, ...r }));
     }),
     vscode.window.onDidChangeActiveColorTheme(() => panel.webview.postMessage({ type: 'canopy-theme', theme: themeKind() })),
   ];
@@ -139,6 +140,24 @@ async function openPanel(ctx, arg) {
     s.proc.kill();
     open.delete(key);
   });
+}
+
+/** Ask the editor's language model (e.g. Copilot). m.list: only name the
+ * available models. canopy never sees a key. */
+async function askModel(m) {
+  try {
+    const models = vscode.lm?.selectChatModels ? await vscode.lm.selectChatModels() : [];
+    if (m.list) return { models: models.map((x) => x.name) };
+    if (!models.length) return { error: L('No AI model is available in VS Code.') };
+    const model = models[0];
+    const res = await model.sendRequest([vscode.LanguageModelChatMessage.User(`${m.system}\n\n${m.user}`)],
+      { justification: L('canopy writes a commit message for your changes.') });
+    let text = '';
+    for await (const part of res.text) text += part;
+    return { text: text.trim(), model: model.name };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
 }
 
 async function openInBrowser(ctx, arg) {

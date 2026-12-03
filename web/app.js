@@ -13,6 +13,7 @@ import { openPalette } from './palette.js';
 import { t, tn, lang, LANGUAGES, setLanguage, chosenLanguage, keys } from './i18n.js';
 import { openCleanup } from './cleanup.js';
 import { mergeDialog, rebasePlanner, rebaseBranchDialog } from './merge.js';
+import { suggestMessage } from './commitmsg.js';
 import { remotesDialog, webLinks, openWeb } from './remotes.js';
 
 // last part of a folder path, for Windows and Unix paths
@@ -410,6 +411,7 @@ class App {
       act(t('Commit staged changes'), 'commit', keys('Ctrl+Enter'), () => { this.showTab('changes'); $('#commit-msg').focus(); }),
       act(t('Amend last commit'), 'commit', '', () => this.amendLast()),
       act(t('Commit message templates…'), 'commit', '', () => { this.showTab('changes'); $('#msg-btn').click(); }),
+      act(t('Suggest a commit message with AI'), 'commit', '', () => { this.showTab('changes'); suggestMessage(this.changes); }),
       act(t('Fetch'), 'fetch', this.fetchLabel(), () => this.remote('fetch')),
       act(t('Fetch and pull options…'), 'sliders', '', () => this.remoteOptions()),
       act(t('Clean up: prune, delete merged branches, purge…'), 'broom', '', () => openCleanup(this)),

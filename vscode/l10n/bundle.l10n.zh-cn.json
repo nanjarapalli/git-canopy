@@ -20,5 +20,7 @@
   "downloading…": "正在下载…",
   "installing…": "正在安装…",
   "no checksum for this package": "此包没有校验和",
-  "the download doesn't match its checksum": "下载的文件与其校验和不匹配"
+  "the download doesn't match its checksum": "下载的文件与其校验和不匹配",
+  "No AI model is available in VS Code.": "VS Code 中没有可用的 AI 模型。",
+  "canopy writes a commit message for your changes.": "canopy 为你的更改撰写提交消息。"
 }

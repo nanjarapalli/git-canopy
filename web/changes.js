@@ -284,7 +284,10 @@ export class ChangesView {
 
   /** Put a message in the box, as if typed. */
   setMessage(text) {
-    this.msg.value = text;
+    // through the editing commands, so Ctrl+Z brings the old text back
+    this.msg.focus();
+    this.msg.select();
+    if (!document.execCommand('insertText', false, text) || this.msg.value !== text) this.msg.value = text;
     this.msg.dispatchEvent(new Event('input'));
     this.msg.focus();
     const end = text.indexOf('\n');
