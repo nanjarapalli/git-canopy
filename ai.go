@@ -28,10 +28,10 @@ const defaultAIModel = "claude-opus-5-5"
 const maxDiff = 200_000
 
 type aiSettings struct {
-	Agreed  []string `json:"agreed"`  // sources the user agreed to send changes to
-	Off     []string `json:"off"`     // repositories with AI turned off
-	Source  string   `json:"source"`  // "" (automatic), editor, ollama, claude
-	Ollama  string   `json:"ollama"`  // Ollama model; "" = the first one
+	Agreed []string `json:"agreed"` // sources the user agreed to send changes to
+	Off    []string `json:"off"`    // repositories with AI turned off
+	Source string   `json:"source"` // "" (automatic), editor, ollama, claude
+	Ollama string   `json:"ollama"` // Ollama model; "" = the first one
 }
 
 var aiMu sync.Mutex
