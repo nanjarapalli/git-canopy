@@ -19,7 +19,9 @@ type depPkg struct {
 	Spec    string `json:"spec"`    // as written, e.g. ^18.2.0
 	Current string `json:"current"` // installed or lowest allowed version; "" = any
 	Dev     bool   `json:"dev,omitempty"`
-	Skip    string `json:"skip,omitempty"` // why it isn't looked up: private, local, …
+	Skip    string `json:"skip,omitempty"`    // why it isn't looked up: private, local, …
+	Catalog string `json:"catalog,omitempty"` // pnpm catalog the version comes from
+	Edit    string `json:"edit,omitempty"`    // where to change the version: path:line
 	// filled in by the check
 	Latest  string `json:"latest,omitempty"`
 	Update  string `json:"update,omitempty"` // none, patch, minor, major, newer, unknown
@@ -89,7 +91,7 @@ func (r *Repo) findDepFiles() []depFile {
 		switch {
 		case f.Ecosystem == "npm":
 			f.Tool = npmTool(dir, tracked)
-			f.Packages, f.Note = r.parsePackageJSON(data, dir, localNpm)
+			f.Packages, f.Note = r.parsePackageJSON(data, dir, localNpm, tracked)
 		case f.Ecosystem == "go":
 			f.Tool = "go"
 			f.Packages = parseGoMod(data)
@@ -147,7 +149,7 @@ func npmTool(dir string, tracked map[string]bool) string {
 
 // ---------- npm ----------
 
-func (r *Repo) parsePackageJSON(data []byte, dir string, local map[string]bool) ([]depPkg, string) {
+func (r *Repo) parsePackageJSON(data []byte, dir string, local, tracked map[string]bool) ([]depPkg, string) {
 	var pj struct {
 		Deps    map[string]string `json:"dependencies"`
 		DevDeps map[string]string `json:"devDependencies"`
@@ -157,11 +159,31 @@ func (r *Repo) parsePackageJSON(data []byte, dir string, local map[string]bool) 
 	}
 	registry, scopes := r.npmrc(dir)
 	installed := r.npmLock(dir)
+	for k, v := range r.pnpmLock(dir, tracked) {
+		installed[k] = v
+	}
+	var catalogs *pnpmCatalogs
+	if strings.Contains(string(data), `"catalog:`) {
+		catalogs = r.pnpmCatalogs(dir, tracked)
+	}
 	var pkgs []depPkg
 	add := func(m map[string]string, dev bool) {
 		for name, spec := range m {
 			p := depPkg{Name: name, Spec: spec, Dev: dev}
 			s := strings.TrimSpace(spec)
+			if strings.HasPrefix(s, "catalog:") {
+				// the version is in pnpm-workspace.yaml
+				e, cat, ok := catalogs.resolve(s, name)
+				p.Catalog = cat
+				if !ok {
+					p.Skip = "catalog"
+					pkgs = append(pkgs, p)
+					continue
+				}
+				s = e.Spec
+				p.Spec = e.Spec
+				p.Edit = catalogs.where(e)
+			}
 			switch {
 			case local[name]:
 				p.Skip = "local"

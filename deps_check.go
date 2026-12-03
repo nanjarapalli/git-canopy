@@ -134,7 +134,9 @@ func (s *server) depsCheck(r *http.Request) (any, error) {
 			if p.Update == "patch" || p.Update == "minor" || p.Update == "major" {
 				sum["outdated"]++
 				sum[p.Update]++
-				p.Command = updateCommand(f, p)
+				if p.Edit == "" {
+					p.Command = updateCommand(f, p)
+				}
 			}
 		}
 	}

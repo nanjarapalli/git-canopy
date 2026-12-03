@@ -101,3 +101,40 @@ func TestUpdateKind(t *testing.T) {
 		t.Error(c)
 	}
 }
+
+func TestPnpmCatalog(t *testing.T) {
+	s, git := testRepo(t)
+	root := s.cur().root
+	w := func(name, body string) {
+		os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755)
+		os.WriteFile(filepath.Join(root, name), []byte(body), 0o644)
+	}
+	w("pnpm-workspace.yaml", "packages:\n  - apps/*\n\ncatalog:\n  react: ^18.2.0\n  '@types/node': ~20.1.0 # node types\n\ncatalogs:\n  legacy:\n    react: ^17.0.2\n")
+	w("pnpm-lock.yaml", "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    devDependencies:\n      typescript:\n        specifier: ^5.0.0\n        version: 5.4.2\n\n  apps/web:\n    dependencies:\n      react:\n        specifier: 'catalog:'\n        version: 18.3.1\n      '@types/node':\n        specifier: 'catalog:'\n        version: 20.1.4(x@1.0.0)\n")
+	w("package.json", `{"devDependencies":{"typescript":"^5.0.0"}}`)
+	w("apps/web/package.json", `{"dependencies":{"react":"catalog:","@types/node":"catalog:default","vue":"catalog:"}}`)
+	w("apps/old/package.json", `{"dependencies":{"react":"catalog:legacy"}}`)
+	git("add", ".")
+
+	pk := map[string]depPkg{}
+	for _, f := range s.cur().findDepFiles() {
+		if f.Tool != "pnpm" {
+			t.Errorf("%s: tool %s", f.Path, f.Tool)
+		}
+		for _, p := range f.Packages {
+			pk[f.Path+" "+p.Name] = p
+		}
+	}
+	check := func(key, spec, current, edit, skip string) {
+		t.Helper()
+		p := pk[key]
+		if p.Spec != spec || p.Current != current || p.Edit != edit || p.Skip != skip {
+			t.Errorf("%s: spec %q current %q edit %q skip %q", key, p.Spec, p.Current, p.Edit, p.Skip)
+		}
+	}
+	check("apps/web/package.json react", "^18.2.0", "18.3.1", "pnpm-workspace.yaml:5", "")
+	check("apps/web/package.json @types/node", "~20.1.0", "20.1.4", "pnpm-workspace.yaml:6", "")
+	check("apps/web/package.json vue", "catalog:", "", "", "catalog")
+	check("apps/old/package.json react", "^17.0.2", "17.0.2", "pnpm-workspace.yaml:10", "")
+	check("package.json typescript", "^5.0.0", "5.4.2", "", "")
+}

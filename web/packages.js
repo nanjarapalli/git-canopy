@@ -3,7 +3,7 @@
 import { api, qs, el, $, copy, toastError, fmtRelative, openExternal } from './util.js';
 import { t, tn } from './i18n.js';
 
-const SKIP = () => ({ private: t('private, not looked up'), local: t('local'), git: t('from git'), alias: t('alias') });
+const SKIP = () => ({ private: t('private, not looked up'), local: t('local'), git: t('from git'), alias: t('alias'), catalog: t('not in the catalog') });
 const KIND = () => ({ major: t('major'), minor: t('minor'), patch: t('patch'), unpinned: t('any version'), unknown: t('unknown'), none: t('up to date') });
 const YEAR = 365 * 24 * 3600;
 
@@ -119,14 +119,27 @@ export class PackagesView {
     return el('tr', { class: kind ? 'u-' + kind : 'skipped' },
       el('td', { class: 'pk-name' },
         el('a', { href: p.url || '#', text: p.name, onclick: (e) => { e.preventDefault(); if (p.url) openExternal(p.url); } }),
-        p.dev ? el('span', { class: 'chip-s', text: t('dev') }) : null),
+        p.dev ? el('span', { class: 'chip-s', text: t('dev') }) : null,
+        p.catalog ? el('span', { class: 'chip-s', title: t('The version is set in pnpm-workspace.yaml'), text: p.catalog === 'default' ? 'catalog' : 'catalog: ' + p.catalog }) : null),
       el('td', { class: 'pk-ver', title: p.spec, text: p.current || p.spec || '—' }),
-      el('td', { class: 'pk-arrow', text: p.latest && p.command ? '→' : '' }),
-      el('td', { class: 'pk-ver', text: p.command ? p.latest : '' }),
+      el('td', { class: 'pk-arrow', text: p.latest && (p.command || p.edit) ? '→' : '' }),
+      el('td', { class: 'pk-ver', text: p.command || p.edit ? p.latest : '' }),
       el('td', null, p.skip ? el('span', { class: 'muted', text: SKIP()[p.skip] || p.skip })
         : p.error ? el('span', { class: 'muted', title: p.error, text: t('not found') })
         : el('span', { class: 'chip-s u-' + p.update, text: KIND()[p.update] || p.update })),
-      el('td', { class: 'pk-cmd' }, p.command ? el('button', { class: 'small', title: p.command, onclick: () => copy(p.command) }, t('Copy command')) : null));
+      el('td', { class: 'pk-cmd' }, p.command ? el('button', { class: 'small', title: p.command, onclick: () => copy(p.command) }, t('Copy command'))
+        : p.edit && p.update !== 'none' && !p.error ? this.editButton(p) : null));
+  }
+
+  /** A catalog version lives in pnpm-workspace.yaml: open it at that line. */
+  editButton(p) {
+    const [file, line] = [p.edit.slice(0, p.edit.lastIndexOf(':')), Number(p.edit.slice(p.edit.lastIndexOf(':') + 1))];
+    const spec = (p.spec.match(/^[\^~>=<]*/)?.[0] || '') + p.latest;
+    return el('button', {
+      class: 'small',
+      title: t('Change it to {spec} in {file}, line {line}', { spec: `${p.name}: ${spec}`, file, line }),
+      onclick: () => { copy(spec); this.app.edit(file, line); },
+    }, t('Edit catalog'));
   }
 
   renderIntro() {

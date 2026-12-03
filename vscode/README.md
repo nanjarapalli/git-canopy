@@ -64,7 +64,7 @@ Who changed a file, when, and why: useful for debugging and reviews.
 
 ## Packages
 
-If the repository has `package.json`, `go.mod`, `requirements.txt` or `pyproject.toml`, a **Packages** tab lists packages with newer versions (patch, minor or major) and copies the command that updates each one, e.g. `npm install react@19.3.1`. **Copy safe updates** copies all patch and minor updates of a file.
+If the repository has `package.json`, `go.mod`, `requirements.txt` or `pyproject.toml`, a **Packages** tab lists packages with newer versions (patch, minor or major) and copies the command that updates each one, e.g. `npm install react@19.3.1`. **Copy safe updates** copies all patch and minor updates of a file. pnpm `catalog:` versions are read from `pnpm-workspace.yaml`; **Edit catalog** opens it at that line.
 
 ## Editor
 
