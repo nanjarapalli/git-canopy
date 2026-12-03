@@ -12,7 +12,7 @@ import { hydrateIcons, icon } from './icons.js';
 import { openPalette } from './palette.js';
 import { t, tn, lang, LANGUAGES, setLanguage, chosenLanguage, keys } from './i18n.js';
 import { openCleanup } from './cleanup.js';
-import { mergeDialog, rebasePlanner } from './merge.js';
+import { mergeDialog, rebasePlanner, rebaseBranchDialog } from './merge.js';
 import { remotesDialog, webLinks, openWeb } from './remotes.js';
 
 // last part of a folder path, for Windows and Unix paths
@@ -415,6 +415,7 @@ class App {
       act(t('Push'), 'push', '', () => this.remote('push')),
       act(t('New branch…'), 'branch', '', () => this.createBranch('HEAD')),
       act(t('Rebase current branch…'), 'branch', '', () => rebasePlanner(this, this.branches.base || 'main')),
+      act(t('Rebase if no conflicts…'), 'branch', '', () => this.rebaseBranch(branch, this.branches.base || 'main')),
       act(t('Switch branch…'), 'branch', keys('Ctrl+B'), () => this.branchPalette()),
       act(t('Go to the current commit'), 'target', 'H', () => this.goHead()),
       act(t('Stash changes…'), 'stash', '', () => this.stashPush()),
@@ -610,6 +611,12 @@ class App {
     const mode = { soft: t('Soft'), mixed: t('Mixed'), hard: t('Hard') }[v._action];
     const res = await run(() => api('commitop', { op: 'reset', rev: h, mode: v._action }), { ok: t('Reset ({mode}) to {hash}', { mode, hash: h.slice(0, 8) }), quiet: true });
     if (res) this.refreshAll();
+  }
+
+  /** Rebase a branch, checked out or not, only when nothing conflicts. */
+  rebaseBranch(branch, onto) {
+    if (!branch) return toast(t('Check out a branch first.'), 'error');
+    return rebaseBranchDialog(this, branch, onto);
   }
 
   mergeOrRebase(op, ref) {

@@ -183,3 +183,69 @@ export async function rebasePlanner(app, onto) {
   };
   load();
 }
+
+// ---------- rebase a branch (only when nothing conflicts) ----------
+
+/** What a check from rebase/check says, as a chip and details. */
+function rebaseVerdict(c) {
+  const chip = (cls, label) => el('span', { class: `pred ${cls}` }, el('span', { class: 'pred-dot' }), label);
+  switch (c.state) {
+    case 'clean':
+      return [chip('ok', t('No conflicts')),
+        el('p', { class: 'muted', text: tn(c.commits, '{n} commit is replayed on top of {onto}.', '{n} commits are replayed on top of {onto}.', { onto: c.onto }) })];
+    case 'uptodate':
+      return [chip('ok-muted', t('Up to date')), el('p', { class: 'muted', text: t('{branch} is already on top of {onto}.', { branch: c.branch, onto: c.onto }) })];
+    case 'merges':
+      return [chip('warn', t("Can't rebase here")), el('p', { class: 'muted', text: t('{branch} has merge commits. Check it out and use the rebase planner.', { branch: c.branch }) })];
+    default:
+      return [chip('warn', tn(c.files.length, 'Conflict in {n} file', 'Conflicts in {n} files')),
+        el('p', { class: 'muted', text: t('Commit {sha} "{subject}" conflicts with {onto}. Nothing is changed.', { sha: c.commit.slice(0, 7), subject: c.subject, onto: c.onto }) }),
+        el('ul', { class: 'pred-files' }, ...c.files.slice(0, 12).map((f) => el('li', { text: f })))];
+  }
+}
+
+/**
+ * Rebase a branch onto another, checked or not, the way a review site does:
+ * every commit is replayed first and the branch only moves when none of
+ * them conflicts.
+ */
+export async function rebaseBranchDialog(app, branch, onto) {
+  const targets = app.refs.filter((r) => r.short !== branch && r.type !== 'tag').map((r) => r.short);
+  const ontoSel = el('select', null, ...targets.map((x) => el('option', { value: x, text: x })));
+  ontoSel.value = targets.includes(onto) ? onto : targets[0];
+  const verdict = el('div', { class: 'rbb-verdict' }, el('span', { class: 'muted', text: t('Checking…') }));
+  const push = el('input', { type: 'checkbox' });
+  const pushRow = el('label', { class: 'check', style: 'display:none' }, push, el('span'));
+  const body = el('div', { class: 'opts' }, el('label', { class: 'field' }, el('span', { text: t('Onto') }), ontoSel), verdict, pushRow);
+  let check = null;
+  const okBtn = () => document.querySelector('#dlg button[type=submit]');
+  const run = async () => {
+    check = null;
+    if (okBtn()) okBtn().disabled = true;
+    verdict.replaceChildren(el('span', { class: 'muted', text: t('Checking…') }));
+    const want = ontoSel.value;
+    let c;
+    try { c = await api('rebase/check?' + qs({ branch, onto: want })); } catch (e) { verdict.replaceChildren(el('span', { class: 'muted', text: e.message })); return; }
+    if (ontoSel.value !== want) return;
+    check = c;
+    verdict.replaceChildren(...rebaseVerdict(c));
+    pushRow.style.display = c.upstream && c.state === 'clean' ? '' : 'none';
+    pushRow.lastChild.textContent = t('Then force-push to {upstream} (with lease)', { upstream: c.upstream });
+    if (okBtn()) okBtn().disabled = c.state !== 'clean';
+  };
+  ontoSel.onchange = run;
+  const shown = dialog({ title: t('Rebase {branch}', { branch }), body, ok: t('Rebase') });
+  okBtn().disabled = true;
+  run();
+  const v = await shown;
+  if (!v || check?.state !== 'clean') return;
+  try {
+    await api('rebase/branch', { branch, onto: ontoSel.value });
+    toast(t('Rebased {branch} onto {onto}', { branch, onto: ontoSel.value }));
+    if (push.checked && check.upstream) {
+      const res = await api('pushref', { ref: branch, kind: 'force-branch' });
+      toast(`${res.command}${res.output ? '\n\n' + res.output : ''}`);
+    }
+  } catch (e) { toastError(e); }
+  app.refreshAll();
+}

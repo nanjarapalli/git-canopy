@@ -102,6 +102,8 @@ func newServer(repo *Repo, token, addr string) *server {
 	s.get("/api/mergecheck", s.mergeCheck)
 	s.get("/api/rebase/plan", s.rebasePlan)
 	s.post("/api/rebase", s.rebase)
+	s.get("/api/rebase/check", s.rebaseCheck)
+	s.post("/api/rebase/branch", s.rebaseBranch)
 	s.get("/api/conflict", s.conflict)
 	s.post("/api/resolve", s.resolve)
 	s.get("/api/range", s.rangeLog)

@@ -68,6 +68,7 @@
  "Busiest: {day} around {hour}": "Maior movimento: {day} por volta das {hour}",
  "By weekday and hour, author's local time": "Por dia da semana e hora, no horário local do autor",
  "Can't predict with this git version": "Não é possível prever com esta versão do git",
+ "Can't rebase here": "Não é possível fazer rebase aqui",
  "Cancel": "Cancelar",
  "Cannot reach canopy. Is it still running in the terminal?": "Não foi possível acessar o canopy. Ele ainda está rodando no terminal?",
  "Change": "Alteração",
@@ -86,6 +87,7 @@
  "Check it out": "Fazer checkout",
  "Check out": "Fazer checkout",
  "Check out (detached)": "Fazer checkout (desanexado)",
+ "Check out a branch first.": "Faça checkout de um branch primeiro.",
  "Check out as local branch": "Fazer checkout como branch local",
  "Check out this commit (detached)": "Fazer checkout deste commit (desanexado)",
  "Check out {branch}": "Fazer checkout de {branch}",
@@ -129,6 +131,7 @@
   "one": "Fazer commit de {n} arquivo em {branch}",
   "other": "Fazer commit de {n} arquivos em {branch}"
  },
+ "Commit {sha} \"{subject}\" conflicts with {onto}. Nothing is changed.": "O commit {sha} \"{subject}\" tem conflitos com {onto}. Nada é alterado.",
  "Commits": "Commits",
  "Commits on {name} not in {base} ({n})": "Commits em {name} que não estão em {base} ({n})",
  "Commits per month": "Commits por mês",
@@ -138,6 +141,10 @@
  "Compare": "Comparar",
  "Compare with {base}": "Comparar com {base}",
  "Comparing…": "Comparando…",
+ "Conflict in {n} file|Conflicts in {n} files": {
+  "one": "Conflito em {n} arquivo",
+  "other": "Conflitos em {n} arquivos"
+ },
  "Conflict without text changes. Resolve it, then mark it as resolved.": "Conflito sem alterações de texto. Resolva-o e marque-o como resolvido.",
  "Conflict {n}": "Conflito {n}",
  "Conflicts in {files}": "Conflitos em {files}",
@@ -302,6 +309,8 @@
  "Go to Changes": "Ir para Alterações",
  "Go to History": "Ir para Histórico",
  "Go to Insights: repository metrics": "Ir para Insights: métricas do repositório",
+ "Go to the current commit": "Ir para o commit atual",
+ "Go to the current commit (H)": "Ir para o commit atual (H)",
  "Hard": "Hard",
  "Hard reset": "Reset hard",
  "Hide base": "Ocultar base",
@@ -317,6 +326,7 @@
  "How": "Como",
  "How to combine": "Como combinar",
  "Ignored files": "Arquivos ignorados",
+ "In other worktrees": "Em outros worktrees",
  "Include untracked files": "Incluir arquivos não rastreados",
  "Inline": "Em linha",
  "Insights": "Insights",
@@ -413,9 +423,11 @@
  "No changes.": "Sem alterações.",
  "No commits in this range.": "Nenhum commit neste intervalo.",
  "No commits yet. Stage files in Changes and commit.": "Ainda não há commits. Prepare arquivos em Alterações e faça o commit.",
+ "No conflicts": "Sem conflitos",
  "No conflicts expected": "Nenhum conflito esperado",
  "No conflicts left.": "Nenhum conflito restante.",
  "No content changes": "Sem alterações de conteúdo",
+ "No current commit yet.": "Ainda não há commit atual.",
  "No differences: {name} adds nothing to {base}.": "Sem diferenças: {name} não acrescenta nada a {base}.",
  "No file changes in this range.": "Nenhuma alteração de arquivo neste intervalo.",
  "No file changes.": "Nenhuma alteração de arquivo.",
@@ -465,8 +477,10 @@
  "Open on {site}": "Abrir no {site}",
  "Open repository from a URL…": "Abrir repositório de uma URL…",
  "Open repository…": "Abrir repositório…",
+ "Open the worktree in {path}?": "Abrir o worktree em {path}?",
  "Open this folder": "Abrir esta pasta",
  "Open this repository": "Abrir este repositório",
+ "Open worktree": "Abrir worktree",
  "Open {name}": "Abrir {name}",
  "Optimize": "Otimizar",
  "Optimize repository": "Otimizar repositório",
@@ -507,7 +521,10 @@
  "Rebase": "Rebase",
  "Rebase (--rebase)": "Rebase (--rebase)",
  "Rebase current branch…": "Fazer rebase do branch atual…",
+ "Rebase if no conflicts…": "Fazer rebase se não houver conflitos…",
  "Rebase in progress": "Rebase em andamento",
+ "Rebase onto {base}:": "Rebase sobre {base}:",
+ "Rebase onto {base}…": "Fazer rebase sobre {base}…",
  "Rebase {branch}": "Fazer rebase de {branch}",
  "Rebase {branch} onto this": "Fazer rebase de {branch} sobre este",
  "Rebase {branch} onto {onto}": "Fazer rebase de {branch} sobre {onto}",
@@ -633,6 +650,7 @@
  "Their remote branch was deleted, usually after a merge. Fetch with prune first.": "O branch remoto deles foi excluído, geralmente após uma mesclagem. Faça a busca com poda primeiro.",
  "Theme": "Tema",
  "Theme: {name} (click to change)": "Tema: {name} (clique para alterar)",
+ "Then force-push to {upstream} (with lease)": "Depois force-push para {upstream} (com lease)",
  "This conflict covers the whole file. Keep one side:": "Este conflito abrange o arquivo inteiro. Mantenha um lado:",
  "This file has merge conflicts. Edit it to resolve them, then click “Mark resolved”.": "Este arquivo tem conflitos de mesclagem. Edite-o para resolvê-los e clique em “Marcar resolvido”.",
  "This file has no history here.": "Este arquivo não tem histórico aqui.",
@@ -685,6 +703,7 @@
  "Which history to look at": "Qual histórico consultar",
  "Working copy (your files now)": "Cópia de trabalho (seus arquivos agora)",
  "Worktree added": "Worktree adicionado",
+ "Worktrees": "Worktrees",
  "Worktrees whose folder no longer exists: git worktree prune.": "Worktrees cuja pasta não existe mais: git worktree prune.",
  "Write a short summary on the first line": "Escreva um resumo curto na primeira linha",
  "You have {version}.": "Você tem a {version}.",
@@ -784,7 +803,10 @@
  "upstream gone": "upstream removido",
  "with merges": "com mesclagens",
  "{base} · newest": "{base} · mais recente",
+ "{branch} has merge commits. Check it out and use the rebase planner.": "{branch} tem commits de merge. Faça checkout e use o planejador de rebase.",
  "{branch} has no commits that {onto} doesn't have.": "{branch} não tem commits que {onto} não tenha.",
+ "{branch} is already on top of {onto}.": "{branch} já está sobre {onto}.",
+ "{branch} is checked out in another worktree": "{branch} está em checkout em outro worktree",
  "{count} commit comes in, no conflicts|{count} commits come in, no conflicts": {
   "one": "{count} commit entra, sem conflitos",
   "other": "{count} commits entram, sem conflitos"
@@ -800,6 +822,10 @@
  "{n} commit in {base} not here|{n} commits in {base} not here": {
   "one": "{n} commit em {base} que não está aqui",
   "other": "{n} commits em {base} que não estão aqui"
+ },
+ "{n} commit is replayed on top of {onto}.|{n} commits are replayed on top of {onto}.": {
+  "one": "{n} commit é reaplicado sobre {onto}.",
+  "other": "{n} commits são reaplicados sobre {onto}."
  },
  "{n} commit not in {base}|{n} commits not in {base}": {
   "one": "{n} commit fora de {base}",
@@ -900,13 +926,5 @@
   "one": "⋯ {n} linha inalterada",
   "other": "⋯ {n} linhas inalteradas"
  },
- "◀ Use left": "◀ Usar esquerda",
- "Go to the current commit": "Ir para o commit atual",
- "Go to the current commit (H)": "Ir para o commit atual (H)",
- "No current commit yet.": "Ainda não há commit atual.",
- "In other worktrees": "Em outros worktrees",
- "Open the worktree in {path}?": "Abrir o worktree em {path}?",
- "Open worktree": "Abrir worktree",
- "Worktrees": "Worktrees",
- "{branch} is checked out in another worktree": "{branch} está em checkout em outro worktree"
+ "◀ Use left": "◀ Usar esquerda"
 }

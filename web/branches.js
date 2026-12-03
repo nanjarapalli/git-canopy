@@ -391,6 +391,17 @@ export class BranchesView {
     if (predRow) head.append(predRow);
     this.panel.replaceChildren(head, actions, list);
     if (predRow) predict(it.hash).then((p) => { if (token === this.panelToken) predRow.lastChild.replaceWith(predictionChip(p, { long: true })); });
+    if (it.type === 'head' && it.known && it.behind && it.short !== base) {
+      const rbRow = el('div', { class: 'bp-pred muted' }, t('Rebase onto {base}:', { base }) + ' ', el('span', { text: t('checking…') }));
+      head.append(rbRow);
+      api('rebase/check?' + qs({ branch: it.short, onto: base })).then((c) => {
+        if (token !== this.panelToken) return;
+        const ok = c.state === 'clean';
+        const label = ok ? t('No conflicts') : c.state === 'conflicts' ? tn(c.files.length, 'Conflict in {n} file', 'Conflicts in {n} files') : t("Can't rebase here");
+        rbRow.lastChild.replaceWith(el('span', { class: `pred ${ok ? 'ok' : 'warn'}`, title: c.files?.join(', ') || '' }, el('span', { class: 'pred-dot' }), label),
+          ok && !it.worktree || ok && it.short === cur ? el('button', { class: 'small', style: 'margin-left:8px', onclick: () => this.app.rebaseBranch(it.short, base) }, t('Rebase')) : '');
+      }).catch(() => rbRow.remove());
+    }
     if (it.short === base || !it.ahead) {
       list.replaceChildren(el('div', { class: 'bp-sec', text: it.short === base ? t('This is the base branch.') : t('Everything on {name} is already in {base}.', { name: it.short, base }) }));
       return;
@@ -421,6 +432,7 @@ export class BranchesView {
       return [
         elsewhere ? { label: t('Open its worktree'), primary: true, action: () => app.switchRepo(it.worktree) }
           : { label: t('Check out'), primary: true, disabled: isCur, action: () => app.checkout(it.short) },
+        { label: t('Rebase onto {base}…', { base: this.base }), disabled: !!elsewhere || it.short === this.base || (it.known && !it.behind), action: () => app.rebaseBranch(it.short, this.base) },
         { label: t('Merge into {branch}', { branch: into }), disabled: isCur, action: () => app.mergeOrRebase('merge', it.short) },
         compare,
         { label: it.upstream ? t('Push') : t('Push (publish)'), action: () => this.push(it.short, 'branch') },

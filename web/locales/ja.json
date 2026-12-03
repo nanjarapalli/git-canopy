@@ -68,6 +68,7 @@
  "Busiest: {day} around {hour}": "最も活発: {day} の {hour} ごろ",
  "By weekday and hour, author's local time": "曜日と時刻別 (作成者の現地時刻)",
  "Can't predict with this git version": "この git バージョンでは予測できません",
+ "Can't rebase here": "ここではリベースできません",
  "Cancel": "キャンセル",
  "Cannot reach canopy. Is it still running in the terminal?": "canopy に接続できません。ターミナルでまだ実行中ですか?",
  "Change": "変更",
@@ -86,6 +87,7 @@
  "Check it out": "チェックアウト",
  "Check out": "チェックアウト",
  "Check out (detached)": "チェックアウト (デタッチ)",
+ "Check out a branch first.": "先にブランチをチェックアウトしてください。",
  "Check out as local branch": "ローカルブランチとしてチェックアウト",
  "Check out this commit (detached)": "このコミットをチェックアウト (デタッチ)",
  "Check out {branch}": "{branch} をチェックアウト",
@@ -127,6 +129,7 @@
  "Commit {n} file to {branch}|Commit {n} files to {branch}": {
   "other": "{n} 個のファイルを {branch} にコミット"
  },
+ "Commit {sha} \"{subject}\" conflicts with {onto}. Nothing is changed.": "コミット {sha}「{subject}」が {onto} と競合します。何も変更されません。",
  "Commits": "コミット",
  "Commits on {name} not in {base} ({n})": "{name} にあって {base} にないコミット ({n})",
  "Commits per month": "月ごとのコミット数",
@@ -136,6 +139,9 @@
  "Compare": "比較",
  "Compare with {base}": "{base} と比較",
  "Comparing…": "比較しています…",
+ "Conflict in {n} file|Conflicts in {n} files": {
+  "other": "{n} 件のファイルで競合"
+ },
  "Conflict without text changes. Resolve it, then mark it as resolved.": "テキストの変更がない競合です。解決してから、解決済みにしてください。",
  "Conflict {n}": "競合 {n}",
  "Conflicts in {files}": "{files} で競合",
@@ -291,6 +297,8 @@
  "Go to Changes": "変更に移動",
  "Go to History": "履歴に移動",
  "Go to Insights: repository metrics": "インサイトに移動: リポジトリの指標",
+ "Go to the current commit": "現在のコミットへ移動",
+ "Go to the current commit (H)": "現在のコミットへ移動 (H)",
  "Hard": "Hard",
  "Hard reset": "ハードリセット",
  "Hide base": "ベースを隠す",
@@ -305,6 +313,7 @@
  "How": "方法",
  "How to combine": "統合の方法",
  "Ignored files": "無視されたファイル",
+ "In other worktrees": "他のワークツリー",
  "Include untracked files": "未追跡ファイルを含める",
  "Inline": "インライン",
  "Insights": "インサイト",
@@ -399,9 +408,11 @@
  "No changes.": "変更はありません。",
  "No commits in this range.": "この範囲にコミットはありません。",
  "No commits yet. Stage files in Changes and commit.": "まだコミットがありません。「変更」でファイルをステージしてコミットしてください。",
+ "No conflicts": "競合なし",
  "No conflicts expected": "競合は予想されません",
  "No conflicts left.": "競合は残っていません。",
  "No content changes": "内容の変更なし",
+ "No current commit yet.": "現在のコミットはまだありません。",
  "No differences: {name} adds nothing to {base}.": "差分なし: {name} は {base} に何も追加しません。",
  "No file changes in this range.": "この範囲にファイルの変更はありません。",
  "No file changes.": "ファイルの変更はありません。",
@@ -451,8 +462,10 @@
  "Open on {site}": "{site} で開く",
  "Open repository from a URL…": "URL からリポジトリを開く…",
  "Open repository…": "リポジトリを開く…",
+ "Open the worktree in {path}?": "{path} のワークツリーを開きますか?",
  "Open this folder": "このフォルダーを開く",
  "Open this repository": "このリポジトリを開く",
+ "Open worktree": "ワークツリーを開く",
  "Open {name}": "{name} を開く",
  "Optimize": "最適化",
  "Optimize repository": "リポジトリを最適化",
@@ -493,7 +506,10 @@
  "Rebase": "リベース",
  "Rebase (--rebase)": "リベース (--rebase)",
  "Rebase current branch…": "現在のブランチをリベース…",
+ "Rebase if no conflicts…": "競合がなければリベース…",
  "Rebase in progress": "リベース中",
+ "Rebase onto {base}:": "{base} にリベース:",
+ "Rebase onto {base}…": "{base} にリベース…",
  "Rebase {branch}": "{branch} をリベース",
  "Rebase {branch} onto this": "{branch} をここにリベース",
  "Rebase {branch} onto {onto}": "{branch} を {onto} にリベース",
@@ -617,6 +633,7 @@
  "Their remote branch was deleted, usually after a merge. Fetch with prune first.": "リモートブランチが削除されました (通常はマージ後)。先にプルーン付きでフェッチしてください。",
  "Theme": "テーマ",
  "Theme: {name} (click to change)": "テーマ: {name} (クリックして変更)",
+ "Then force-push to {upstream} (with lease)": "その後 {upstream} に force-push (lease 付き)",
  "This conflict covers the whole file. Keep one side:": "この競合はファイル全体に及びます。どちらかを残してください:",
  "This file has merge conflicts. Edit it to resolve them, then click “Mark resolved”.": "このファイルにはマージの競合があります。編集して解決してから、「解決済みにする」をクリックしてください。",
  "This file has no history here.": "このファイルにはここでの履歴がありません。",
@@ -667,6 +684,7 @@
  "Which history to look at": "表示する履歴",
  "Working copy (your files now)": "作業コピー (現在のファイル)",
  "Worktree added": "ワークツリーを追加しました",
+ "Worktrees": "ワークツリー",
  "Worktrees whose folder no longer exists: git worktree prune.": "フォルダーが存在しないワークツリー: git worktree prune。",
  "Write a short summary on the first line": "1 行目に短い概要を書いてください",
  "You have {version}.": "現在のバージョンは {version} です。",
@@ -760,7 +778,10 @@
  "upstream gone": "上流なし",
  "with merges": "マージを含む",
  "{base} · newest": "{base} · 最新",
+ "{branch} has merge commits. Check it out and use the rebase planner.": "{branch} にはマージコミットがあります。チェックアウトしてリベースプランナーを使ってください。",
  "{branch} has no commits that {onto} doesn't have.": "{branch} には {onto} にないコミットがありません。",
+ "{branch} is already on top of {onto}.": "{branch} はすでに {onto} の上にあります。",
+ "{branch} is checked out in another worktree": "{branch} は別のワークツリーでチェックアウトされています",
  "{count} commit comes in, no conflicts|{count} commits come in, no conflicts": {
   "other": "{count} 件のコミットを取り込み、競合なし"
  },
@@ -774,6 +795,9 @@
  "{name}: {ahead} ahead, {behind} behind {base}": "{name}: {base} より {ahead} 先行、{behind} 遅れ",
  "{n} commit in {base} not here|{n} commits in {base} not here": {
   "other": "ここにない {base} のコミット {n} 件"
+ },
+ "{n} commit is replayed on top of {onto}.|{n} commits are replayed on top of {onto}.": {
+  "other": "{n} 件のコミットを {onto} の上に適用し直します。"
  },
  "{n} commit not in {base}|{n} commits not in {base}": {
   "other": "{base} にないコミット {n} 件"
@@ -851,13 +875,5 @@
  "⋯ {n} unchanged line|⋯ {n} unchanged lines": {
   "other": "⋯ 変更のない {n} 行"
  },
- "◀ Use left": "◀ 左を使う",
- "Go to the current commit": "現在のコミットへ移動",
- "Go to the current commit (H)": "現在のコミットへ移動 (H)",
- "No current commit yet.": "現在のコミットはまだありません。",
- "In other worktrees": "他のワークツリー",
- "Open the worktree in {path}?": "{path} のワークツリーを開きますか?",
- "Open worktree": "ワークツリーを開く",
- "Worktrees": "ワークツリー",
- "{branch} is checked out in another worktree": "{branch} は別のワークツリーでチェックアウトされています"
+ "◀ Use left": "◀ 左を使う"
 }

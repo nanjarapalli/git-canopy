@@ -339,7 +339,7 @@ func (s *server) worktreeOp(r *http.Request) (any, error) {
 func (s *server) pushRef(r *http.Request) (any, error) {
 	var req struct {
 		Ref    string `json:"ref"`  // short name
-		Kind   string `json:"kind"` // branch, tag, delete-tag
+		Kind   string `json:"kind"` // branch, force-branch, tag, delete-tag
 		Remote string `json:"remote"`
 	}
 	if err := decode(r, &req); err != nil {
@@ -367,6 +367,8 @@ func (s *server) pushRef(r *http.Request) (any, error) {
 	switch req.Kind {
 	case "branch":
 		args = []string{"push", "-u", remote, "refs/heads/" + ref + ":refs/heads/" + ref}
+	case "force-branch": // after a rebase; refuses if the remote moved since the last fetch
+		args = []string{"push", "--force-with-lease", "-u", remote, "refs/heads/" + ref + ":refs/heads/" + ref}
 	case "tag":
 		args = []string{"push", remote, "refs/tags/" + ref}
 	case "delete-tag":
