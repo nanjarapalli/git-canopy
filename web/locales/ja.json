@@ -271,7 +271,6 @@
  },
  "Detached HEAD": "デタッチ HEAD",
  "Diff layout": "差分のレイアウト",
- "Diff too long; the rest is not shown.": "差分が長すぎます。残りは表示されません。",
  "Discard": "破棄",
  "Discard all unstaged changes in {path}? This can't be undone.": "{path} のステージされていない変更をすべて破棄しますか? 元に戻せません。",
  "Discard changes": "変更を破棄",
@@ -348,6 +347,9 @@
  "Found: {files}": "検出: {files}",
  "From": "開始日",
  "From a URL": "URL から",
+ "Generated file, {n} changed line folded.|Generated file, {n} changed lines folded.": {
+  "other": "生成されたファイル、変更行 {n} 行を折りたたみ中。"
+ },
  "Git default (pull.rebase setting)": "git の既定 (pull.rebase の設定)",
  "Git server": "git サーバー",
  "GitHub, GitLab or any git URL. A local copy is kept in canopy's cache; file contents load on demand.": "GitHub、GitLab、または任意の git URL。ローカルコピーは canopy のキャッシュに保存され、ファイルの内容は必要に応じて読み込まれます。",
@@ -984,6 +986,9 @@
  "{name} (tag) · {n} behind {base}": "{name} (タグ) · {base} より {n} 遅れ",
  "{name} has changes that are not saved.": "{name} に保存していない変更があります。",
  "{name}: {ahead} ahead, {behind} behind {base}": "{name}: {base} より {ahead} 先行、{behind} 遅れ",
+ "{n} changed line not shown yet.|{n} changed lines not shown yet.": {
+  "other": "変更行 {n} 行はまだ表示していません。"
+ },
  "{n} commit behind|{n} commits behind": {
   "other": "{n} コミット遅れ"
  },
@@ -1046,6 +1051,9 @@
  },
  "{n} merge|{n} merges": {
   "other": "{n} 件のマージ"
+ },
+ "{n} more changed line.|{n} more changed lines.": {
+  "other": "さらに変更行 {n} 行。"
  },
  "{n} outdated|{n} outdated": {
   "other": "{n} 件が古い"

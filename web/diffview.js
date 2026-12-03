@@ -3,10 +3,13 @@
 // indices.
 import { el } from './util.js';
 import { isMarkdown, previewDialog } from './markdown.js';
-import { t } from './i18n.js';
+import { t, tn } from './i18n.js';
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/;
-const MAX_LINES = 30000;
+const FIRST_LINES = 2500; // drawn at first; "Show more" adds MORE_LINES each time
+const MORE_LINES = 5000;
+// lock files and other generated files start folded
+const GENERATED = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|go\.sum|Cargo\.lock|composer\.lock|Gemfile\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|flake\.lock|packages\.lock\.json)$|\.min\.(js|css)$|\.map$/;
 const COMBINED_RE = /^(@{3,}) .* @{3,}/;
 
 // Combined diffs ("diff --cc", shown for conflicted files) have one marker
@@ -203,7 +206,15 @@ export function renderDiff(container, files, opts = {}) {
     root.append(el('div', { class: 'empty', text: opts.emptyText || t('No changes.') }));
     return root;
   }
-  let budget = MAX_LINES;
+  const limit = opts.limit || FIRST_LINES;
+  const unfolded = opts.unfolded || new Set();
+  const again = (more) => {
+    const top = container.scrollTop;
+    renderDiff(container, files, { ...opts, ...more });
+    container.scrollTop = top;
+  };
+  let budget = limit;
+  let hidden = 0; // lines not drawn
   files.forEach((f, fi) => {
     const fileEl = el('div', { class: 'dfile', dataset: { path: f.path } });
     const label = f.oldPath && f.oldPath !== f.path && f.status !== 'A' && f.status !== 'D'
@@ -219,6 +230,20 @@ export function renderDiff(container, files, opts = {}) {
     for (const n of f.notes) fileEl.append(el('div', { class: 'dfile-meta', text: n }));
     if (!f.hunks.length && !f.notes.length) {
       fileEl.append(el('div', { class: 'dfile-meta', text: f.status === 'A' ? t('Empty file') : t('No content changes') }));
+    }
+    const size = f.hunks.reduce((n, h) => n + h.lines.length, 0);
+    if (GENERATED.test(f.path) && size > 40 && !unfolded.has(f.path)) {
+      fileEl.append(el('div', { class: 'dfile-meta fold' },
+        el('span', { text: tn(size, 'Generated file, {n} changed line folded.', 'Generated file, {n} changed lines folded.') + ' ' }),
+        el('button', { class: 'small', onclick: () => again({ unfolded: new Set([...unfolded, f.path]) }) }, t('Show changes'))));
+      root.append(fileEl);
+      return;
+    }
+    if (budget <= 0) {
+      hidden += size;
+      fileEl.append(el('div', { class: 'dfile-meta', text: tn(size, '{n} changed line not shown yet.', '{n} changed lines not shown yet.') }));
+      root.append(fileEl);
+      return;
     }
     const sel = { hunk: -1, lines: new Set() };
     root.addEventListener('selend', () => { sel.dragging = false; });
@@ -243,6 +268,7 @@ export function renderDiff(container, files, opts = {}) {
 
     const split = (opts.mode || diffMode()) === 'split';
     f.hunks.forEach((h, hi) => {
+      if (budget <= 0) { hidden += h.lines.length; return; }
       if (!h.combined) markWords(h);
       const bar = el('div', { class: 'hunk-head' }, el('span', { class: 'htext', title: h.header, text: h.header }));
       fileEl.append(bar);
@@ -275,7 +301,7 @@ export function renderDiff(container, files, opts = {}) {
       };
       if (!split || h.combined) {
         for (const [li, l] of h.lines.entries()) {
-          if (budget-- <= 0) break;
+          if (budget-- <= 0) { hidden += h.lines.length - li; break; }
           const cls = l.t === '+' ? 'add' : l.t === '-' ? 'del' : l.t === '\\' ? 'nonl' : 'ctx';
           const row = el('div', { class: 'dl ' + cls },
             el('span', { class: 'ln', text: l.o ?? '' }),
@@ -298,27 +324,37 @@ export function renderDiff(container, files, opts = {}) {
           return node;
         };
         for (let i = 0; i < L.length;) {
-          if (budget-- <= 0) break;
+          if (budget-- <= 0) { hidden += L.length - i; break; }
           const l = L[i];
           if (l.t === '\\') { fileEl.append(el('div', { class: 'dl nonl' }, el('span', { class: 'code', text: '\\ ' + l.text }))); i++; continue; }
           if (l.t === ' ') { fileEl.append(el('div', { class: 'srow' }, half(l, i, 'l'), half(l, i, 'r'))); i++; continue; }
           const dels = [], adds = [];
           while (i < L.length && L[i].t === '-') { dels.push(i); i++; if (L[i]?.t === '\\') i++; }
           while (i < L.length && L[i].t === '+') { adds.push(i); i++; if (L[i]?.t === '\\') i++; }
-          for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+          // each row counts against the budget, not the whole run
+          const n = Math.max(dels.length, adds.length);
+          const shown = Math.min(n, budget + 1);
+          for (let k = 0; k < shown; k++) {
             const d = dels[k], a = adds[k];
             fileEl.append(el('div', { class: 'srow' },
               d !== undefined ? half(L[d], d, 'l') : half(null),
               a !== undefined ? half(L[a], a, 'r') : half(null)));
           }
+          budget -= shown - 1;
+          if (shown < n) { hidden += Math.max(0, dels.length - shown) + Math.max(0, adds.length - shown) + (L.length - i); budget = 0; break; }
         }
       }
       hunkEls.push({ bar, rows });
     });
-    if (budget <= 0) fileEl.append(el('div', { class: 'diff-note', text: t('Diff too long; the rest is not shown.') }));
     refreshHunkButtons();
     root.append(fileEl);
   });
+  if (hidden > 0) {
+    root.append(el('div', { class: 'diff-more' },
+      el('span', { class: 'muted', text: tn(hidden, '{n} more changed line.', '{n} more changed lines.') + ' ' }),
+      el('button', { class: 'small', onclick: () => again({ limit: limit + MORE_LINES }) }, tn(Math.min(hidden, MORE_LINES), 'Show {n} more', 'Show {n} more')),
+      hidden > MORE_LINES ? el('button', { class: 'small', onclick: () => again({ limit: Infinity }) }, t('Show all')) : null));
+  }
   return root;
 }
 

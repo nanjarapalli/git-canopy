@@ -282,7 +282,6 @@
  },
  "Detached HEAD": "Losgelöster HEAD",
  "Diff layout": "Diff-Layout",
- "Diff too long; the rest is not shown.": "Diff zu lang; der Rest wird nicht angezeigt.",
  "Discard": "Verwerfen",
  "Discard all unstaged changes in {path}? This can't be undone.": "Alle nicht bereitgestellten Änderungen in {path} verwerfen? Dies kann nicht rückgängig gemacht werden.",
  "Discard changes": "Änderungen verwerfen",
@@ -362,6 +361,10 @@
  "Found: {files}": "Gefunden: {files}",
  "From": "Von",
  "From a URL": "Von einer URL",
+ "Generated file, {n} changed line folded.|Generated file, {n} changed lines folded.": {
+  "one": "Erzeugte Datei, {n} geänderte Zeile eingeklappt.",
+  "other": "Erzeugte Datei, {n} geänderte Zeilen eingeklappt."
+ },
  "Git default (pull.rebase setting)": "git-Standard (Einstellung pull.rebase)",
  "Git server": "Git-Server",
  "GitHub, GitLab or any git URL. A local copy is kept in canopy's cache; file contents load on demand.": "GitHub, GitLab oder eine beliebige git-URL. Eine lokale Kopie liegt im Cache von canopy; Dateiinhalte werden bei Bedarf geladen.",
@@ -1015,6 +1018,10 @@
  "{name} (tag) · {n} behind {base}": "{name} (Tag) · {n} hinter {base}",
  "{name} has changes that are not saved.": "{name} hat ungespeicherte Änderungen.",
  "{name}: {ahead} ahead, {behind} behind {base}": "{name}: {ahead} voraus, {behind} hinter {base}",
+ "{n} changed line not shown yet.|{n} changed lines not shown yet.": {
+  "one": "{n} geänderte Zeile noch nicht angezeigt.",
+  "other": "{n} geänderte Zeilen noch nicht angezeigt."
+ },
  "{n} commit behind|{n} commits behind": {
   "one": "{n} Commit zurück",
   "other": "{n} Commits zurück"
@@ -1098,6 +1105,10 @@
  "{n} merge|{n} merges": {
   "one": "{n} Merge",
   "other": "{n} Merges"
+ },
+ "{n} more changed line.|{n} more changed lines.": {
+  "one": "{n} weitere geänderte Zeile.",
+  "other": "{n} weitere geänderte Zeilen."
  },
  "{n} outdated|{n} outdated": {
   "one": "{n} veraltet",

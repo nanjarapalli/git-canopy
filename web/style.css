@@ -1434,3 +1434,5 @@ body { letter-spacing: -0.006em; }
 .picked .row { display: flex; gap: 8px; margin-bottom: 10px; }
 .picked-list { list-style: none; padding: 0; margin: 10px 0 0; font-family: var(--mono); font-size: 12px; line-height: 1.7; }
 .file-list li { user-select: none; }
+.diff-more { display: flex; gap: 8px; align-items: center; padding: 12px 14px 20px; font-family: var(--sans); }
+.dfile-meta.fold { display: flex; align-items: center; gap: 8px; }

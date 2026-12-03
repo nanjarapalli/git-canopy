@@ -282,7 +282,6 @@
  },
  "Detached HEAD": "HEAD desanexado",
  "Diff layout": "Layout do diff",
- "Diff too long; the rest is not shown.": "Diff longo demais; o restante não é mostrado.",
  "Discard": "Descartar",
  "Discard all unstaged changes in {path}? This can't be undone.": "Descartar todas as alterações não preparadas em {path}? Isso não pode ser desfeito.",
  "Discard changes": "Descartar alterações",
@@ -362,6 +361,10 @@
  "Found: {files}": "Encontrado: {files}",
  "From": "De",
  "From a URL": "De uma URL",
+ "Generated file, {n} changed line folded.|Generated file, {n} changed lines folded.": {
+  "one": "Arquivo gerado, {n} linha alterada recolhida.",
+  "other": "Arquivo gerado, {n} linhas alteradas recolhidas."
+ },
  "Git default (pull.rebase setting)": "Padrão do git (configuração pull.rebase)",
  "Git server": "Servidor git",
  "GitHub, GitLab or any git URL. A local copy is kept in canopy's cache; file contents load on demand.": "GitHub, GitLab ou qualquer URL git. Uma cópia local fica no cache do canopy; o conteúdo dos arquivos é carregado sob demanda.",
@@ -1015,6 +1018,10 @@
  "{name} (tag) · {n} behind {base}": "{name} (tag) · {n} atrás de {base}",
  "{name} has changes that are not saved.": "{name} tem alterações não salvas.",
  "{name}: {ahead} ahead, {behind} behind {base}": "{name}: {ahead} à frente, {behind} atrás de {base}",
+ "{n} changed line not shown yet.|{n} changed lines not shown yet.": {
+  "one": "{n} linha alterada ainda não exibida.",
+  "other": "{n} linhas alteradas ainda não exibidas."
+ },
  "{n} commit behind|{n} commits behind": {
   "one": "{n} commit atrás",
   "other": "{n} commits atrás"
@@ -1098,6 +1105,10 @@
  "{n} merge|{n} merges": {
   "one": "{n} mesclagem",
   "other": "{n} mesclagens"
+ },
+ "{n} more changed line.|{n} more changed lines.": {
+  "one": "Mais {n} linha alterada.",
+  "other": "Mais {n} linhas alteradas."
  },
  "{n} outdated|{n} outdated": {
   "one": "{n} desatualizado",

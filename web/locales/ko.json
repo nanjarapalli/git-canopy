@@ -271,7 +271,6 @@
  },
  "Detached HEAD": "분리된 HEAD",
  "Diff layout": "Diff 레이아웃",
- "Diff too long; the rest is not shown.": "Diff가 너무 길어 나머지는 표시하지 않습니다.",
  "Discard": "폐기",
  "Discard all unstaged changes in {path}? This can't be undone.": "{path}의 스테이징되지 않은 변경 사항을 모두 폐기할까요? 되돌릴 수 없습니다.",
  "Discard changes": "변경 사항 폐기",
@@ -348,6 +347,9 @@
  "Found: {files}": "찾음: {files}",
  "From": "시작",
  "From a URL": "URL에서",
+ "Generated file, {n} changed line folded.|Generated file, {n} changed lines folded.": {
+  "other": "생성된 파일, 변경된 줄 {n}개 접힘."
+ },
  "Git default (pull.rebase setting)": "git 기본값 (pull.rebase 설정)",
  "Git server": "git 서버",
  "GitHub, GitLab or any git URL. A local copy is kept in canopy's cache; file contents load on demand.": "GitHub, GitLab 또는 모든 git URL. 로컬 사본은 canopy 캐시에 보관되며 파일 내용은 필요할 때 불러옵니다.",
@@ -984,6 +986,9 @@
  "{name} (tag) · {n} behind {base}": "{name} (태그) · {base}보다 {n}개 뒤",
  "{name} has changes that are not saved.": "{name}에 저장하지 않은 변경 사항이 있습니다.",
  "{name}: {ahead} ahead, {behind} behind {base}": "{name}: {base}보다 {ahead}개 앞, {behind}개 뒤",
+ "{n} changed line not shown yet.|{n} changed lines not shown yet.": {
+  "other": "변경된 줄 {n}개는 아직 표시되지 않았습니다."
+ },
  "{n} commit behind|{n} commits behind": {
   "other": "{n}개 커밋 뒤처짐"
  },
@@ -1046,6 +1051,9 @@
  },
  "{n} merge|{n} merges": {
   "other": "병합 {n}개"
+ },
+ "{n} more changed line.|{n} more changed lines.": {
+  "other": "변경된 줄 {n}개 더 있음."
  },
  "{n} outdated|{n} outdated": {
   "other": "{n}개 오래됨"

@@ -271,7 +271,6 @@
  },
  "Detached HEAD": "分离 HEAD",
  "Diff layout": "差异布局",
- "Diff too long; the rest is not shown.": "差异过长，其余部分未显示。",
  "Discard": "放弃",
  "Discard all unstaged changes in {path}? This can't be undone.": "放弃 {path} 中所有未暂存的更改？此操作无法撤销。",
  "Discard changes": "放弃更改",
@@ -348,6 +347,9 @@
  "Found: {files}": "找到：{files}",
  "From": "从",
  "From a URL": "从 URL",
+ "Generated file, {n} changed line folded.|Generated file, {n} changed lines folded.": {
+  "other": "生成的文件，已折叠 {n} 行更改。"
+ },
  "Git default (pull.rebase setting)": "git 默认（pull.rebase 设置）",
  "Git server": "git 服务器",
  "GitHub, GitLab or any git URL. A local copy is kept in canopy's cache; file contents load on demand.": "GitHub、GitLab 或任意 git URL。本地副本保存在 canopy 的缓存中；文件内容按需加载。",
@@ -984,6 +986,9 @@
  "{name} (tag) · {n} behind {base}": "{name}（标签）· 落后 {base} {n} 个",
  "{name} has changes that are not saved.": "{name} 有未保存的更改。",
  "{name}: {ahead} ahead, {behind} behind {base}": "{name}：领先 {base} {ahead} 个，落后 {behind} 个",
+ "{n} changed line not shown yet.|{n} changed lines not shown yet.": {
+  "other": "还有 {n} 行更改未显示。"
+ },
  "{n} commit behind|{n} commits behind": {
   "other": "落后 {n} 个提交"
  },
@@ -1046,6 +1051,9 @@
  },
  "{n} merge|{n} merges": {
   "other": "{n} 次合并"
+ },
+ "{n} more changed line.|{n} more changed lines.": {
+  "other": "还有 {n} 行更改。"
  },
  "{n} outdated|{n} outdated": {
   "other": "{n} 个过时"
