@@ -2,7 +2,7 @@
   "name": "gitcanopy",
   "displayName": "gitcanopy",
   "description": "%description%",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "publisher": "nanjarapalli",
   "repository": {
     "type": "git",
