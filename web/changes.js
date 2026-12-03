@@ -3,6 +3,8 @@
 import { api, qs, el, $, showMenu, run, confirm, copy, toastError, toast, isHTML, openInBrowser } from './util.js';
 import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderBlame } from './browse.js';
+import { isMarkdown, previewDialog } from './markdown.js';
+import { isDataFile, specDialog } from './openapi.js';
 import { renderResolver } from './resolver.js';
 import { icon } from './icons.js';
 import { t, tn } from './i18n.js';
@@ -299,6 +301,7 @@ export class ChangesView {
     const staged = f.side === 'staged';
     const lineOps = !f.conflict && !files.some((x) => x.binary);
     renderDiff(this.diffEl, files, {
+      revs: () => (staged ? { old: this.amending() ? 'HEAD^' : 'HEAD', new: ':' } : { old: ':', new: '' }),
       emptyText: f.conflict ? t('Conflict without text changes. Resolve it, then mark it as resolved.') : t('No text changes (mode change or empty file).'),
       fileHeader: () => this.fileButtons(f),
       preview: '',
@@ -379,6 +382,8 @@ export class ChangesView {
       '-',
       f.code !== 'D' ? { label: t('Edit file'), action: () => this.app.edit(f.path) } : null,
       f.code !== 'D' && isHTML(f.path) ? { label: t('Open in browser'), action: () => openInBrowser(f.path) } : null,
+      f.code !== 'D' && isMarkdown(f.path) ? { label: t('Preview'), action: () => previewDialog(f.path, '', (p) => this.app.edit(p)) } : null,
+      f.code !== 'D' && isDataFile(f.path) ? { label: t('API'), hint: t('OpenAPI / Swagger'), action: () => specDialog({ path: f.path, oldPath: f.oldPath, oldRev: f.untracked || f.code === 'A' ? null : staged ? 'HEAD' : ':', newRev: staged ? ':' : '' }) } : null,
       !f.untracked && f.code !== 'A' ? { label: t('Inspect file'), action: () => this.app.inspect(f.path) } : null,
       !f.untracked && f.code !== 'A' ? { label: t('Blame'), action: () => this.blame(f) } : null,
       !f.untracked ? { label: t('Show history of this file'), action: () => this.app.fileHistory(f.path) } : null,

@@ -64,6 +64,8 @@ Close the tab when you're done; canopy stops by itself.
 - **Resolve conflicts** side by side, block by block.
 - **Remotes**: open any GitHub, GitLab or git URL, manage remotes, open commits and branches online.
 - **Compare** two branches in their own tab: the files first, each diff when you pick it.
+- **OpenAPI / Swagger:** the endpoints of a spec, and its API changes in any diff, with breaking ones marked.
+- **YAML and JSON problems** show on the diff and in the editor, with the line.
 - **Fetch, Pull, Push**, stash, merge, rebase, cherry-pick and more. Push asks for the remote and branch.
 - **Clean up** old branches and files.
 - **Ctrl+K** finds any action, branch or commit. Press **?** for all shortcuts.

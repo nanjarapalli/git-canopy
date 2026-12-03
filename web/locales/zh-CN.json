@@ -14,6 +14,8 @@
  "AI settings": "AI 设置",
  "AI settings saved": "AI 设置已保存",
  "AI settings…": "AI 设置…",
+ "API": "API",
+ "API changes": "API 更改",
  "Abort": "中止",
  "Abort the cherry-pick and go back to where you started?": "中止拣选并回到开始时的状态？",
  "Abort the merge and go back to where you started?": "中止合并并回到开始时的状态？",
@@ -26,7 +28,10 @@
  "Add worktree": "添加工作树",
  "Add worktree for this branch…": "为此分支添加工作树…",
  "Add worktree…": "添加工作树…",
+ "Added": "已添加",
  "Added {remote}": "已添加 {remote}",
+ "Added, optional": "已添加，可选",
+ "Added, required": "已添加，必填",
  "Against {base}, newest on the right. Longer line = more commits not in {base}. Flags are tags and merged branches.": "以 {base} 为基准，最新的在右侧。线越长，表示不在 {base} 中的提交越多。旗标表示标签和已合并的分支。",
  "All": "全部",
  "All ({n})": "全部 ({n})",
@@ -75,6 +80,7 @@
  "Branches whose remote branch is gone": "远程分支已不存在的分支",
  "Branches · tags": "分支 · 标签",
  "Branches:": "分支：",
+ "Breaking": "破坏性",
  "Bring in": "引入",
  "Browse": "浏览",
  "Browser or editor language": "浏览器或编辑器语言",
@@ -269,6 +275,7 @@
  "Deleted {n} item|Deleted {n} items": {
   "other": "已删除 {n} 项"
  },
+ "Deprecated": "已弃用",
  "Detached HEAD": "分离 HEAD",
  "Diff layout": "差异布局",
  "Discard": "放弃",
@@ -308,6 +315,10 @@
  "Editor": "编辑器",
  "Empty file": "空文件",
  "Empty file.": "空文件。",
+ "Endpoint added": "已添加端点",
+ "Endpoint removed": "已移除端点",
+ "Endpoints": "端点",
+ "Endpoints and API changes of this spec": "此规范的端点和 API 更改",
  "Enter / double-click": "Enter / 双击",
  "Everything is up to date.": "全部都是最新的。",
  "Everything on {name} is already in {base}.": "{name} 上的所有内容都已在 {base} 中。",
@@ -331,6 +342,7 @@
  "Files": "文件",
  "Files git doesn't track. They are deleted from disk.": "git 不跟踪的文件。它们将从磁盘中删除。",
  "Filter by name…": "按名称筛选…",
+ "Filter endpoints…": "筛选端点…",
  "Filtered: {filters}": "已筛选：{filters}",
  "Filters": "筛选",
  "Find": "查找",
@@ -419,6 +431,7 @@
  },
  "Limit to path…": "限定路径…",
  "Line (1–{n})": "行 (1–{n})",
+ "Line {line}: {error}": "第 {line} 行：{error}",
  "Lines changed": "更改的行",
  "Lines {range}": "第 {range} 行",
  "Ln {line}, Col {col}": "行 {line}，列 {col}",
@@ -441,8 +454,10 @@
  "Looking up the newest versions…": "正在查询最新版本…",
  "Mark as resolved": "标记为已解决",
  "Mark resolved": "标记为已解决",
+ "Marked as deprecated": "标记为已弃用",
  "Markers left": "仍有标记",
  "Match case": "区分大小写",
+ "May now be missing": "现在可能缺失",
  "Merge": "合并",
  "Merge (--no-rebase)": "合并 (--no-rebase)",
  "Merge commit (default)": "合并提交（默认）",
@@ -486,7 +501,9 @@
  "Newest first": "最新优先",
  "Next / previous match": "下一个/上一个匹配项",
  "Next match (Enter)": "下一个匹配项 (Enter)",
+ "No API changes.": "没有 API 更改。",
  "No branch matches": "没有匹配的分支",
+ "No breaking changes.": "没有破坏性更改。",
  "No changes": "无更改",
  "No changes match.": "没有匹配的更改。",
  "No changes with {filters}.": "没有符合 {filters} 的更改。",
@@ -500,6 +517,7 @@
  "No content changes": "无内容更改",
  "No current commit yet.": "尚无当前提交。",
  "No differences: {name} adds nothing to {base}.": "无差异：{name} 没有为 {base} 带来任何内容。",
+ "No endpoint matches.": "没有匹配的端点。",
  "No file changes in this range.": "此范围内没有文件更改。",
  "No file changes.": "没有文件更改。",
  "No files": "无文件",
@@ -534,6 +552,8 @@
  "Nothing to merge": "没有可合并的内容",
  "Nothing to preview.": "没有可预览的内容。",
  "Nothing to show with these filters.": "这些筛选条件下没有可显示的内容。",
+ "Now limited to: {values}": "现在仅限：{values}",
+ "Now required": "现在必填",
  "OK": "确定",
  "Older changes not shown. Narrow the filters to go further back.": "未显示更早的更改。缩小筛选范围可查看更早的内容。",
  "Oldest change shown: {date}": "显示的最早更改：{date}",
@@ -546,6 +566,7 @@
  "Ollama: install it from ollama.com and pull a model, e.g. llama3.2.": "Ollama：从 ollama.com 安装并拉取一个模型，如 llama3.2。",
  "One working folder. Add a worktree to work on another branch side by side.": "只有一个工作文件夹。添加工作树即可并行处理另一个分支。",
  "Online": "在线",
+ "Only breaking": "仅破坏性",
  "Only if it can fast-forward": "仅在可以快进时",
  "Only in worktrees": "仅在工作树中",
  "Only when you ask, canopy sends the diff to commit, the branch name and the last 10 commit summaries to {source}. You can turn it off per repository.": "仅在你请求时，canopy 才会将待提交的 diff、分支名和最近 10 条提交摘要发送给 {source}。可按仓库关闭。",
@@ -570,17 +591,20 @@
  "Open this repository": "打开此仓库",
  "Open worktree": "打开工作树",
  "Open {name}": "打开 {name}",
+ "OpenAPI / Swagger": "OpenAPI / Swagger",
  "Optimize": "优化",
  "Optimize repository": "优化仓库",
  "Optimized": "已优化",
  "Optimizing…": "正在优化…",
  "Order of the branches": "分支顺序",
+ "Other": "其他",
  "Outdated": "过时",
  "Overwrite": "覆盖",
  "Overwrite if it moved (--force-with-lease)": "如已移动则覆盖 (--force-with-lease)",
  "Packages": "包",
  "Packages: newer versions (Alt+6)": "包：更新版本 (Alt+6)",
  "Packs objects and removes garbage (git gc). Safe.": "打包对象并删除垃圾数据 (git gc)。安全。",
+ "Parameters": "参数",
  "Parent": "父提交",
  "Parents": "父提交",
  "Paste a folder path, e.g. {example}": "粘贴文件夹路径，例如 {example}",
@@ -615,6 +639,7 @@
  "Push {branch}": "推送 {branch}",
  "Pushed: {command}": "已推送：{command}",
  "Reading history…": "正在读取历史…",
+ "Reading the spec…": "正在读取规范…",
  "Reason (optional)": "原因（可选）",
  "Rebase": "变基",
  "Rebase (--rebase)": "变基 (--rebase)",
@@ -668,11 +693,13 @@
  "Repositories": "仓库",
  "Repository size": "仓库大小",
  "Repository size {size}": "仓库大小 {size}",
+ "Request body": "请求体",
  "Reset ({mode}) to {hash}": "重置 ({mode}) 到 {hash}",
  "Reset hard": "硬重置",
  "Reset {branch} to here…": "将 {branch} 重置到此处…",
  "Reset {branch} to {hash}": "将 {branch} 重置到 {hash}",
  "Resolved": "已解决",
+ "Responses": "响应",
  "Restarting canopy {version}…": "正在重启 canopy {version}…",
  "Restore": "恢复",
  "Restore this version": "恢复此版本",
@@ -687,6 +714,7 @@
  "Reword": "改写消息",
  "Right-click": "右键点击",
  "Running git blame…": "正在运行 git blame…",
+ "Safe": "安全",
  "Save": "保存",
  "Save & mark resolved": "保存并标记为已解决",
  "Save (Ctrl+S)": "保存 (Ctrl+S)",
@@ -700,6 +728,7 @@
  "Search actions, branches, repositories and commits": "搜索操作、分支、仓库和提交",
  "Search actions, branches, repositories, commits…": "搜索操作、分支、仓库、提交…",
  "Select a file to see its changes.": "选择文件以查看其更改。",
+ "Servers:": "服务器：",
  "Set up AI help": "设置 AI 帮助",
  "Shift": "Shift",
  "Show all": "全部显示",
@@ -780,6 +809,7 @@
  "The merge has conflicts. Resolve them in Changes.": "合并存在冲突。请在“更改”中解决。",
  "The rebase stopped on a conflict. Resolve it in Changes, then Continue.": "变基因冲突而停止。请在“更改”中解决，然后点击“继续”。",
  "The result still has conflict markers. Save anyway?": "结果中仍有冲突标记。仍要保存？",
+ "The spec can't be read: {error}": "无法读取规范：{error}",
  "The two versions are the same.": "两个版本相同。",
  "The version is set in pnpm-workspace.yaml": "版本在 pnpm-workspace.yaml 中设置",
  "The working tree is clean.": "工作区是干净的。",
@@ -793,8 +823,10 @@
  "This file changed on disk. Saving asks before it overwrites.": "此文件已在磁盘上更改。保存时会先询问是否覆盖。",
  "This file has merge conflicts. Edit it to resolve them, then click “Mark resolved”.": "此文件存在合并冲突。编辑文件以解决冲突，然后点击“标记为已解决”。",
  "This file has no history here.": "此文件在这里没有历史。",
+ "This file is not an OpenAPI or Swagger spec.": "此文件不是 OpenAPI 或 Swagger 规范。",
  "This is the base branch.": "这是基准分支。",
  "This list": "此列表",
+ "This spec has no endpoints.": "此规范没有端点。",
  "This version ({hash}) compared with": "此版本 ({hash}) 对比",
  "To": "到",
  "Top contributors": "主要贡献者",
@@ -806,6 +838,7 @@
  "Turn on": "开启",
  "Turn on AI help?": "开启 AI 帮助？",
  "Type a file name above to see who changed it, when, and why.": "在上方输入文件名，查看谁更改了它、何时以及为何更改。",
+ "Type changed from {from} to {to}": "类型从 {from} 改为 {to}",
  "URL": "URL",
  "URL changed": "已更改 URL",
  "Uncommitted changes, not staged ({n} file)|Uncommitted changes, not staged ({n} files)": {
@@ -844,6 +877,8 @@
  "VS Code did not answer.": "VS Code 没有响应。",
  "VS Code is updating canopy…": "VS Code 正在更新 canopy…",
  "VS Code language model": "VS Code 语言模型",
+ "Values added: {values}": "已添加值：{values}",
+ "Values removed: {values}": "已移除值：{values}",
  "View file at this commit": "查看此提交时的文件",
  "Week of {date}": "{date} 当周",
  "Week starting": "周起始日",
@@ -866,7 +901,9 @@
  "and {n} more|and {n} more": {
   "other": "另外 {n} 个"
  },
+ "any of these:": "以下任意项：",
  "any version": "任意版本",
+ "array of": "数组：",
  "author “{name}”": "作者“{name}”",
  "author|authors": {
   "other": "作者"
@@ -908,6 +945,7 @@
  "created": "已创建",
  "current": "当前",
  "deleted": "已删除",
+ "deprecated": "已弃用",
  "detached at {hash}": "分离于 {hash}",
  "dev": "dev",
  "e.g. Bug fix": "例如：修复缺陷",
@@ -919,6 +957,7 @@
  "gone": "已不存在",
  "in sync": "已同步",
  "into": "合入",
+ "items": "元素",
  "just now": "刚刚",
  "last change": "最后更改",
  "last changed {when}": "最后更改于 {when}",
@@ -941,12 +980,15 @@
  "not committed": "未提交",
  "not found": "未找到",
  "not in the catalog": "不在目录中",
+ "one of these:": "以下之一：",
+ "one of: {values}": "以下之一：{values}",
  "one person": "一人",
  "open": "打开",
  "open here": "在此打开",
  "over {n} day|over {n} days": {
   "other": "共 {n} 天"
  },
+ "parameter {name} ({in})": "参数 {name}（{in}）",
  "patch": "补丁",
  "private, not looked up": "私有，不查询",
  "pull request": "拉取请求",
@@ -955,7 +997,10 @@
  "renamed from {name}": "从 {name} 重命名",
  "renames not followed": "未跟踪重命名",
  "reordered": "已重新排序",
+ "request body": "请求体",
+ "required": "必填",
  "resolved": "已解决",
+ "response {code}": "响应 {code}",
  "run": "执行",
  "saves first": "先保存",
  "since {date}": "自 {date} 起",
@@ -978,6 +1023,8 @@
  "{done} of {total} resolved": "已解决 {done}/{total}",
  "{into} already contains {ref}.": "{into} 已包含 {ref}。",
  "{i} of {n}": "{i} / {n}",
+ "{kind} problem on line {line}:": "{kind} 问题（第 {line} 行）：",
+ "{kind} problem:": "{kind} 问题：",
  "{label}: {detail}": "{label}：{detail}",
  "{label}: {path}": "{label}：{path}",
  "{model} in Ollama at {host}": "{host} 上 Ollama 中的 {model}",
@@ -989,6 +1036,9 @@
  "{name} (tag) · {n} behind {base}": "{name}（标签）· 落后 {base} {n} 个",
  "{name} has changes that are not saved.": "{name} 有未保存的更改。",
  "{name}: {ahead} ahead, {behind} behind {base}": "{name}：领先 {base} {ahead} 个，落后 {behind} 个",
+ "{n} breaking|{n} breaking": {
+  "other": "{n} 项破坏性"
+ },
  "{n} changed line not shown yet.|{n} changed lines not shown yet.": {
   "other": "还有 {n} 行更改未显示。"
  },
@@ -1024,6 +1074,9 @@
  },
  "{n} dropped|{n} dropped": {
   "other": "已删除 {n} 个"
+ },
+ "{n} endpoint|{n} endpoints": {
+  "other": "{n} 个端点"
  },
  "{n} file at HEAD|{n} files at HEAD": {
   "other": "HEAD 处 {n} 个文件"
@@ -1076,6 +1129,9 @@
  "{n} reworded|{n} reworded": {
   "other": "已改写 {n} 个"
  },
+ "{n} safe|{n} safe": {
+  "other": "{n} 项安全"
+ },
  "{n} selected|{n} selected": {
   "other": "已选择 {n} 个字符"
  },
@@ -1088,6 +1144,9 @@
  "{n} stash saved.|{n} stashes saved.": {
   "other": "已保存 {n} 个储藏。"
  },
+ "{n} to check|{n} to check": {
+  "other": "{n} 项需检查"
+ },
  "{n} untracked file not shown.|{n} untracked files not shown.": {
   "other": "未显示 {n} 个未跟踪文件。"
  },
@@ -1098,6 +1157,8 @@
  "{path} was deleted since you opened it.": "{path} 在你打开后已被删除。",
  "{size}, {pct}% of the size": "{size}，占大小的 {pct}%",
  "{state}: {action}": "{state}：{action}",
+ "{type} no longer accepted": "不再接受 {type}",
+ "{type} no longer returned": "不再返回 {type}",
  "{url} or {ssh}": "{url} 或 {ssh}",
  "— new branch —": "— 新分支 —",
  "← Commit": "← 提交",

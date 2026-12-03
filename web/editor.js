@@ -6,6 +6,7 @@ import { t, tn } from './i18n.js';
 import { icon } from './icons.js';
 import { langOf, langName, commentOf, highlight, escapeHTML } from './highlight.js';
 import { isMarkdown, renderMarkdown } from './markdown.js';
+import { isDataFile, looksLikeSpec, renderSpec } from './openapi.js';
 
 const LINE_H = 19;
 const TAB = 4;
@@ -57,7 +58,7 @@ export class EditorView {
       else if (mod && k === 'f' && this.cur) { e.preventDefault(); this.openFind(false); }
       else if (mod && k === 'h' && this.cur) { e.preventDefault(); this.openFind(true); }
       else if (mod && k === 'g' && this.cur) { e.preventDefault(); this.goToLine(); }
-      else if (mod && e.shiftKey && k === 'v' && this.cur && isMarkdown(this.cur.path)) { e.preventDefault(); this.togglePreview(); }
+      else if (mod && e.shiftKey && k === 'v' && this.cur && !$('#ed-preview-btn').hidden) { e.preventDefault(); this.togglePreview(); }
       else if (mod && k === 'p' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); $('#ed-filter').focus(); $('#ed-filter').select(); }
     }, true);
     addEventListener('beforeunload', (e) => { if (this.dirty().length) e.preventDefault(); });
@@ -308,7 +309,7 @@ export class EditorView {
     this.drawPreview();
   }
 
-  /** Markdown files: the rendered page beside the text. */
+  /** Markdown files and API specs: the rendered page beside the text. */
   togglePreview() {
     this.preview = !this.preview;
     try { localStorage.setItem('canopy-ed-preview', this.preview ? '1' : '0'); } catch { /* ignore */ }
@@ -318,20 +319,44 @@ export class EditorView {
   drawPreview(now) {
     const b = this.cur;
     const md = !!b && isMarkdown(b.path);
-    const on = md && this.preview;
-    $('#ed-preview-btn').hidden = !md;
+    const spec = !!b && isDataFile(b.path) && looksLikeSpec(this.ta.value);
+    const on = (md || spec) && this.preview;
+    $('#ed-preview-btn').hidden = !md && !spec;
     $('#ed-preview-btn').classList.toggle('on', on);
     $('#ed-preview').hidden = !on;
+    if (b && isDataFile(b.path)) this.lint(b);
     if (!on) return;
     clearTimeout(this.previewTimer);
-    const draw = () => {
-      const pv = $('#ed-preview');
+    const pv = $('#ed-preview');
+    const draw = async () => {
       const top = pv.scrollTop;
-      pv.replaceChildren(renderMarkdown(this.ta.value, { base: b.path, onLink: (p) => this.openFile(p) }));
+      if (md) pv.replaceChildren(renderMarkdown(this.ta.value, { base: b.path, onLink: (p) => this.openFile(p) }));
+      else {
+        let r;
+        try { r = await api('spec', { text: this.ta.value }); } catch { return; }
+        if (b !== this.cur) return;
+        if (!r.doc) { if (!pv.childElementCount) pv.replaceChildren(el('div', { class: 'muted', text: r.error || '' })); return; }
+        // keep the endpoints that were open
+        const open = new Set([...pv.querySelectorAll('details.oa-op[open] > summary')].map((x) => x.textContent));
+        renderSpec(pv, r.doc, r.kind);
+        pv.querySelectorAll('details.oa-op > summary').forEach((x) => { if (open.has(x.textContent)) x.parentElement.open = true; });
+      }
       pv.scrollTop = top;
     };
-    if (now || !$('#ed-preview').childElementCount) draw();
-    else this.previewTimer = setTimeout(draw, 200);
+    if (now || !pv.childElementCount) draw();
+    else this.previewTimer = setTimeout(draw, md ? 200 : 600);
+  }
+
+  /** YAML and JSON: the first syntax problem, in the status line. */
+  lint(b) {
+    clearTimeout(this.lintTimer);
+    this.lintTimer = setTimeout(async () => {
+      let r;
+      try { r = await api('lint', { path: b.path, text: this.ta.value }); } catch { return; }
+      if (b !== this.cur) return;
+      b.lint = r.error ? r : null;
+      this.caret();
+    }, 400);
   }
 
   changed() {
@@ -363,6 +388,10 @@ export class EditorView {
     if (sel) parts.push(tn(sel, '{n} selected', '{n} selected'));
     parts.push(b.indent === '\t' ? t('Tabs') : t('Spaces: {n}', { n: b.indent.length }), b.crlf ? 'CRLF' : 'LF', langName(b.lang));
     $('#ed-status').textContent = parts.join('   ');
+    if (b.lint) {
+      $('#ed-status').prepend(el('button', { class: 'ed-lint', title: b.lint.error, onclick: () => b.lint.line && this.jumpTo(b.lint.line) },
+        b.lint.line ? t('Line {line}: {error}', { line: b.lint.line, error: b.lint.error }) : b.lint.error), '   ');
+    }
     $('#ed-state').textContent = b.dirty ? t('Not saved') : '';
     // keep the caret visible: the textarea doesn't scroll, its parent does
     const y = (lineNo - 1) * LINE_H;

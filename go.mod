@@ -2,7 +2,10 @@ module github.com/nanjarapalli/gitcanopy
 
 go 1.25
 
-require github.com/anthropics/anthropic-sdk-go/v2 v2.17.0
+require (
+	github.com/anthropics/anthropic-sdk-go/v2 v2.17.0
+	go.yaml.in/yaml/v3 v3.0.4
+)
 
 require (
 	github.com/bahlo/generic-list-go v0.2.0 // indirect

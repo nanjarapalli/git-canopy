@@ -32,6 +32,8 @@ Works in VS Code, Cursor, Windsurf and VSCodium.
 - Unstage and discard work the same way. Discarding always asks first.
 - Several files at once: Ctrl+click, Shift+click or Ctrl+A in a list, then **Stage**, **Unstage** or **Discard**.
 - HTML files: right-click → **Open in browser** shows the page from disk, with its own styles and images.
+- OpenAPI / Swagger specs: **API** on the diff shows the endpoints and what changed for clients; breaking changes are red.
+- A YAML or JSON file that can't be read shows the problem and its line above the diff.
 - The commit button says what happens, e.g. *Commit 2 files to main*, or *Stage all & commit* when nothing is staged.
 - **Message ▾**: reuse an earlier message, use a template, or **Suggest a message** with VS Code's language model (e.g. GitHub Copilot) or Ollama on your computer. Off until you agree; canopy never stores a key.
 - **Amend last commit** fills in the last message, shows the commit's files as staged so you can take some out, and warns when it is already pushed.

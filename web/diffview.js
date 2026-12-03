@@ -3,6 +3,7 @@
 // indices.
 import { el } from './util.js';
 import { isMarkdown, previewDialog } from './markdown.js';
+import { maybeSpec, specDialog, isDataFile, lintFile } from './openapi.js';
 import { t, tn } from './i18n.js';
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/;
@@ -219,12 +220,16 @@ export function renderDiff(container, files, opts = {}) {
     const fileEl = el('div', { class: 'dfile', dataset: { path: f.path } });
     const label = f.oldPath && f.oldPath !== f.path && f.status !== 'A' && f.status !== 'D'
       ? `${f.oldPath} → ${f.path}` : f.path;
+    const revs = opts.revs ? opts.revs(f) : null;
+    if (revs && f.status !== 'D' && isDataFile(f.path)) setTimeout(() => lintFile(fileEl, f.path, revs.new));
     if (!opts.hideFileHeader) {
       fileEl.append(el('div', { class: 'dfile-head' },
         el('span', { class: 'st st-' + f.status, text: f.status }),
         el('span', { class: 'path', title: label, text: label }),
         opts.preview !== undefined && isMarkdown(f.path) && f.status !== 'D'
           ? el('button', { class: 'small', title: t('Show the file rendered'), onclick: () => previewDialog(f.path, opts.preview, opts.onLink) }, t('Preview')) : null,
+        revs && f.status !== 'D' && maybeSpec(f)
+          ? el('button', { class: 'small', title: t('Endpoints and API changes of this spec'), onclick: () => specDialog({ path: f.path, oldPath: f.oldPath, oldRev: f.status === 'A' ? null : revs.old, newRev: revs.new }) }, t('API')) : null,
         ...(opts.fileHeader ? opts.fileHeader(f, fi) : [])));
     }
     for (const n of f.notes) fileEl.append(el('div', { class: 'dfile-meta', text: n }));

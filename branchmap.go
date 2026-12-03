@@ -323,6 +323,9 @@ func compareFiles(repo *Repo, base, ref string) (any, error) {
 		}
 	}
 	res := map[string]any{"files": files}
+	if out, err := repo.read("merge-base", base, ref); err == nil {
+		res["mergeBase"] = strings.TrimSpace(string(out))
+	}
 	if out, err := repo.read("rev-list", "--left-right", "--count", base+"..."+ref, "--"); err == nil {
 		if f := strings.Fields(string(out)); len(f) == 2 {
 			res["behind"], _ = strconv.Atoi(f[0])

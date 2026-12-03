@@ -1,6 +1,7 @@
 // File tree of a commit, file content view and blame view.
-import { el, fmtDate } from './util.js';
+import { el, api, fmtDate } from './util.js';
 import { isMarkdown, renderMarkdown } from './markdown.js';
+import { looksLikeSpec, isDataFile, renderSpec } from './openapi.js';
 import { t } from './i18n.js';
 
 const ZERO = /^0+$/;
@@ -71,6 +72,26 @@ export function renderFile(container, blob, { path, onLink } = {}) {
       else renderFile(wrap, blob);
     };
     draw(mdView());
+    container.append(wrap);
+    return;
+  }
+  if (isDataFile(path) && blob.content !== undefined && looksLikeSpec(blob.content)) {
+    const wrap = el('div');
+    const draw = (mode) => {
+      try { localStorage.setItem('canopy-spec-view', mode); } catch { /* ignore */ }
+      const btn = (m, label) => el('button', { class: 'small' + (mode === m ? ' on' : ''), onclick: () => draw(m) }, label);
+      wrap.replaceChildren(el('div', { class: 'md-switch' }, el('span', { class: 'seg' }, btn('api', t('API')), btn('source', t('Source')))));
+      if (mode === 'source') return renderFile(wrap, blob);
+      const page = el('div', { class: 'md-page' }, el('div', { class: 'muted', text: t('Reading the spec…') }));
+      wrap.append(page);
+      api('spec', { text: blob.content }).then((r) => {
+        if (r.doc) renderSpec(page, r.doc, r.kind);
+        else page.replaceChildren(el('div', { class: 'empty', text: r.error ? t("The spec can't be read: {error}", { error: r.error }) : t('This file is not an OpenAPI or Swagger spec.') }));
+      }).catch((e) => page.replaceChildren(el('div', { class: 'empty', text: e.message })));
+    };
+    let mode = 'api';
+    try { mode = localStorage.getItem('canopy-spec-view') || 'api'; } catch { /* ignore */ }
+    draw(mode);
     container.append(wrap);
     return;
   }

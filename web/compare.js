@@ -46,6 +46,7 @@ export class CompareView {
     }
     if (token !== this.token) return;
     this.files = d.files;
+    this.mergeBase = d.mergeBase;
     const add = d.files.reduce((n, f) => n + Math.max(0, f.add), 0);
     const del = d.files.reduce((n, f) => n + f.del, 0);
     $('#cmp-summary').textContent = [
@@ -100,6 +101,7 @@ export class CompareView {
     renderDiff(this.diffEl, parseDiff(d.diff), {
       emptyText: t('No text changes (renamed only, or binary).'),
       preview: this.ref,
+      revs: () => ({ old: this.mergeBase || this.base, new: this.ref }),
       fileHeader: () => [diffModeToggle(() => this.select(f))],
     });
     if (d.truncated) this.diffEl.append(el('div', { class: 'diff-note', text: t('The diff is too large and was cut off.') }));

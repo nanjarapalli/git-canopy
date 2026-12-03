@@ -4,6 +4,8 @@ import { GraphLayout, rowSVG, ROW_H } from './graph.js';
 import { parseDiff, renderDiff, diffModeToggle } from './diffview.js';
 import { renderTree, renderFile, renderBlame } from './browse.js';
 import { t, tn } from './i18n.js';
+import { isMarkdown, previewDialog } from './markdown.js';
+import { isDataFile, specDialog } from './openapi.js';
 
 export const WORKTREE = '__worktree__';
 export const INDEX = '__index__';
@@ -365,7 +367,8 @@ export class HistoryView {
     const wrap = el('div');
     main.append(wrap);
     const h = this.cur.h;
-    renderDiff(wrap, parsed, { emptyText: t('No file changes.'), preview: h, onLink: (p) => this.showFile(h, p, 'file') });
+    const revs = h === WORKTREE ? { old: ':', new: '' } : h === INDEX ? { old: 'HEAD', new: ':' } : { old: h + '^', new: h };
+    renderDiff(wrap, parsed, { emptyText: t('No file changes.'), preview: h, onLink: (p) => this.showFile(h, p, 'file'), revs: () => revs });
     if (truncated) main.append(el('div', { class: 'diff-note', text: t('The diff is too large and was cut off.') }));
     main.scrollTop = 0;
     this.diffWrap = wrap;
@@ -413,6 +416,8 @@ export class HistoryView {
             { label: t('Inspect file'), action: () => this.app.inspect(f.path, real ? h : undefined) },
             { label: t('Edit file'), action: () => this.app.edit(f.path) },
             isHTML(f.path) ? { label: t('Open in browser'), hint: t('file on disk'), action: () => openInBrowser(f.path) } : null,
+            real && exists && isMarkdown(f.path) ? { label: t('Preview'), action: () => previewDialog(f.path, h, (p) => this.showFile(h, p, 'file')) } : null,
+            real && exists && isDataFile(f.path) ? { label: t('API'), hint: t('OpenAPI / Swagger'), action: () => specDialog({ path: f.path, oldPath: f.oldPath, oldRev: f.status === 'A' ? null : h + '^', newRev: h }) } : null,
             real ? { label: t('View file at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'file') } : null,
             real ? { label: t('Blame at this commit'), disabled: !exists, action: () => this.showFile(h, f.path, 'blame') } : null,
             { label: t('Show history of this file'), action: () => { $('#path-filter').value = f.path; this.reload(); } },

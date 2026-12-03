@@ -321,7 +321,7 @@ export class InspectView {
         const diff = this.lines ? { diff: c.diff } : await api('commit/diff?' + qs({ h: c.h, path, old: c.oldPath || '' }));
         if (token !== this.detailToken) return;
         body.replaceChildren();
-        renderDiff(body, parseDiff(diff.diff), { emptyText: t('No text changes (renamed only, or binary).'), preview: c.h, onLink: (p) => this.open(p, c.h) });
+        renderDiff(body, parseDiff(diff.diff), { emptyText: t('No text changes (renamed only, or binary).'), preview: c.h, onLink: (p) => this.open(p, c.h), revs: () => ({ old: c.h + '^', new: c.h }) });
       } else if (this.view === 'file') {
         const blob = await api('blob?' + qs({ h: c.h, path }));
         if (token !== this.detailToken) return;
